@@ -1,0 +1,569 @@
+// LSJ Lab — IA e física dos peixes (ES Module, sem dependências).
+// Coordenadas de tela (PixiJS): x para a direita, y para BAIXO. dt em SEGUNDOS.
+// waterBounds = { left, right, top /* superfície */, bottom /* fundo */ }
+
+export const FishState = Object.freeze({
+  PATROL: 'PATROL', INVESTIGATE: 'INVESTIGATE', STRIKE: 'STRIKE',
+  HOOKED: 'HOOKED', FLEE: 'FLEE', CAUGHT: 'CAUGHT',
+  SCHOOL: 'SCHOOL', // apenas sardinha
+});
+
+// zone/home: profundidade normalizada (0 = superfície, 1 = fundo).
+// Distâncias e velocidades valem para uma lâmina d'água de 500 px (escala automática).
+export const SPECIES = Object.freeze({
+  xareu: {
+    scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 280,
+    zone: [0, 0.6], home: [0.1, 0.5], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
+    window: 0.6, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
+    dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
+  },
+  robalo_flecha: {
+    scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 190,
+    zone: [0.55, 1], home: [0.78, 0.95], triggers: { FALL: 1.0, JERK: 0.75 },
+    window: 0.7, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
+    dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
+  },
+  sororoca: {
+    scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 300,
+    zone: [0, 0.8], home: [0.15, 0.65], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
+    window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
+    dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
+  },
+  olho_de_boi: {
+    scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 240,
+    zone: [0.6, 1], home: [0.7, 0.92], triggers: { FALL: 0.85, JERK: 1.0 },
+    window: 0.8, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
+    dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
+  },
+  sardinha: { scale: 0.35, speed: 60, fleeSpeed: 220 },
+});
+
+const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
+
+const FIGHT = {
+  startTension: 0.45,
+  breakGrace: 0.35, // s com tensão em 1.0 até romper
+  slackGrace: 2.0,  // s com tensão em 0 até soltar o anzol
+  reelSpeed: 120,
+  captureRadius: 80,
+};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+export class FishManager {
+  /**
+   * @param {object} options
+   * @param {{x:number,y:number}} options.rodTip  ROD_TIP do jogo (lido por referência)
+   * @param {(e:object)=>void} [options.onEvent]
+   * @param {object} [options.counts]  quantidade por espécie
+   * @param {()=>number} [options.rng]
+   */
+  constructor({ rodTip, onEvent = null, counts = {}, rng = Math.random } = {}) {
+    if (!rodTip) throw new Error('FishManager: informe rodTip = { x, y }');
+    this.rodTip = rodTip;
+    this.onEvent = onEvent;
+    this.rng = rng;
+    this.counts = { xareu: 2, robalo_flecha: 1, sororoca: 2, olho_de_boi: 1, sardinha: 18, ...counts };
+    this.reset();
+  }
+
+  reset() {
+    this.fish = [];
+    this.sardines = [];
+    this.school = null;
+    this.hooked = null;
+    this.reeling = false;
+    this.respawns = [];
+    this.events = [];
+    this.bounds = null;
+    this.u = 1;
+    this.time = 0;
+    this.nextId = 1;
+  }
+
+  /** true enquanto o jogador segura o toque/espaço durante a briga. */
+  setReeling(held) {
+    this.reeling = Boolean(held);
+  }
+
+  /** Toque/clique na janela de fisgada. Retorna true se fisgou. */
+  onHookAction() {
+    if (this.hooked) return false;
+    const f = this.fish.find((p) => p.state === FishState.STRIKE);
+    if (!f) return false;
+    this._hook(f);
+    return true;
+  }
+
+  /** Dados para o HUD e para mover o jig junto do peixe. null fora da briga. */
+  getFightInfo() {
+    const f = this.hooked;
+    if (!f) return null;
+    return {
+      id: f.id, species: f.species, weightKg: f.weightKg, x: f.x, y: f.y,
+      tension: f.tension, stamina: f.stamina, distance: this._distanceToRod(f),
+      running: f.running, jumping: f.jump !== null, headshake: f.shakeTime > 0,
+    };
+  }
+
+  /** Avança a simulação e retorna os eventos ocorridos desde o último update. */
+  update(dt, jig, waterBounds) {
+    dt = clamp(dt || 0, 0, 0.05);
+    this.bounds = waterBounds;
+    this.u = (waterBounds.bottom - waterBounds.top) / 500;
+    this.time += dt;
+    if (!this.school) this._spawnAll();
+
+    for (const f of this.fish) {
+      f.cooldown = Math.max(0, f.cooldown - dt);
+      f.stateTime += dt;
+      switch (f.state) {
+        case FishState.PATROL: this._patrol(f, dt, jig); break;
+        case FishState.INVESTIGATE: this._investigate(f, dt, jig); break;
+        case FishState.STRIKE: this._strike(f, dt, jig); break;
+        case FishState.HOOKED: this._fight(f, dt); break;
+        case FishState.FLEE: this._flee(f, dt); break;
+        default: break; // CAUGHT fica parado até ser removido
+      }
+    }
+
+    this._updateSardines(dt, jig);
+    this._updateRespawns(dt);
+
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  getRenderables() {
+    return [...this.sardines, ...this.fish].map((f) => {
+      const shake = f.shakeTime > 0 ? Math.sin(this.time * 38) * 0.35 : 0;
+      return {
+        id: f.id, species: f.species, x: f.x, y: f.y,
+        angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX,
+      };
+    });
+  }
+
+  // ---------- criação ----------
+
+  _rand(a, b) {
+    return a + (b - a) * this.rng();
+  }
+
+  _depthY(d) {
+    return lerp(this.bounds.top, this.bounds.bottom, d);
+  }
+
+  _depthOf(y) {
+    return (y - this.bounds.top) / (this.bounds.bottom - this.bounds.top);
+  }
+
+  _spawnAll() {
+    const b = this.bounds;
+    for (const species of PREDATORS) {
+      for (let i = 0; i < this.counts[species]; i++) this.fish.push(this._createPredator(species));
+    }
+    this.school = { x: this._rand(b.left, b.right), y: this._depthY(0.3), tx: 0, ty: 0, timer: 0 };
+    for (let i = 0; i < this.counts.sardinha; i++) {
+      this.sardines.push({
+        id: this.nextId++, species: 'sardinha', state: FishState.SCHOOL,
+        x: this.school.x + this._rand(-50, 50) * this.u,
+        y: this.school.y + this._rand(-30, 30) * this.u,
+        vx: 0, vy: 0, angle: 0, flipX: false, shakeTime: 0,
+        scale: SPECIES.sardinha.scale * this._rand(0.85, 1.15),
+        ox: this._rand(-60, 60), oy: this._rand(-30, 30),
+      });
+    }
+  }
+
+  _createPredator(species) {
+    const s = SPECIES[species];
+    const b = this.bounds;
+    const size = this.rng();
+    const f = {
+      id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
+      x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
+      vx: 0, vy: 0, angle: 0, flipX: false,
+      scale: s.scale * lerp(0.85, 1.2, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
+      tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
+      tension: 0, stamina: 1, highTime: 0, slackTime: 0,
+      running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
+    };
+    this._newPatrolTarget(f);
+    return f;
+  }
+
+  _updateRespawns(dt) {
+    for (const r of this.respawns) r.t -= dt;
+    for (const r of this.respawns.filter((e) => e.t <= 0)) {
+      this.fish = this.fish.filter((f) => f.id !== r.id);
+      const f = this._createPredator(r.species);
+      f.x = this.rng() < 0.5 ? this.bounds.left : this.bounds.right;
+      f.cooldown = 4;
+      this.fish.push(f);
+    }
+    this.respawns = this.respawns.filter((e) => e.t > 0);
+  }
+
+  // ---------- utilidades ----------
+
+  _emit(type, f, extra = {}) {
+    const e = { type, id: f.id, species: f.species, x: f.x, y: f.y, ...extra };
+    this.events.push(e);
+    if (this.onEvent) this.onEvent(e);
+  }
+
+  _setState(f, state) {
+    f.state = state;
+    f.stateTime = 0;
+  }
+
+  /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
+  _landingPoint() {
+    return { x: clamp(this.rodTip.x, this.bounds.left, this.bounds.right), y: this.bounds.top };
+  }
+
+  _distanceToRod(f) {
+    const p = this._landingPoint();
+    return Math.hypot(f.x - p.x, f.y - p.y);
+  }
+
+  _steer(f, tx, ty, speed, dt, agility = 3) {
+    const dx = tx - f.x;
+    const dy = ty - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, agility * dt);
+    const v = Math.min(speed, d * 6);
+    f.vx += ((dx / d) * v - f.vx) * k;
+    f.vy += ((dy / d) * v - f.vy) * k;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    return d;
+  }
+
+  _contain(f) {
+    const b = this.bounds;
+    f.x = clamp(f.x, b.left, b.right);
+    f.y = clamp(f.y, b.top, b.bottom);
+  }
+
+  /** O sprite original deve olhar para a DIREITA. */
+  _orient(f, vx, vy, dt) {
+    if (Math.abs(vx) > 4 * this.u) f.flipX = vx < 0;
+    const pitch = clamp(Math.atan2(vy, Math.abs(vx) + 1e-3), -1.1, 1.1);
+    const target = f.flipX ? -pitch : pitch;
+    f.angle += (target - f.angle) * Math.min(1, 10 * dt);
+  }
+
+  // ---------- comportamento ----------
+
+  _newPatrolTarget(f) {
+    const s = SPECIES[f.species];
+    f.tx = this._rand(this.bounds.left, this.bounds.right);
+    f.ty = this._depthY(this._rand(...s.home));
+  }
+
+  _jigInWater(jig) {
+    return jig.state !== 'IDLE' && jig.state !== 'CAST' && jig.y > this.bounds.top;
+  }
+
+  _patrol(f, dt, jig) {
+    const s = SPECIES[f.species];
+    const d = this._steer(f, f.tx, f.ty, s.speed * this.u, dt, 1.5);
+    if (d < 20 * this.u || f.stateTime > 8) {
+      this._newPatrolTarget(f);
+      f.stateTime = 0;
+    }
+    this._contain(f);
+    this._orient(f, f.vx, f.vy, dt);
+
+    // Apenas um predador disputa o jig por vez.
+    const busy = this.hooked || this.fish.some(
+      (o) => o.state === FishState.INVESTIGATE || o.state === FishState.STRIKE);
+    if (busy || f.cooldown > 0 || !this._jigInWater(jig)) return;
+
+    const appeal = s.triggers[jig.state] || 0;
+    const depth = this._depthOf(jig.y);
+    if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
+    if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
+
+    if (this.rng() < appeal * 1.6 * dt) {
+      f.interest = 0.4;
+      this._setState(f, FishState.INVESTIGATE);
+      this._emit('investigate', f);
+    }
+  }
+
+  _investigate(f, dt, jig) {
+    const s = SPECIES[f.species];
+    if (!this._jigInWater(jig)) return this._giveUp(f);
+
+    const appeal = s.triggers[jig.state] || 0;
+    f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
+
+    // Segue o jig mantendo um pequeno recuo antes do bote.
+    const side = f.x < jig.x ? -1 : 1;
+    const gap = 45 * this.u;
+    this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * this.u, dt, 4);
+    this._contain(f);
+    this._orient(f, jig.x - f.x, jig.y - f.y, dt);
+
+    const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
+    if (f.interest >= 1 && dist < gap * 2.2) {
+      this._setState(f, FishState.STRIKE);
+      this._emit('strike', f, { window: s.window });
+    } else if (f.interest <= 0 || f.stateTime > 6) {
+      this._giveUp(f);
+    }
+  }
+
+  _giveUp(f) {
+    f.cooldown = this._rand(3, 6);
+    this._newPatrolTarget(f);
+    this._setState(f, FishState.PATROL);
+  }
+
+  _strike(f, dt, jig) {
+    const s = SPECIES[f.species];
+    this._steer(f, jig.x, jig.y, s.strikeSpeed * this.u, dt, 14);
+    this._contain(f);
+    this._orient(f, f.vx, f.vy, dt);
+    if (f.stateTime >= s.window || !this._jigInWater(jig)) {
+      this._emit('missed', f);
+      this._startFlee(f);
+    }
+  }
+
+  _startFlee(f) {
+    const p = this._landingPoint();
+    const away = Math.sign(f.x - p.x) || 1;
+    f.tx = away > 0 ? this.bounds.right : this.bounds.left;
+    f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
+    f.cooldown = this._rand(6, 10);
+    f.jump = null;
+    f.shakeTime = 0;
+    f.running = false;
+    this._setState(f, FishState.FLEE);
+  }
+
+  _flee(f, dt) {
+    this._steer(f, f.tx, f.ty, SPECIES[f.species].speed * 2.5 * this.u, dt, 4);
+    this._contain(f);
+    this._orient(f, f.vx, f.vy, dt);
+    if (f.stateTime > 2.5) {
+      this._newPatrolTarget(f);
+      this._setState(f, FishState.PATROL);
+    }
+  }
+
+  // ---------- briga ----------
+
+  _hook(f) {
+    const s = SPECIES[f.species];
+    this.hooked = f;
+    this.reeling = false;
+    Object.assign(f, {
+      tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
+      running: true, runTimer: this._rand(...s.run), runSide: 1, shakeTime: 0, jump: null,
+    });
+    this._setState(f, FishState.HOOKED);
+    this._emit('hooked', f, { weightKg: f.weightKg });
+  }
+
+  _updateRun(f, s, dt) {
+    f.runTimer -= dt;
+    if (f.runTimer > 0 || f.jump) return;
+    f.running = !f.running && f.stamina > 0;
+    f.runTimer = this._rand(...(f.running ? s.run : s.rest));
+    if (!f.running) return;
+    // Xaréu alterna o lado da corrida.
+    f.runSide = f.species === 'xareu' && this.rng() < 0.4 ? -1 : 1;
+    if (s.jump && this.rng() < s.jump) {
+      f.jump = { phase: 'rise', vy: 0 };
+    }
+  }
+
+  _updateJump(f, dt) {
+    const top = this.bounds.top;
+    const u = this.u;
+    if (f.jump.phase === 'rise') {
+      f.vy = -420 * u;
+      f.y += f.vy * dt;
+      if (f.y <= top) {
+        f.y = top;
+        f.jump = { phase: 'air', vy: -280 * u };
+        this._emit('jump', f);
+      }
+      return;
+    }
+    f.jump.vy += 700 * u * dt;
+    f.vy = f.jump.vy;
+    f.y += f.vy * dt;
+    if (f.y >= top && f.jump.vy > 0) {
+      f.y = top;
+      f.jump = null;
+      f.vy = 80 * u;
+      this._emit('splash', f);
+    }
+  }
+
+  _fight(f, dt) {
+    const s = SPECIES[f.species];
+    const u = this.u;
+    const p = this._landingPoint();
+    const reeling = this.reeling;
+
+    this._updateRun(f, s, dt);
+
+    // Força do peixe: corrida/descanso, cansaço e peso residual.
+    const effort = f.running ? 1 : 0.35;
+    const pull = f.stamina > 0 ? effort * (0.45 + 0.55 * f.stamina) * s.weight : 0.08;
+
+    // Headshake
+    f.shakeTime = Math.max(0, f.shakeTime - dt);
+    if (f.stamina > 0 && f.shakeTime === 0 && this.rng() < s.shake * dt) {
+      f.shakeTime = this._rand(0.4, 0.8);
+      this._emit('headshake', f);
+    }
+
+    // Tensão da linha
+    let rate = reeling ? 0.2 + 0.42 * pull : -0.55 + 0.28 * pull;
+    if (f.shakeTime > 0) rate += Math.sin(this.time * 38) * 0.9 + (reeling ? 0.15 : 0);
+    if (f.jump) rate += reeling ? 0.5 : -0.1;
+    f.tension = clamp(f.tension + rate * dt, 0, 1);
+
+    // Fadiga: cansa mais com a linha na faixa ideal.
+    let drain = 0.35;
+    if (reeling) drain = f.tension > 0.35 && f.tension < 0.85 ? 1.5 : 1.0;
+    else if (f.running) drain = 0.6;
+    f.stamina = Math.max(0, f.stamina - (drain * dt) / s.fight);
+    if (f.stamina === 0) f.running = false;
+
+    // Movimento
+    if (f.jump) {
+      this._updateJump(f, dt);
+      f.x += f.vx * 0.5 * dt;
+    } else {
+      const away = (Math.sign(f.x - p.x) || 1) * f.runSide;
+      const len = Math.hypot(s.dir.x, s.dir.y);
+      const run = s.runSpeed * pull * (reeling ? 0.35 : 1) * u;
+      let vx = (away * s.dir.x / len) * run;
+      let vy = (s.dir.y / len) * run;
+      if (f.species === 'olho_de_boi' && f.stamina > 0) vy += (reeling ? 12 : 35) * u;
+      if (reeling) {
+        const d = this._distanceToRod(f) || 1;
+        const speed = FIGHT.reelSpeed * u * (f.stamina > 0 ? 1 : 1.5);
+        vx += ((p.x - f.x) / d) * speed;
+        vy += ((p.y - f.y) / d) * speed;
+      }
+      const k = Math.min(1, 6 * dt);
+      f.vx += (vx - f.vx) * k;
+      f.vy += (vy - f.vy) * k;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      this._contain(f);
+    }
+    f.x = clamp(f.x, this.bounds.left, this.bounds.right);
+
+    // Peixe com energia não encosta no pesqueiro.
+    const radius = FIGHT.captureRadius * u;
+    let dist = this._distanceToRod(f);
+    if (f.stamina > 0 && !f.jump && dist < radius) {
+      const nx = dist > 0 ? (f.x - p.x) / dist : 0;
+      const ny = dist > 0 ? (f.y - p.y) / dist : 1;
+      f.x = p.x + nx * radius;
+      f.y = p.y + ny * radius;
+      this._contain(f);
+      dist = this._distanceToRod(f);
+    }
+
+    // Enquanto briga, o peixe olha para longe da vara.
+    const facing = (Math.sign(f.x - p.x) || 1) * f.runSide;
+    this._orient(f, facing * 100 * u, f.vy, dt);
+
+    // Desfechos
+    if (f.stamina === 0 && dist <= radius) return this._land(f);
+    f.highTime = f.tension >= 1 ? f.highTime + dt : 0;
+    f.slackTime = f.tension <= 0 ? f.slackTime + dt : 0;
+    if (f.highTime >= FIGHT.breakGrace) this._escape(f, 'line_break');
+    else if (f.slackTime >= FIGHT.slackGrace) this._escape(f, 'slack');
+  }
+
+  _escape(f, reason) {
+    this.hooked = null;
+    this.reeling = false;
+    f.y = Math.max(f.y, this.bounds.top);
+    this._emit('escaped', f, { reason });
+    this._startFlee(f);
+  }
+
+  _land(f) {
+    this.hooked = null;
+    this.reeling = false;
+    f.jump = null;
+    f.shakeTime = 0;
+    f.running = false;
+    this._setState(f, FishState.CAUGHT);
+    this.respawns.push({ id: f.id, species: f.species, t: 2.0 });
+    this._emit('caught', f, { weightKg: f.weightKg });
+  }
+
+  // ---------- sardinhas ----------
+
+  _updateSardines(dt, jig) {
+    const b = this.bounds;
+    const u = this.u;
+    const c = this.school;
+    c.timer -= dt;
+    if (c.timer <= 0) {
+      c.tx = this._rand(b.left, b.right);
+      c.ty = this._depthY(this._rand(0.08, 0.6));
+      c.timer = this._rand(4, 9);
+    }
+    const dx = c.tx - c.x;
+    const dy = c.ty - c.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const step = Math.min(d, 35 * u * dt);
+    c.x += (dx / d) * step;
+    c.y += (dy / d) * step;
+
+    const threats = this.fish
+      .filter((f) => f.state !== FishState.CAUGHT)
+      .map((f) => ({ x: f.x, y: f.y, r: 110 * u }));
+    if (this._jigInWater(jig)) threats.push({ x: jig.x, y: jig.y, r: 80 * u });
+
+    for (const f of this.sardines) {
+      let fx = 0;
+      let fy = 0;
+      for (const t of threats) {
+        const ax = f.x - t.x;
+        const ay = f.y - t.y;
+        const dist = Math.hypot(ax, ay) || 1;
+        if (dist < t.r) {
+          const w = 1 - dist / t.r;
+          fx += (ax / dist) * w;
+          fy += (ay / dist) * w;
+        }
+      }
+      const m = Math.hypot(fx, fy);
+      if (m > 0.01) {
+        f.state = FishState.FLEE;
+        const v = SPECIES.sardinha.fleeSpeed * u;
+        const k = Math.min(1, 12 * dt);
+        f.vx += ((fx / m) * v - f.vx) * k;
+        f.vy += ((fy / m) * v - f.vy) * k;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+      } else {
+        f.state = FishState.SCHOOL;
+        const wob = Math.sin(this.time * 2 + f.id) * 8;
+        this._steer(f, c.x + f.ox * u, c.y + (f.oy + wob) * u,
+          SPECIES.sardinha.speed * u, dt, 2.5);
+      }
+      this._contain(f);
+      this._orient(f, f.vx, f.vy, dt);
+    }
+  }
+}
