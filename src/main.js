@@ -5,7 +5,7 @@ import { Camera25D } from './camera.js';
 import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 
-const { Application, Container, Graphics, Text } = globalThis.PIXI;
+const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
 
 const HOLD_MS = 450; // segurar por esse tempo = recolher
 const NOSE = 34;     // distância do centro do jig até a argola da linha
@@ -18,29 +18,12 @@ const HINTS = {
   [JigState.RETRIEVE]: 'Recolhendo…',
 };
 
-// Placeholder do jig. Quando o sprite chegar, troque só esta função
-// (âncora no centro, cabeça virada para a esquerda).
-function createJigView() {
-  return new Graphics()
-    .poly([-NOSE, 0, -14, -9, 14, -10, 32, -3, 32, 3, 10, 10, -16, 8]).fill(0xdfe9f2)
-    .poly([-NOSE, 0, -14, -9, 14, -10, 32, -3, 4, -2]).fill(0xff4f7b)
-    .circle(-22, -1, 3).fill(0x10151c)
-    .moveTo(32, 0).quadraticCurveTo(48, 2, 44, 14).quadraticCurveTo(38, 18, 36, 11)
-    .stroke({ width: 2.5, color: 0xffd34d });
-}
-
-// Placeholder do costão, pescador e vara.
-function createShore() {
-  return new Graphics()
-    .poly([0, 300, 120, 292, 250, 318, 300, 372, 322, 520, 400, 850, 520, 1048, 560, 1080, 0, 1080])
-    .fill(0x2b3036)
-    .poly([0, 300, 120, 292, 250, 318, 300, 372, 190, 350, 0, 344]).fill(0x4a5158)
-    .circle(160, 218, 14).fill(0x15181c)
-    .roundRect(146, 232, 28, 46, 10).fill(0x15181c)
-    .moveTo(153, 274).lineTo(146, 302).moveTo(167, 274).lineTo(176, 304)
-    .stroke({ width: 9, color: 0x15181c, cap: 'round' })
-    .moveTo(166, 252).lineTo(ROD_TIP.x, ROD_TIP.y)
-    .stroke({ width: 4, color: 0x20252b, cap: 'round' });
+function createJigView(texture) {
+  const sprite = new Sprite(texture);
+  sprite.anchor.set(0.5, 0.5);
+  const scale = (NOSE * 2) / sprite.width;
+  sprite.scale.set(scale);
+  return sprite;
 }
 
 async function start() {
@@ -60,15 +43,29 @@ async function start() {
   app.ticker.maxFPS = 60;
   host.appendChild(app.canvas);
 
+  const [shoreTex, beachTex, jigTex] = await Promise.all([
+    Assets.load('./assets/cenarios/costao-rochoso.png'),
+    Assets.load('./assets/cenarios/praia-arrebentacao.png'),
+    Assets.load('./assets/jigs/jig-1.png'),
+  ]);
+
   const water = new WaterScene();
   const jig = new JigPhysics({
     onEvent: (name, { x }) => { if (name === 'splash') water.splash(x); },
   });
 
+  const scenarioBg = new Sprite(shoreTex);
+  scenarioBg.width = 1920;
+  scenarioBg.height = 460;
+  scenarioBg.alpha = 0.9;
+
+  // Permite alternar cenário via console (?debug) se necessário
+  const scenarios = { costao: shoreTex, praia: beachTex };
+
   const world = new Container();
   const line = new Graphics();
-  const jigView = createJigView();
-  world.addChild(water.back, createShore(), line, jigView, water.front);
+  const jigView = createJigView(jigTex);
+  world.addChild(water.back, scenarioBg, line, jigView, water.front);
 
   const hud = new Text({
     text: '',
