@@ -1,9 +1,10 @@
 // Inicialização: liga câmera, cenário e física, desenha os placeholders
 // e trata toque / clique / teclado.
 
-import { Camera25D } from './camera.js';
+import { Camera25D, WORLD } from './camera.js';
 import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
+import { FishManager, FishState } from './fish-ai.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
 
@@ -17,6 +18,56 @@ const HINTS = {
   [JigState.JERK]: 'Jerk!',
   [JigState.RETRIEVE]: 'Recolhendo…',
 };
+
+const SPECIES_LABEL = {
+  xareu: 'Xaréu',
+  robalo_flecha: 'Robalo-flecha',
+  sororoca: 'Sororoca',
+  olho_de_boi: 'Olho-de-boi',
+  sardinha: 'Sardinha',
+};
+
+const SPECIES_STYLE = {
+  xareu: { color: 0x94a3b8, belly: 0xe2e8f0, len: 64, h: 24 },
+  robalo_flecha: { color: 0x64748b, belly: 0xf1f5f9, len: 68, h: 20, stripe: 0x0f172a },
+  sororoca: { color: 0x38bdf8, belly: 0xe0f2fe, len: 74, h: 15 },
+  olho_de_boi: { color: 0xd97706, belly: 0xfef3c7, len: 72, h: 28 },
+  sardinha: { color: 0xcbd5e1, belly: 0xf8fafc, len: 42, h: 11 },
+};
+
+function createFishView(species) {
+  const st = SPECIES_STYLE[species] || SPECIES_STYLE.xareu;
+  const g = new Graphics();
+  const hl = st.len / 2;
+  const hh = st.h / 2;
+
+  // Corpo (olhando para a direita)
+  g.moveTo(hl, 0)
+    .quadraticCurveTo(hl * 0.25, -hh, -hl * 0.65, -hh * 0.45)
+    .lineTo(-hl, -hh * 0.75)
+    .lineTo(-hl * 0.78, 0)
+    .lineTo(-hl, hh * 0.75)
+    .lineTo(-hl * 0.65, hh * 0.45)
+    .quadraticCurveTo(hl * 0.25, hh, hl, 0)
+    .fill({ color: st.color, alpha: 0.92 });
+
+  // Barriga
+  g.moveTo(hl * 0.85, 0)
+    .quadraticCurveTo(hl * 0.15, hh * 0.85, -hl * 0.55, hh * 0.3)
+    .lineTo(hl * 0.85, 0)
+    .fill({ color: st.belly, alpha: 0.55 });
+
+  // Listra lateral do robalo
+  if (st.stripe) {
+    g.moveTo(hl * 0.65, -1)
+      .lineTo(-hl * 0.65, -1)
+      .stroke({ width: 2, color: st.stripe, alpha: 0.85 });
+  }
+
+  // Olho
+  g.circle(hl * 0.62, -hh * 0.2, Math.max(1.8, hh * 0.16)).fill(0x0f172a);
+  return g;
+}
 
 function createJigView(texture) {
   const sprite = new Sprite(texture);
@@ -54,6 +105,41 @@ async function start() {
     onEvent: (name, { x }) => { if (name === 'splash') water.splash(x); },
   });
 
+  const waterBounds = {
+    left: 80,
+    right: WORLD.width - 60,
+    top: WORLD.waterY,
+    bottom: WORLD.height - 30,
+  };
+
+  let bannerText = '';
+  let bannerTimer = 0;
+  const setBanner = (msg, sec = 2.2) => {
+    bannerText = msg;
+    bannerTimer = sec;
+  };
+
+  const fishManager = new FishManager({
+    rodTip: ROD_TIP,
+    onEvent: (e) => {
+      if (e.type === 'splash') water.splash(e.x);
+      else if (e.type === 'strike') setBanner('FISGUE! Toque ou Espaço!', 0.9);
+      else if (e.type === 'hooked') setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure para recolher`, 2.0);
+      else if (e.type === 'jump') setBanner('Salto! Cuidado com a linha!', 1.2);
+      else if (e.type === 'caught') {
+        setBanner(`Capturado: ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)!`, 2.6);
+        jig.state = JigState.IDLE;
+        jig.x = ROD_TIP.x;
+        jig.y = ROD_TIP.y;
+        jig.vx = 0;
+        jig.vy = 0;
+      } else if (e.type === 'escaped') {
+        const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
+        setBanner(`Escapou (${why})!`, 2.2);
+      }
+    },
+  });
+
   const scenarioBg = new Sprite(shoreTex);
   scenarioBg.width = 1920;
   scenarioBg.height = 460;
@@ -63,9 +149,11 @@ async function start() {
   const scenarios = { costao: shoreTex, praia: beachTex };
 
   const world = new Container();
+  const fishLayer = new Container();
+  const fishViews = new Map();
   const line = new Graphics();
   const jigView = createJigView(jigTex);
-  world.addChild(water.back, scenarioBg, line, jigView, water.front);
+  world.addChild(water.back, scenarioBg, fishLayer, line, jigView, water.front);
 
   const hud = new Text({
     text: '',
@@ -75,44 +163,106 @@ async function start() {
     },
   });
   hud.anchor.set(0.5, 1);
-  app.stage.addChild(world, hud);
+
+  const fightBar = new Graphics();
+  app.stage.addChild(world, fightBar, hud);
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
   camera.resize(app.screen.width, app.screen.height);
   camera.snap(jig);
 
-  bindInput(app.canvas, jig);
+  bindInput(app.canvas, jig, fishManager);
 
   app.ticker.add((ticker) => {
     const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
-    jig.update(dt);
+    const fight = fishManager.getFightInfo();
+    if (!fight) {
+      jig.update(dt);
+    } else {
+      jig.x = fight.x;
+      jig.y = fight.y;
+    }
+
+    fishManager.update(dt, jig, waterBounds);
     water.update(dt);
+
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer);
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
-    drawLine(line, jig);
+    drawLine(line, jig, Boolean(fight));
 
+    const camTarget = fight ? { x: fight.x, y: fight.y } : jig;
     camera.resize(app.screen.width, app.screen.height);
-    camera.update(dt, jig);
+    camera.update(dt, camTarget);
     camera.apply(world);
 
-    if (hud.text !== HINTS[jig.state]) hud.text = HINTS[jig.state];
+    drawFightBar(fightBar, fight, app.screen.width, app.screen.height);
+
+    const hint = bannerTimer > 0
+      ? bannerText
+      : (fight
+        ? `${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg) • Segure = recolher • Solte = ceder`
+        : HINTS[jig.state]);
+    if (hud.text !== hint) hud.text = hint;
     hud.position.set(app.screen.width / 2, app.screen.height - 16);
   });
 
   // útil para ajustar parâmetros no console: abra com ?debug
   if (new URLSearchParams(location.search).has('debug')) {
-    globalThis.lsj = { app, camera, jig, water };
+    globalThis.lsj = { app, camera, jig, water, fishManager, scenarios };
   }
 }
 
-function drawLine(line, jig) {
+function syncFishViews(renderables, fishViews, fishLayer) {
+  const alive = new Set();
+  for (const f of renderables) {
+    if (f.state === FishState.CAUGHT) continue;
+    alive.add(f.id);
+    let view = fishViews.get(f.id);
+    if (!view) {
+      view = createFishView(f.species);
+      fishViews.set(f.id, view);
+      fishLayer.addChild(view);
+    }
+    view.position.set(f.x, f.y);
+    view.scale.set(f.flipX ? -f.scale : f.scale, f.scale);
+    view.rotation = f.angle;
+  }
+  for (const [id, view] of fishViews.entries()) {
+    if (!alive.has(id)) {
+      fishLayer.removeChild(view);
+      view.destroy();
+      fishViews.delete(id);
+    }
+  }
+}
+
+function drawFightBar(g, fight, w, h) {
+  g.clear();
+  if (!fight) return;
+  const bw = Math.min(260, w - 40);
+  const x = (w - bw) / 2;
+  const y = h - 56;
+
+  // Tensão da linha
+  g.roundRect(x, y, bw, 10, 5).fill({ color: 0x04202f, alpha: 0.75 });
+  const tColor = fight.tension > 0.85 ? 0xef4444 : (fight.tension < 0.2 ? 0xf59e0b : 0x22c55e);
+  g.roundRect(x, y, bw * fight.tension, 10, 5).fill(tColor);
+
+  // Energia do peixe
+  g.roundRect(x, y + 14, bw, 6, 3).fill({ color: 0x04202f, alpha: 0.65 });
+  g.roundRect(x, y + 14, bw * fight.stamina, 6, 3).fill(0x38bdf8);
+}
+
+function drawLine(line, jig, tautFight = false) {
   const noseX = jig.x - Math.cos(jig.angle) * NOSE;
   const noseY = jig.y - Math.sin(jig.angle) * NOSE;
-  // barriga na queda, linha esticada no jerk e no recolhimento
-  const taut = jig.state === JigState.JERK || jig.state === JigState.RETRIEVE;
+  // barriga na queda, linha esticada no jerk, recolhimento e briga
+  const taut = tautFight || jig.state === JigState.JERK || jig.state === JigState.RETRIEVE;
   const sag = jig.state === JigState.IDLE || taut ? 0 : 60;
   line.clear()
     .moveTo(ROD_TIP.x, ROD_TIP.y)
@@ -120,13 +270,21 @@ function drawLine(line, jig) {
     .stroke({ width: 1.6, color: 0xffffff, alpha: 0.7 });
 }
 
-function bindInput(canvas, jig) {
+function bindInput(canvas, jig, fishManager) {
   let holdTimer = 0;
   let pressed = false;
 
   const press = () => {
     if (pressed) return;
     pressed = true;
+    if (fishManager.getFightInfo()) {
+      fishManager.setReeling(true);
+      return;
+    }
+    if (fishManager.onHookAction()) {
+      fishManager.setReeling(true);
+      return;
+    }
     jig.action(); // responde na hora; segurar depois vira recolhimento
     holdTimer = setTimeout(() => jig.startRetrieve(), HOLD_MS);
   };
@@ -134,6 +292,7 @@ function bindInput(canvas, jig) {
     if (!pressed) return;
     pressed = false;
     clearTimeout(holdTimer);
+    fishManager.setReeling(false);
     jig.stopRetrieve();
   };
 
