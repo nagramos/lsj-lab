@@ -461,7 +461,9 @@ export class FishManager {
     const appeal = this._appeal(f, s, jig);
     const depth = this._depthOf(jig.y);
     if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
-    if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
+    // isca do agrado da espécie (modelo da isca) é notada de mais longe
+    const pref = jig.species?.[f.species] ?? 1;
+    if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u * pref) return;
 
     if (this.rng() < appeal * 1.6 * dt) {
       f.interest = 0.4;
@@ -518,9 +520,10 @@ export class FishManager {
     }
   }
 
-  /** Atração do jig sobre este peixe: fase da isca × appeal da isca × ousadia individual. */
+  /** Atração do jig sobre este peixe: fase × modelo da isca (fase e espécie) × cor na luz × ritmo × ousadia individual. */
   _appeal(f, s, jig, bold = true) {
-    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
+    const model = (jig.lure?.[jig.state] ?? 1) * (jig.species?.[f.species] ?? 1) * (jig.colorAppeal ?? 1);
+    return (s.triggers[jig.state] || 0) * model * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
   }
 
   _giveUp(f) {

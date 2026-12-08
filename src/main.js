@@ -8,6 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm } from './rhythm.js';
+import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
 import { MessageQueue, TEXT } from './messages.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
@@ -141,6 +142,7 @@ async function start() {
       fishManager.leader = Boolean(leader);
       water.setScenario(scenario);
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
+      jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
       applyJig(pick);
       paused = false;
     },
@@ -159,30 +161,21 @@ async function start() {
 
   const [
     skyTex, rocksTex, beachTex,
-    jig1Tex, jig2Tex, jig3Tex, jig4Tex, jig5Tex,
     xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex,
   ] = await Promise.all([
     Assets.load('./assets/cenarios/costao-ceu.jpg'),
     Assets.load('./assets/cenarios/costao-pedras.png'),
     Assets.load('./assets/cenarios/praia-arrebentacao.png'),
-    Assets.load('./assets/jigs/jig-1.png'),
-    Assets.load('./assets/jigs/jig-2.png'),
-    Assets.load('./assets/jigs/jig-3.png'),
-    Assets.load('./assets/jigs/jig-4.png'),
-    Assets.load('./assets/jigs/jig-5.png'),
     Assets.load('./assets/peixes/xareu.png'),
     Assets.load('./assets/peixes/robalo_flecha.png'),
     Assets.load('./assets/peixes/sororoca.png'),
     Assets.load('./assets/peixes/olho_de_boi.png'),
     Assets.load('./assets/peixes/sardinha.png'),
   ]);
-  const jigTextures = {
-    'jig-1': jig1Tex,
-    'jig-2': jig2Tex,
-    'jig-3': jig3Tex,
-    'jig-4': jig4Tex,
-    'jig-5': jig5Tex,
-  };
+  // todas as iscas (modelo × cor) de jigs.js; a textura segue a cor escolhida na Caixa
+  const jigTextures = Object.fromEntries(await Promise.all(
+    LURES.map(async (l) => [l.id, await Assets.load(`./assets/jigs/${l.id}.png`)]),
+  ));
   const fishTextures = {
     xareu: xareuTex,
     robalo_flecha: robaloTex,
@@ -314,7 +307,7 @@ async function start() {
   const fishLayer = new Container();
   const fishViews = new Map();
   const line = new Graphics();
-  const jigView = createJigView(jigTextures['jig-1']);
+  const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
   world.addChild(water.back, fishLayer, line, glow, jigView, water.front);

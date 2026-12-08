@@ -119,7 +119,7 @@ for (const [id, st] of rows) {
   out.push(`| ${id} | ${f1(st.minutes)} | ${a} | ${f1(a / st.minutes)} | ${h} | ${a ? Math.round(100 * h / a) : 0}% | ${cgt} | ${f1(cgt / st.minutes)} | ${st.snags} | ${st.lost - st.snags} |`);
 }
 out.push('');
-out.push('## Por espécie (soma das 5 iscas)');
+out.push('## Por espécie (soma dos modelos)');
 out.push('');
 const head2 = ['Espécie', 'investigou', 'ataques', 'fisgadas', 'fisgada/ataque', 'capturas', 'escapes'];
 out.push(`| ${head2.join(' | ')} |`); out.push(`|${head2.map(() => '---').join('|')}|`);

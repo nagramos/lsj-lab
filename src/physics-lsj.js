@@ -8,6 +8,7 @@
 // esquerda; positivo = cabeça sobe.
 
 import { WORLD } from './camera.js';
+import { MODELS, DEFAULT_MODEL, DEFAULT_LIGHT, modelOf, colorAppeal } from './jigs.js';
 
 export const JigState = Object.freeze({
   IDLE: 'IDLE', CAST: 'CAST', FALL: 'FALL', JERK: 'JERK', RETRIEVE: 'RETRIEVE',
@@ -36,22 +37,21 @@ export const TUNING = {
   ceilingY: WORLD.waterY + 25,
 };
 
-// Perfis por isca (inspirados no comportamento do Majorcraft Jigpara: queda planando
-// em "folha seca", dardo curto no jerk, tremida que cresce quando a linha afrouxa).
+// Perfis por MODELO de isca, gerados de src/jigs.js (a cor não muda a física).
 //   sinkSpeed   velocidade média de queda (px/s)
 //   flutterWidth/flutterSpeed  amplitude (px) e frequência (rad/s) do balanço lateral
 //   leaf        0..1 quanto a queda acelera no meio do balanço e freia na virada
 //   tilt        inclinação máxima (rad) acompanhando o balanço
 //   jerkVx/Vy/Time  dardo no jerk
 //   settle      0..1 amplitude do balanço logo após o jerk (cresce até 1 na queda)
+//   retrieveSpeed/Wobble/Freq/Sway  recolhimento: velocidade, inclinação que ondula, frequência, balanço lateral
 //   castTarget  alcance do arremesso (px)
-export const JIG_PROFILES = Object.freeze({
-  'jig-1': { sinkSpeed: 55, flutterWidth: 18, flutterSpeed: 4.4, leaf: 0.25, tilt: 0.45, jerkVx: -170, jerkVy: -110, jerkTime: 0.45, settle: 0.5, castTarget: [1300, 1520] },
-  'jig-2': { sinkSpeed: 120, flutterWidth: 10, flutterSpeed: 3.0, leaf: 0.1, tilt: 0.25, jerkVx: -230, jerkVy: -150, jerkTime: 0.5, settle: 0.6, castTarget: [1380, 1640] },
-  'jig-3': { sinkSpeed: 48, flutterWidth: 42, flutterSpeed: 2.4, leaf: 0.55, tilt: 0.85, jerkVx: -190, jerkVy: -120, jerkTime: 0.6, settle: 0.25, castTarget: [1340, 1580] },
-  'jig-4': { sinkSpeed: 85, flutterWidth: 24, flutterSpeed: 2.8, leaf: 0.3, tilt: 0.55, jerkVx: -220, jerkVy: -140, jerkTime: 0.55, settle: 0.4, castTarget: [1450, 1760] },
-  'jig-5': { sinkSpeed: 38, flutterWidth: 30, flutterSpeed: 3.4, leaf: 0.15, tilt: 0.6, jerkVx: -215, jerkVy: -55, jerkTime: 0.5, settle: 0.4, castTarget: [1360, 1620] },
-});
+export const JIG_PROFILES = Object.freeze(Object.fromEntries(Object.values(MODELS).map((m) => [m.id, Object.freeze({
+  ...m.fall,
+  jerkVx: m.jerk.vx, jerkVy: m.jerk.vy, jerkTime: m.jerk.time,
+  retrieveSpeed: m.retrieve.speed, retrieveWobble: m.retrieve.wobble, retrieveFreq: m.retrieve.freq, retrieveSway: m.retrieve.sway,
+  castTarget: m.cast,
+})])));
 
 const smoothstep = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const approach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -62,15 +62,23 @@ export class JigPhysics {
     this.onEvent = onEvent;
     this.snagEnabled = false; // costão: o fundo prende; praia (areia): não
     this.appeal = 1; // multiplicador de atração (ritmo do jerk), lido por fish-ai
-    this.setProfile('jig-3');
+    this.light = DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
+    this.setProfile(DEFAULT_MODEL);
     this.reset();
   }
 
-  /** Troca o comportamento da isca (id de JIG_PROFILES). */
+  /** Troca o comportamento: aceita id de modelo ('slow') ou de isca ('isca2-3'). */
   setProfile(id) {
-    this.profileId = JIG_PROFILES[id] ? id : 'jig-3';
-    this.p = { ...TUNING, ...JIG_PROFILES[this.profileId] };
+    const m = modelOf(id);
+    this.profileId = m.id;
+    this.p = { ...TUNING, ...JIG_PROFILES[m.id] };
+    this.lure = m.lure;       // atração por fase, lida por fish-ai
+    this.species = m.species; // atração por espécie, lida por fish-ai
+    this.lureId = id;
   }
+
+  /** Atração da cor na luz atual (lida por fish-ai). */
+  get colorAppeal() { return colorAppeal(this.lureId, this.light); }
 
   reset() {
     this.x = ROD_TIP.x;
@@ -246,7 +254,8 @@ export class JigPhysics {
     const dx = goal.x - this.x;
     const dy = goal.y - this.y;
     const distance = Math.hypot(dx, dy);
-    const step = TUNING.retrieveSpeed * dt;
+    const speed = this.lifting ? TUNING.retrieveSpeed : this.p.retrieveSpeed;
+    const step = speed * dt;
 
     if (distance <= step) {
       this.x = goal.x;
@@ -259,15 +268,21 @@ export class JigPhysics {
       }
       return;
     }
-    this.vx = (dx / distance) * TUNING.retrieveSpeed;
-    this.vy = (dy / distance) * TUNING.retrieveSpeed;
+    this.vx = (dx / distance) * speed;
+    this.vy = (dy / distance) * speed;
+    if (!this.lifting && this.p.retrieveSway) {
+      // hira-hira: balança de lado (perpendicular ao caminho) mesmo no recolhimento reto
+      const sway = Math.sin(this.stateTime * this.p.retrieveFreq) * this.p.retrieveSway * Math.min(1, this.stateTime * 2);
+      this.vx += (-dy / distance) * sway;
+      this.vy += (dx / distance) * sway;
+    }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     if (!this.lifting && this.y > TUNING.floorY - 30) this.#snag(dt, TUNING.snagFillDrag);
     else this.snagMeter = Math.max(0, this.snagMeter - dt * 0.4);
     if (this.state !== JigState.RETRIEVE) return;
     const heading = Math.atan2(-this.vy, -this.vx); // cabeça aponta para onde vai
-    const target = this.lifting ? Math.PI / 2 : heading + Math.sin(this.stateTime * 22) * 0.12;
+    const target = this.lifting ? Math.PI / 2 : heading + Math.sin(this.stateTime * this.p.retrieveFreq) * this.p.retrieveWobble;
     this.angle = approach(this.angle, target, 10, dt);
   }
 }
