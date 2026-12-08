@@ -179,7 +179,7 @@ Nothing else in the image. Transparent background. 1536x1024.
 ## Bloco D — Ícones (Pacote 6)
 D1 vira referência para D2–D8.
 
-### D1 · Ícone um anzol  `[ ]`
+### D1 · Ícone um anzol  `[x]`
 - **Anexar:** `docs/design/telas-v1.png` (paleta)
 - **Arquivo:** `assets/ui/icon-hook.png` · **Final:** 128×128
 ```text

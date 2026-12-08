@@ -8,6 +8,7 @@
 //        redimensiona para o tamanho final do item <ID> da fila (ex.: E3) e grava no destino.
 //        B3 (planilha de props) é cortada em assets/cenarios/prop-1.png, prop-2.png...
 //        ID C2-C8: planilha com as 7 palavras empilhadas, cortada em word-*.png.
+//        ID D2-D8: planilha com 7 ícones (4 em cima, 3 embaixo), cortada em icon-*.png.
 //
 // Sai com código 1 se algum arquivo precisa ser refeito.
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
@@ -197,6 +198,8 @@ function splitSheet(img, byRows = false) {
 
 // Planilha de palavras (C2–C8 de uma vez): uma palavra por linha, na ordem da fila.
 const WORDS_SHEET = ['otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova'];
+// Planilha de ícones (D2–D8 de uma vez): 2 linhas, 4 em cima e 3 embaixo, lidos da esquerda para a direita.
+const ICONS_SHEET = ['line-cut', 'snag', 'jump', 'jig', 'lure-box', 'new-species', 'trophy'];
 
 function destinationFor(id) {
   const fila = readFileSync(join(ROOT, 'docs/arte/FILA.md'), 'utf8');
@@ -213,6 +216,17 @@ function fix(src, id) {
     parts.slice(0, WORDS_SHEET.length).forEach((p, i) => {
       const d = `assets/ui/word-${WORDS_SHEET[i]}.png`;
       writePNG(join(ROOT, d), resize(p, Math.round(p.width * 200 / p.height), 200));
+      report([check(d)]);
+    });
+    return;
+  }
+  if (id.toUpperCase() === 'D2-D8') {
+    let img = readPNG(src); removeBackground(img);
+    const parts = splitSheet(crop(img, bbox(img)), true).flatMap(row => splitSheet(row));
+    if (parts.length !== ICONS_SHEET.length) console.log(`  atenção: achei ${parts.length} ícones, esperava ${ICONS_SHEET.length}; conferir`);
+    parts.slice(0, ICONS_SHEET.length).forEach((p, i) => {
+      const d = `assets/ui/icon-${ICONS_SHEET[i]}.png`;
+      writePNG(join(ROOT, d), place(p, 128, 128, 120, 120));
       report([check(d)]);
     });
     return;
