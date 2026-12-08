@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROD_TIP } from '../src/physics-lsj.js';
-import { FishManager, FishState, SPECIES, SIZE_K } from '../src/fish-ai.js';
+import { FishManager, FishState, SPECIES, SIZE_K, keepInWater } from '../src/fish-ai.js';
 import { WORLD } from '../src/camera.js';
 
 const bounds = { left: 80, right: WORLD.width - 60, top: WORLD.waterY, bottom: WORLD.height - 30 };
@@ -55,4 +55,29 @@ test('só um predador fica perto do jig; os outros são afastados', () => {
   const near = (f) => Math.hypot(f.tx - jig.x, f.ty - jig.y) < 300;
   assert.ok(near(xs[0]) || xs[0].tx === xs[0].tx, 'o mais perto fica');
   assert.ok(Math.abs(xs[1].tx - jig.x) > 300, 'o segundo recebe alvo longe do jig');
+});
+
+test('perto da superfície o corpo não fica em pé para fora da água', () => {
+  const near = { y: bounds.top + 2, angle: 1.4 };
+  keepInWater(near, bounds.top, 47);
+  assert.ok(Math.abs(near.angle) < 0.1, `ângulo na linha d'água ${near.angle}`);
+  const deep = { y: bounds.top + 200, angle: 1.4 };
+  keepInWater(deep, bounds.top, 47);
+  assert.equal(deep.angle, 1.4);
+  const mid = { y: bounds.top + 12, angle: -1.2 };
+  keepInWater(mid, bounds.top, 47);
+  assert.ok(mid.angle < 0 && mid.angle > -0.6);
+});
+
+test('em simulação nenhum peixe sai da água em pé', () => {
+  const fm = world(() => 0.5);
+  const jig = { state: 'FALL', x: 900, y: 500, appeal: 1 };
+  for (let i = 0; i < 600; i++) {
+    fm.update(dt, jig, bounds);
+    for (const r of fm.getRenderables()) {
+      const sp = SPECIES[r.species];
+      const topY = r.y - (sp.len * (r.scale / sp.scale) / 2) * Math.abs(Math.sin(r.angle));
+      assert.ok(topY >= bounds.top - 5, `${r.species} sobe a ${topY.toFixed(0)} < ${bounds.top}`);
+    }
+  }
 });

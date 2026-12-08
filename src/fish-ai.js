@@ -90,6 +90,17 @@ const FIGHT = {
 // Custo do líder reforçado: peixe desconfia e a janela de mordida encurta (provisório).
 export const LEADER_WINDOW_FACTOR = 0.85;
 
+/**
+ * Perto da superfície o corpo não pode ficar "em pé" para fora da água: o ângulo máximo
+ * cresce com a profundidade (meio comprimento do corpo * sen(ângulo) cabe abaixo da linha d'água).
+ */
+export function keepInWater(f, top, lenPx) {
+  const half = Math.max(1, lenPx / 2);
+  const maxSin = Math.max(0, Math.min(1, (f.y - top - 4) / half));
+  const lim = Math.asin(maxSin);
+  f.angle = Math.max(-lim, Math.min(lim, f.angle));
+}
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -190,6 +201,11 @@ export class FishManager {
 
     this._updateSardines(dt, jig);
     this._updateRespawns(dt);
+    for (const f of [...this.fish, ...this.sardines]) {
+      if (f.state === FishState.HOOKED || f.jump) continue;
+      const sp = SPECIES[f.species];
+      keepInWater(f, this.bounds.top, sp.len * (f.scale / sp.scale));
+    }
 
     const out = this.events;
     this.events = [];
