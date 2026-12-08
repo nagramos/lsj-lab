@@ -182,7 +182,7 @@ export class WaterScene {
     const water = verticalGradient([
       [0, '#19a7b4'], [0.1, '#0b8497'], [0.32, '#0a5f7d'], [0.62, '#073b5a'], [1, '#041a2e'],
     ]);
-    this.back.addChild(band(water, COLUMN_TOP, YB - COLUMN_TOP, XL - 600, XR - XL + 1200));
+    this.back.addChild(band(water, WATER, YB - WATER, XL - 600, XR - XL + 1200));
 
     const bottom = new Graphics().moveTo(XL - 600, YB).lineTo(XL - 600, 1050);
     for (let x = XL - 600; x <= XR + 600; x += 160) bottom.lineTo(x, 1048 + Math.sin(x * 0.011) * 12);
