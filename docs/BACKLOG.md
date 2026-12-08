@@ -26,7 +26,7 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 
 ## Anotado após o teste do Pacote 3 (08/12)
 - [ ] **Trocar os jigs** no futuro: mesma quantidade total (seis), cada um com comportamento próprio no jerk, na queda e no recolhimento e atração diferente por espécie (hoje: 5 perfis em `JIG_PROFILES` e `RHYTHM_PROFILES`). AG + CL + GPT
-- [ ] **Robalo-flecha escasso** e **xaréu demais** ao redor da isca, às vezes. Na simulação o robalo ataca ~240 por 1000 arremessos contra ~510 do xaréu. Reduzir xaréus ativos perto do jig, subir a atração/zona do robalo. AG
-- [ ] Sistema de mensagens com tipos (dica, ação, perda, captura), textos curtos e molduras/ícones/letras de pincel feitos pelo ChatGPT (Pacote 4). AG + GPT
+- [x] **Robalo-flecha escasso** e **xaréu demais** ao redor da isca, às vezes. Na simulação o robalo ataca ~240 por 1000 arremessos contra ~510 do xaréu. Reduzir xaréus ativos perto do jig, subir a atração/zona do robalo. AG
+- [x] Sistema de mensagens com tipos (dica, ação, perda, captura), textos curtos e molduras/ícones/letras de pincel feitos pelo ChatGPT (Pacote 4). AG + GPT
 - [ ] Peixes do fundo ainda passam atrás da barra de força e da barra de tensão. CL
-- [ ] Regenerar `docs/EQUILIBRIO.md` com as janelas de mordida e o ritmo novos. AG
+- [x] Regenerar `docs/EQUILIBRIO.md` com as janelas de mordida e o ritmo novos. AG

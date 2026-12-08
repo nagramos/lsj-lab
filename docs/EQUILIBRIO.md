@@ -66,7 +66,41 @@ Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram
 | jig-4 | 92 / 72 | 46 / 44 | 37 / 24 | 82 / 72 |
 | jig-5 | 116 / 83 | 40 / 32 | 56 / 31 | 64 / 62 |
 
+## Depois do Pacote 4 (robalo-flecha mais presente, menos xaréu perto do jig), 200 arremessos por isca
+
+Mudanças em `src/fish-ai.js`: xaréu `sense` 360→320 (menos xaréus chegam ao jig de longe); robalo-flecha `sense` 250→260, `speed` 40→50, zona 0,45–0,9→0,4–0,92 e `home` 0,55–0,75→0,5–0,8 (passa mais tempo onde o jig cai). Ataques por 1000 arremessos: xaréu 509→386, robalo 239→346. Tentativas descartadas: xaréu 2 no mapa (237 ataques, escasso demais) e robalo `sense` 340 (566, passou a dominar).
+
+Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram briga. Capturas/min inclui só briga vencida.
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | enroscos | cortes |
+|---|---|---|---|---|---|---|---|---|---|
+| jig-1 | 96.6 | 268 | 2.8 | 212 | 79% | 178 | 1.8 | 0 | 8 |
+| jig-2 | 88.0 | 247 | 2.8 | 196 | 79% | 177 | 2.0 | 0 | 7 |
+| jig-3 | 90.4 | 284 | 3.1 | 205 | 72% | 181 | 2.0 | 0 | 11 |
+| jig-4 | 95.6 | 258 | 2.7 | 206 | 80% | 178 | 1.9 | 0 | 7 |
+| jig-5 | 101.7 | 268 | 2.6 | 213 | 79% | 187 | 1.8 | 0 | 6 |
+
+### Por espécie (soma das 5 iscas)
+
+| Espécie | investigou | ataques | fisgadas | fisgada/ataque | capturas | escapes |
+|---|---|---|---|---|---|---|
+| xareu | 390 | 386 | 294 | 76% | 267 | 27 |
+| robalo_flecha | 350 | 346 | 294 | 85% | 270 | 24 |
+| sororoca | 246 | 239 | 126 | 53% | 77 | 49 |
+| olho_de_boi | 358 | 354 | 318 | 90% | 287 | 31 |
+
+### Por isca × espécie (ataques / fisgadas)
+
+| Isca | xareu | robalo_flecha | sororoca | olho_de_boi |
+|---|---|---|---|---|
+| jig-1 | 69 / 53 | 78 / 66 | 42 / 23 | 79 / 70 |
+| jig-2 | 78 / 58 | 64 / 54 | 21 / 12 | 84 / 72 |
+| jig-3 | 74 / 52 | 81 / 69 | 86 / 43 | 43 / 41 |
+| jig-4 | 76 / 62 | 48 / 41 | 44 / 21 | 90 / 82 |
+| jig-5 | 89 / 69 | 75 / 64 | 46 / 27 | 58 / 53 |
+
 ## Leitura
 
-- Fisgada/ataque (reação ~0,5–1,1 s): sororoca ~58%, xaréu ~77%, robalo ~85%, olho-de-boi ~93%. Antes do Pacote 3 a sororoca ficava em 20% e, com reação de ~1 s, em 0%.
-- Pendências: xaréu domina os ataques e o robalo-flecha ataca pouco (ver docs/BACKLOG.md).
+- Fisgada/ataque (reação ~0,5–1,1 s): sororoca ~53%, xaréu ~76%, robalo ~85%, olho-de-boi ~90%.
+- Ataques por 1000 arremessos: xaréu 386, robalo 346, olho-de-boi 354, sororoca 239. A ordem agora é xaréu ≈ robalo ≈ olho-de-boi > sororoca; o xaréu deixou de dominar.
+- Pendência de teste no celular: conferir se o robalo aparece com a frequência desejada na queda e se o grupo de xaréus ainda incomoda.
