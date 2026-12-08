@@ -1,8 +1,8 @@
 # Tabela de equilíbrio
 
-Gerada por `node tools/sim-balance.mjs` (sem navegador). Um robô joga: arremessa, deixa afundar até uma profundidade sorteada, trabalha a isca no ritmo (acerta o verde em 70% das tentativas), fisga com reação humana de 0,3–0,9 s e briga mantendo a tensão no meio. **É referência relativa para ajustar números, não substitui o teste no celular.**
+Gerada por `node tools/sim-balance.mjs` (sem navegador). Um robô joga: arremessa, deixa afundar até uma profundidade sorteada, trabalha a isca no ritmo (acerta o verde em 70% das tentativas), fisga com reação humana de 0,5–1,1 s (medida em vídeo real: ~1 s) e briga mantendo a tensão no meio. **É referência relativa para ajustar números, não substitui o teste no celular.**
 
-Opções: `--casts N --seed N --scenario costao|praia --leader --hit 0.7 --react-min 0.3 --react-max 0.9 --ai <fish-ai.js antigo>` (a última simula uma versão anterior para comparar).
+Opções: `--casts N --seed N --scenario costao|praia --leader --hit 0.7 --react-min 0.5 --react-max 1.1 --ai <fish-ai.js antigo>` (a última simula uma versão anterior para comparar).
 
 ## Antes do Pacote 3 (PR #10), 200 arremessos por isca
 
@@ -35,39 +35,38 @@ Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram
 | jig-4 | 201 / 98 | 52 / 35 | 72 / 15 | 37 / 32 |
 | jig-5 | 264 / 129 | 43 / 31 | 79 / 16 | 17 / 12 |
 
-## Depois do Pacote 3, 200 arremessos por isca
+## Depois do Pacote 3 (janelas de mordida calibradas, ritmo por isca), 200 arremessos por isca
 
 Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram briga. Capturas/min inclui só briga vencida.
 
 | Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | enroscos | cortes |
 |---|---|---|---|---|---|---|---|---|---|
-| jig-1 | 86.4 | 315 | 3.6 | 191 | 61% | 153 | 1.8 | 0 | 16 |
-| jig-2 | 76.7 | 282 | 3.7 | 181 | 64% | 145 | 1.9 | 0 | 21 |
-| jig-3 | 92.5 | 349 | 3.8 | 203 | 58% | 164 | 1.8 | 0 | 17 |
-| jig-4 | 86.0 | 332 | 3.9 | 187 | 56% | 150 | 1.7 | 0 | 15 |
-| jig-5 | 93.5 | 352 | 3.8 | 193 | 55% | 160 | 1.7 | 0 | 15 |
+| jig-1 | 95.2 | 264 | 2.8 | 210 | 80% | 173 | 1.8 | 0 | 10 |
+| jig-2 | 92.9 | 243 | 2.6 | 206 | 85% | 182 | 2.0 | 0 | 5 |
+| jig-3 | 93.7 | 282 | 3.0 | 213 | 76% | 176 | 1.9 | 0 | 14 |
+| jig-4 | 95.6 | 257 | 2.7 | 212 | 82% | 182 | 1.9 | 0 | 6 |
+| jig-5 | 103.4 | 276 | 2.7 | 208 | 75% | 183 | 1.8 | 0 | 8 |
 
 ### Por espécie (soma das 5 iscas)
 
 | Espécie | investigou | ataques | fisgadas | fisgada/ataque | capturas | escapes |
 |---|---|---|---|---|---|---|
-| xareu | 767 | 757 | 371 | 49% | 339 | 32 |
-| robalo_flecha | 195 | 193 | 126 | 65% | 108 | 18 |
-| sororoca | 475 | 450 | 266 | 59% | 159 | 107 |
-| olho_de_boi | 235 | 230 | 192 | 83% | 166 | 26 |
+| xareu | 516 | 509 | 392 | 77% | 358 | 34 |
+| robalo_flecha | 249 | 239 | 203 | 85% | 171 | 32 |
+| sororoca | 229 | 224 | 130 | 58% | 77 | 53 |
+| olho_de_boi | 361 | 350 | 324 | 93% | 290 | 34 |
 
 ### Por isca × espécie (ataques / fisgadas)
 
 | Isca | xareu | robalo_flecha | sororoca | olho_de_boi |
 |---|---|---|---|---|
-| jig-1 | 156 / 82 | 25 / 19 | 85 / 52 | 49 / 38 |
-| jig-2 | 95 / 45 | 50 / 35 | 89 / 61 | 48 / 40 |
-| jig-3 | 178 / 90 | 31 / 16 | 92 / 57 | 48 / 40 |
-| jig-4 | 142 / 68 | 55 / 40 | 90 / 39 | 45 / 40 |
-| jig-5 | 186 / 86 | 32 / 16 | 94 / 57 | 40 / 34 |
+| jig-1 | 112 / 85 | 43 / 34 | 40 / 28 | 69 / 63 |
+| jig-2 | 76 / 63 | 57 / 49 | 25 / 11 | 85 / 83 |
+| jig-3 | 113 / 89 | 53 / 44 | 66 / 36 | 50 / 44 |
+| jig-4 | 92 / 72 | 46 / 44 | 37 / 24 | 82 / 72 |
+| jig-5 | 116 / 83 | 40 / 32 | 56 / 31 | 64 / 62 |
 
 ## Leitura
 
-- Sororoca: fisgadas por ataque 20% → ~59% (janela 0,42 → 0,7 s); ataques da espécie caíram de ~600 para ~450 depois de reduzir o alcance de percepção (360 → 290) e o gatilho de queda (0,15), para não monopolizar a superfície.
-- "Cortes" = linha cortada por dentes (sororoca com 35% de chance; 10% com líder reforçado).
-- Ainda para ajustar com dados do celular: xaréu domina em ataques (~750 por 1000 arremessos); robalo-flecha ataca pouco (~190).
+- Fisgada/ataque (reação ~0,5–1,1 s): sororoca ~58%, xaréu ~77%, robalo ~85%, olho-de-boi ~93%. Antes do Pacote 3 a sororoca ficava em 20% e, com reação de ~1 s, em 0%.
+- Pendências: xaréu domina os ataques e o robalo-flecha ataca pouco (ver docs/BACKLOG.md).

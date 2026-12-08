@@ -191,8 +191,9 @@ const CSS = `
 .lsj-rhythm .sweet{transition:top .3s ease,height .3s ease}
 .lsj-rhythm .sweet.pop{animation:lsj-sweetpop .5s ease-out}
 @keyframes lsj-sweetpop{0%{filter:brightness(2.4);transform:scaleX(1.5)}100%{filter:none;transform:none}}
-.lsj-rhythm .nextz{position:absolute;left:2px;right:2px;border:2px dashed #7dd3fc99;border-radius:4px;background:#7dd3fc22;
-  transition:top .3s ease,height .3s ease}
+.lsj-rhythm .pips{position:absolute;left:0;right:0;top:-34px;display:flex;justify-content:center;gap:5px}
+.lsj-rhythm .pips i{width:9px;height:9px;border-radius:50%;border:2px solid #7dd3fcaa;box-sizing:border-box}
+.lsj-rhythm .pips i.on{background:#3ddc97;border-color:#c9ffe6;box-shadow:0 0 8px #3ddc97}
 .lsj-rhythm .sweet.flash{background:#c9ffe6;box-shadow:0 0 26px #fff}
 .lsj-rhythm .mark{position:absolute;left:5px;width:36px;height:6px;margin-top:-3px;border-radius:3px;
   background:#fff;box-shadow:0 0 10px #fff}
@@ -405,10 +406,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const powerLabel = power.querySelector('b');
 
   const rhythmEl = el('div', 'lsj-rhythm',
-    '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
-    + '<div class="track"><div class="nextz"></div><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
+    '<span class="l1">RITMO</span><div class="pips"></div><span class="l2">aguardando jerk</span>'
+    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
   const rhythmSweet = rhythmEl.querySelector('.sweet');
-  const rhythmNext = rhythmEl.querySelector('.nextz');
+  const rhythmPips = rhythmEl.querySelector('.pips');
   let lastSweet = '';
   const rhythmMark = rhythmEl.querySelector('.mark');
   const rhythmHist = rhythmEl.querySelector('.hist');
@@ -555,10 +556,11 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
         rhythmSweet.classList.add('pop');
       }
       lastSweet = sk;
-      rhythmNext.style.display = next ? 'block' : 'none';
-      if (next) {
-        rhythmNext.style.top = `${(1 - next[1]) * 100}%`;
-        rhythmNext.style.height = `${(next[1] - next[0]) * 100}%`;
+      // bolinhas = cadência do padrão; a acesa é o passo atual (só nas iscas com mais de um passo)
+      const pk = pattern && pattern.total > 1 ? `${pattern.index}/${pattern.total}` : '';
+      if (rhythmPips.dataset.k !== pk) {
+        rhythmPips.dataset.k = pk;
+        rhythmPips.innerHTML = pk ? Array.from({ length: pattern.total }, (_, i) => `<i class="${i === pattern.index ? 'on' : ''}"></i>`).join('') : '';
       }
       rhythmMark.style.top = `${(1 - phase) * 100}%`;
       rhythmTrail.style.top = `${(1 - phase) * 100}%`;
@@ -566,12 +568,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const go = Boolean(inSweet) && mode === 'water';
       btnJerk.classList.toggle('go', go);
       const sub = btnJerk.querySelector('small');
-      const want = go ? 'AGORA!' : 'no ritmo verde';
+      const want = mode === 'strike' ? 'toque agora!' : (go ? 'AGORA!' : 'no ritmo verde');
       if (sub.textContent !== want) sub.textContent = want;
       if (flash) sweetFlash = 0.18;
       else sweetFlash = Math.max(0, sweetFlash - 0.016);
       rhythmSweet.classList.toggle('flash', sweetFlash > 0);
-      const step = pattern && pattern.total > 1 ? `${pattern.index + 1}/${pattern.total} · ` : '';
+      const step = '';
       const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : `${step}${pattern ? pattern.label : ''}`);
       if (rhythmTag.textContent !== tag) rhythmTag.textContent = tag;
       const key = history.map((h) => (h ? 1 : 0)).join('');
