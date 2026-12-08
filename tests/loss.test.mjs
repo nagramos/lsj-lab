@@ -64,3 +64,24 @@ test('dentuço sem líder corta a linha; com líder não', () => {
   assert.equal(hookToothy(false)?.reason, 'bite_off');
   assert.notEqual(hookToothy(true)?.reason, 'bite_off');
 });
+
+test('sororoca é dentada com chance sorteada; líder reduz a chance e encurta a janela', () => {
+  const fm = new FishManager({ rodTip: ROD_TIP });
+  const s = SPECIES.sororoca;
+  assert.equal(fm._biteChance(s), 0.35);
+  assert.equal(fm._biteChance(SPECIES.xareu), 0);
+  const w = fm._window(s);
+  fm.leader = true;
+  assert.equal(fm._biteChance(s), 0.1);
+  assert.ok(fm._window(s) < w);
+});
+
+test('sorteio na fisgada: rng baixo = corta a linha, rng alto = não corta', () => {
+  for (const [r, expectCut] of [[0.01, true], [0.99, false]]) {
+    const fm = new FishManager({ rodTip: ROD_TIP, rng: () => r });
+    const f = { species: 'sororoca', x: 900, y: 600, vx: 0, vy: 0, angle: 0 };
+    fm.bounds = bounds; fm.u = 1;
+    fm._hook(f);
+    assert.equal(f.biteT !== undefined, expectCut);
+  }
+});

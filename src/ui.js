@@ -111,6 +111,10 @@ const CSS = `
 .lsj-slot.lost{opacity:.4;filter:grayscale(1)}
 .lsj-slot.empty{border:2px dashed #3d6d7766;display:grid;place-items:center;font-size:11px;font-weight:800;color:#3d6d77}
 .lsj-slot:disabled{cursor:default}
+.lsj-leader{width:100%;text-align:left;border:2px solid #276878;border-radius:14px;padding:9px 12px;background:#0b3a48;color:#e8f4f2;font-weight:800;font-size:14px}
+.lsj-leader small{display:block;font-size:11px;font-weight:600;color:#9fd8e8;margin-top:2px}
+.lsj-leader.sel{border-color:#3ddc97;box-shadow:0 0 12px #3ddc9780}
+.lsj-leader:disabled{opacity:.6}
 .lsj-tray-foot{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#164a52;margin-top:7px;padding:0 2px}
 .lsj-card{background:#06384ae8;border:2px solid #ffffff44;border-radius:14px;padding:9px 11px;font-size:12px;line-height:1.4}
 .lsj-card b{color:var(--ui-gold)}
@@ -230,6 +234,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     jig: 0,                          // índice em JIGS
     lost: new Array(BOX_SIZE).fill(false),
     locked: false,                   // true = só consulta (jig em campo)
+    leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
   };
   const remaining = () => box.lost.filter((l) => !l).length;
 
@@ -311,6 +316,13 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
+
+    const ld = el('button', `lsj-leader${box.leader ? ' sel' : ''}`,
+      `<span>Líder reforçado<small>${box.leader ? 'Ligado: dentes cortam menos, peixe morde com menos tempo' : 'Desligado: sororoca pode cortar a linha'}</small></span>`);
+    ld.type = 'button';
+    ld.disabled = box.locked;
+    ld.addEventListener('click', () => { box.leader = !box.leader; renderBox(); });
+    inner.appendChild(ld);
 
     inner.appendChild(el('div', `lsj-contract${box.contractDone ? ' done' : ''}`,
       `${box.contractDone ? '★ Contrato cumprido' : '🎯 Contrato'}: ${CONTRACT.text}`));
@@ -445,7 +457,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     closeBox(confirm = false) {
       overlay.classList.remove('open');
       renderBoxBtn();
-      if (confirm) onStart({ scenario: box.scenario, jig: JIGS[box.jig], locked: box.locked });
+      if (confirm) onStart({ scenario: box.scenario, jig: JIGS[box.jig], leader: box.leader, locked: box.locked });
     },
     /** Isca perdida (enrosco / dentuço sem líder): sai da bandeja. */
     loseCurrent() {
@@ -457,12 +469,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     },
     remaining,
     /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
-    showCatch({ species, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
+    showCatch({ species, image, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
       const cm = Math.round(41 * Math.cbrt(weightKg));
       const points = Math.round(weightKg * 80 + 50) + (sealDone ? 100 : 0);
       const kg = String(weightKg).replace('.', ',');
       catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
-        + `<img src="./assets/peixes/${species}.png" alt="">`
+        + `<img src="${image || `./assets/peixes/${species}.png`}" alt="">`
         + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? '★ ' : '🎯 '}${seal}</div>`
         + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
         + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
