@@ -18,13 +18,13 @@ const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
 
 export const SPECIES = Object.freeze({
   xareu: {
-    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 320,
+    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.95, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 260,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 268,
     zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 1.0, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
@@ -36,6 +36,7 @@ export const SPECIES = Object.freeze({
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
+    wary: 0.25, // janela curta: erra muito sem "aprender"; quase não fica arisca
   },
   olho_de_boi: {
     len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
@@ -79,6 +80,45 @@ const ATTACK = {
   nearMax: 1,       // predadores ativos perto do jig além do que já está lá
 };
 
+// Patrulha orgânica: o peixe serpenteia em torno da rota, varia a velocidade e às vezes plana quase parado.
+export const PATROL = Object.freeze({
+  wanderRate: [0.5, 1.1], // rad/s da oscilação lateral (cada peixe sorteia o seu)
+  wanderAmp: 70,          // desvio lateral máximo (px de uma lâmina de 500)
+  pace: [0.9, 1.2],       // fator de velocidade ao longo do nado
+  paceRate: 0.5,          // rad/s da variação de velocidade
+  glideEvery: 7,          // s em média entre planagens no meio da rota
+  glide: [0.6, 1.5],      // duração da planagem
+  glideSpeed: 0.2,        // fração da velocidade durante a planagem
+  arriveGlide: 0.35,      // chance de planar ao chegar no alvo
+});
+
+// Fuga: arranque rápido que desacelera de forma exponencial e faz um arco, mergulhando para o fundo/sombra.
+export const FLEE = Object.freeze({
+  duration: 2.5,         // s até voltar à patrulha
+  tau: 0.9,              // s da desaceleração exponencial
+  floor: 0.25,           // fração mínima da velocidade de arranque
+  angle: [0.25, 1.05],   // rad abaixo da horizontal: começa quase reto e mergulha (arco)
+  turn: 1.2,             // s para completar o arco
+  dive: [0.2, 0.4],      // quanto mais fundo (profundidade normalizada) é o refúgio
+  refuge: [0.55, 0.95],  // limites da profundidade do refúgio
+  room: 200,             // px (lâmina de 500): menos que isso até a borda, foge para o outro lado
+});
+
+/**
+ * Como cada espécie chega no jig. dx/dy = ponto de espera em relação ao jig, em múltiplos do recuo (gap);
+ * dy > 0 é ABAIXO do jig. `hesitate` = pausa (s) antes do bote, `ramp` = s para chegar à velocidade do bote.
+ *  - ambush: robalo-flecha e olho-de-boi esperam por baixo, em diagonal, devagar, e sobem no bote.
+ *  - chase: xaréu e sororoca perseguem de lado, rápido, com pouca hesitação.
+ */
+export const APPROACH = Object.freeze({
+  ambush: { speed: 1.3, dx: 0.7, dy: 0.9, hesitate: [0.25, 0.5], ramp: 0.2 },
+  chase: { speed: 2.2, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
+});
+const APPROACH_OF = Object.freeze({
+  robalo_flecha: APPROACH.ambush, olho_de_boi: APPROACH.ambush,
+  xareu: APPROACH.chase, sororoca: APPROACH.chase,
+});
+
 const FIGHT = {
   startTension: 0.45,
   breakGrace: 0.35, // s com tensão em 1.0 até romper
@@ -103,6 +143,24 @@ export function keepInWater(f, top, lenPx) {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+
+/**
+ * Personalidade de cada predador (sorteada no nascimento; média ≈ 1 para não mexer no equilíbrio):
+ * speedFactor = velocidade de nado, boldness = quanto a isca o atrai, patience = quanto segue a isca
+ * antes de desistir (só alonga; encurtar fazia a sororoca desistir cedo demais) e a duração da mordida.
+ */
+export const TRAITS = Object.freeze({
+  speedFactor: [0.85, 1.15],
+  boldness: [0.7, 1.3],
+  patience: [0.8, 1.2],
+});
+const trait = (f, k) => f[k] ?? 1;
+
+/**
+ * Desconfiança (wariness): sobe quando o peixe erra o bote ou escapa da briga e decai devagar.
+ * Reduz a atração (até -cap) e encurta a mordida (metade do valor), só daquele indivíduo.
+ */
+export const WARINESS = Object.freeze({ cap: 0.35, onMiss: 0.12, onEscape: 0.15, decayPerSec: 0.01, windowCut: 0.5 });
 
 export class FishManager {
   /**
@@ -188,6 +246,7 @@ export class FishManager {
 
     for (const f of this.fish) {
       f.cooldown = Math.max(0, f.cooldown - dt);
+      if (f.wariness > 0) f.wariness = Math.max(0, f.wariness - WARINESS.decayPerSec * dt);
       f.stateTime += dt;
       switch (f.state) {
         case FishState.PATROL: this._patrol(f, dt, jig); break;
@@ -281,6 +340,12 @@ export class FishManager {
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
+      wariness: 0,
+      wPhase: this._rand(0, Math.PI * 2), wRate: this._rand(...PATROL.wanderRate),
+      pPhase: this._rand(0, Math.PI * 2), glideT: 0,
+      speedFactor: this._rand(...TRAITS.speedFactor),
+      boldness: this._rand(...TRAITS.boldness),
+      patience: this._rand(...TRAITS.patience),
     };
     this._newPatrolTarget(f);
     return f;
@@ -309,6 +374,7 @@ export class FishManager {
   _setState(f, state) {
     f.state = state;
     f.stateTime = 0;
+    f.hesitateT = null;
   }
 
   /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
@@ -362,10 +428,25 @@ export class FishManager {
 
   _patrol(f, dt, jig) {
     const s = SPECIES[f.species];
-    const d = this._steer(f, f.tx, f.ty, s.speed * this.u, dt, 1.5);
-    if (d < 20 * this.u || f.stateTime > 8) {
+    const u = this.u;
+    f.wPhase += f.wRate * dt;
+    f.pPhase += PATROL.paceRate * dt;
+    if (f.glideT > 0) f.glideT -= dt;
+    else if (this.rng() < dt / PATROL.glideEvery) f.glideT = this._rand(...PATROL.glide);
+    const gliding = f.glideT > 0;
+
+    // Serpenteia: a mira desvia para o lado da rota (menos perto do alvo) e a velocidade oscila.
+    const dx = f.tx - f.x;
+    const dy = f.ty - f.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const side = Math.sin(f.wPhase) * Math.min(PATROL.wanderAmp * u, dist * 0.35);
+    const pace = lerp(PATROL.pace[0], PATROL.pace[1], 0.5 + 0.5 * Math.sin(f.pPhase));
+    const speed = s.speed * trait(f, 'speedFactor') * u * pace * (gliding ? PATROL.glideSpeed : 1);
+    this._steer(f, f.tx - (dy / dist) * side, f.ty + (dx / dist) * side * 0.5, speed, dt, gliding ? 0.8 : 1.5);
+    if (dist < 20 * u || f.stateTime > 8) {
       this._newPatrolTarget(f);
       f.stateTime = 0;
+      if (this.rng() < PATROL.arriveGlide) f.glideT = this._rand(...PATROL.glide);
     }
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
@@ -377,7 +458,7 @@ export class FishManager {
     this._avoidCrowd(f, jig);
     if (busy || f.cooldown > 0 || this.attackPause > 0) return;
 
-    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
+    const appeal = this._appeal(f, s, jig);
     const depth = this._depthOf(jig.y);
     if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
     if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
@@ -409,23 +490,37 @@ export class FishManager {
     const s = SPECIES[f.species];
     if (!this._jigInWater(jig)) return this._giveUp(f);
 
-    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
+    // ousadia só decide QUEM se anima a investigar; uma vez seguindo o jig, o interesse não depende dela
+    const appeal = this._appeal(f, s, jig, false);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
-    // Segue o jig mantendo um pequeno recuo antes do bote.
+    // Segue o jig no ponto de espera da espécie (por baixo ou de lado) antes do bote.
+    const ap = APPROACH_OF[f.species] || APPROACH.chase;
     const side = f.x < jig.x ? -1 : 1;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
-    this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * this.u, dt, 4);
+    const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
+    this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
+      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 6 : 4);
     this._contain(f);
     this._orient(f, jig.x - f.x, jig.y - f.y, dt);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
-      this._setState(f, FishState.STRIKE);
-      this._emit('strike', f, { window: this._window(s) });
-    } else if (f.interest <= 0 || f.stateTime > 6) {
+      if (f.hesitateT == null) f.hesitateT = this._rand(...ap.hesitate) * trait(f, 'patience');
+      else if ((f.hesitateT -= dt) <= 0) {
+        this._setState(f, FishState.STRIKE);
+        this._emit('strike', f, { window: this._window(s, f) });
+      }
+    } else if (f.hesitateT != null && f.interest > 0) {
+      f.hesitateT = null; // o jig se afastou durante a hesitação: volta a seguir
+    } else if (f.interest <= 0 || f.stateTime > 6 * Math.max(1, trait(f, 'patience'))) {
       this._giveUp(f);
     }
+  }
+
+  /** Atração do jig sobre este peixe: fase da isca × appeal da isca × ousadia individual. */
+  _appeal(f, s, jig, bold = true) {
+    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
   }
 
   _giveUp(f) {
@@ -437,20 +532,33 @@ export class FishManager {
   _strike(f, dt, jig) {
     const s = SPECIES[f.species];
     const m = bodyPoint({ ...f, x: 0, y: 0 }, 'mouth'); // deslocamento da boca em relação ao centro
-    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * this.u, dt, 14);
+    // acelera até a velocidade do bote (não parte do repouso a 100%)
+    const ramp = APPROACH_OF[f.species]?.ramp || 0.12;
+    const accel = Math.min(1, 0.4 + 0.6 * (f.stateTime / ramp));
+    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * accel * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
-    if (f.stateTime >= this._window(s) || !this._jigInWater(jig)) {
+    if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {
       this._emit('missed', f);
+      this._addWariness(f, WARINESS.onMiss);
       this._startFlee(f);
     }
   }
 
+  _addWariness(f, amount) {
+    const k = SPECIES[f.species]?.wary ?? 1; // espécies que erram muito por janela curta ficam menos ariscas
+    f.wariness = Math.min(WARINESS.cap, (f.wariness || 0) + amount * k);
+  }
+
   _startFlee(f) {
     const p = this._landingPoint();
-    const away = Math.sign(f.x - p.x) || 1;
-    f.tx = away > 0 ? this.bounds.right : this.bounds.left;
-    f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
+    let away = Math.sign(f.x - p.x) || 1;
+    const room = away > 0 ? this.bounds.right - f.x : f.x - this.bounds.left;
+    if (room < FLEE.room * this.u) away = -away; // sem espaço: contorna para o lado aberto
+    f.fleeDir = away;
+    const depth = clamp(this._depthOf(f.y) + this._rand(...FLEE.dive), ...FLEE.refuge);
+    f.ty = this._depthY(depth); // profundidade do refúgio (o mergulho para aqui)
+    f.tx = f.x + away * 400 * this.u;
     f.cooldown = this._rand(6, 10);
     this.attackPause = this._rand(...ATTACK.pause);
     f.jump = null;
@@ -460,10 +568,17 @@ export class FishManager {
   }
 
   _flee(f, dt) {
-    this._steer(f, f.tx, f.ty, SPECIES[f.species].speed * 2.5 * this.u, dt, 4);
+    const u = this.u;
+    const t = f.stateTime;
+    const v0 = SPECIES[f.species].speed * 2.5 * trait(f, 'speedFactor') * u;
+    const speed = v0 * Math.max(FLEE.floor, Math.exp(-t / FLEE.tau));
+    const theta = lerp(FLEE.angle[0], FLEE.angle[1], Math.min(1, t / FLEE.turn));
+    const down = clamp((f.ty - f.y) / (60 * u), -1, 1); // para de descer ao chegar no refúgio
+    const dir = f.fleeDir || 1;
+    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 4);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
-    if (f.stateTime > 2.5) {
+    if (t > FLEE.duration) {
       this._newPatrolTarget(f);
       this._setState(f, FishState.PATROL);
     }
@@ -471,8 +586,11 @@ export class FishManager {
 
   // ---------- briga ----------
 
-  _window(s) {
-    return s.window * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+  _window(s, f = null) {
+    // paciência individual: ±10% na duração da mordida (metade do desvio do traço)
+    const p = f ? 1 + (trait(f, 'patience') - 1) * 0.5 : 1;
+    const w = 1 - (f?.wariness || 0) * WARINESS.windowCut;
+    return s.window * p * w * (this.leader ? LEADER_WINDOW_FACTOR : 1);
   }
 
   /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */
@@ -637,6 +755,7 @@ export class FishManager {
     this.reeling = false;
     f.y = Math.max(f.y, this.bounds.top);
     this._emit('escaped', f, { reason });
+    this._addWariness(f, WARINESS.onEscape);
     this._startFlee(f);
   }
 

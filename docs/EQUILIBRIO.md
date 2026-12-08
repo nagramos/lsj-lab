@@ -99,8 +99,47 @@ Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram
 | jig-4 | 76 / 62 | 48 / 41 | 44 / 21 | 90 / 82 |
 | jig-5 | 89 / 69 | 75 / 64 | 46 / 27 | 58 / 53 |
 
+## Depois do Pacote 5 (peixes vivos: traços individuais, desconfiança, patrulha orgânica, fuga em arco, bote por espécie), 200 arremessos por isca
+
+Mudanças em `src/fish-ai.js`: traços individuais (`speedFactor`, `boldness`, `patience`), `wariness`, patrulha com serpenteio/pausas, fuga em arco e bote por espécie (emboscada por baixo: robalo-flecha e olho-de-boi; perseguição lateral: xaréu e sororoca). Ajustes de equilíbrio medidos no simulador:
+- Ousadia só decide quem investiga e a paciência só alonga a investigação: sem isso a sororoca caía ~25% (ataques 239→~180).
+- Sororoca com `wary` 0,25 (erra muito por janela curta; não deve ficar arisca por isso).
+- `sense`: xaréu 320→300, robalo-flecha 260→268 (a patrulha nova e a emboscada deslocaram os dois).
+
+Ataques por 1000 arremessos, média de 3 seeds (7, 11, 12), contra o Pacote 4 (seed 7): xaréu 408 (386), robalo-flecha 331 (346), sororoca 246 (239), olho-de-boi 314 (354). Todos dentro de ±15%.
+
+Tabelas completas do seed 7:
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | enroscos | cortes |
+|---|---|---|---|---|---|---|---|---|---|
+| jig-1 | 92.7 | 255 | 2.8 | 197 | 77% | 171 | 1.8 | 0 | 9 |
+| jig-2 | 85.7 | 237 | 2.8 | 174 | 73% | 159 | 1.9 | 0 | 6 |
+| jig-3 | 93.0 | 269 | 2.9 | 211 | 78% | 179 | 1.9 | 0 | 11 |
+| jig-4 | 94.0 | 260 | 2.8 | 204 | 78% | 175 | 1.9 | 0 | 9 |
+| jig-5 | 101.3 | 275 | 2.7 | 204 | 74% | 174 | 1.7 | 0 | 11 |
+
+### Por espécie (soma das 5 iscas)
+
+| Espécie | investigou | ataques | fisgadas | fisgada/ataque | capturas | escapes |
+|---|---|---|---|---|---|---|
+| xareu | 407 | 395 | 274 | 69% | 249 | 25 |
+| robalo_flecha | 382 | 356 | 306 | 86% | 277 | 29 |
+| sororoca | 237 | 223 | 117 | 52% | 67 | 50 |
+| olho_de_boi | 354 | 322 | 293 | 91% | 265 | 28 |
+
+### Por isca × espécie (ataques / fisgadas)
+
+| Isca | xareu | robalo_flecha | sororoca | olho_de_boi |
+|---|---|---|---|---|
+| jig-1 | 88 / 58 | 60 / 51 | 43 / 27 | 64 / 61 |
+| jig-2 | 63 / 37 | 65 / 59 | 34 / 14 | 75 / 64 |
+| jig-3 | 80 / 63 | 78 / 68 | 65 / 36 | 46 / 44 |
+| jig-4 | 77 / 58 | 71 / 58 | 38 / 22 | 74 / 66 |
+| jig-5 | 87 / 58 | 82 / 70 | 43 / 18 | 63 / 58 |
+
 ## Leitura
 
 - Fisgada/ataque (reação ~0,5–1,1 s): sororoca ~53%, xaréu ~76%, robalo ~85%, olho-de-boi ~90%.
 - Ataques por 1000 arremessos: xaréu 386, robalo 346, olho-de-boi 354, sororoca 239. A ordem agora é xaréu ≈ robalo ≈ olho-de-boi > sororoca; o xaréu deixou de dominar.
 - Pendência de teste no celular: conferir se o robalo aparece com a frequência desejada na queda e se o grupo de xaréus ainda incomoda.
+- Depois do Pacote 5: a ordem é xaréu (408) > robalo (331) ≈ olho-de-boi (314) > sororoca (246). Pendência no celular: os peixes parecem vivos sem ficar lentos? O robalo aparece na queda? Alguma fuga voa para fora da tela?
