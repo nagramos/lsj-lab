@@ -79,6 +79,18 @@ const ATTACK = {
   nearMax: 1,       // predadores ativos perto do jig além do que já está lá
 };
 
+// Patrulha orgânica: o peixe serpenteia em torno da rota, varia a velocidade e às vezes plana quase parado.
+export const PATROL = Object.freeze({
+  wanderRate: [0.5, 1.1], // rad/s da oscilação lateral (cada peixe sorteia o seu)
+  wanderAmp: 70,          // desvio lateral máximo (px de uma lâmina de 500)
+  pace: [0.9, 1.2],       // fator de velocidade ao longo do nado
+  paceRate: 0.5,          // rad/s da variação de velocidade
+  glideEvery: 7,          // s em média entre planagens no meio da rota
+  glide: [0.6, 1.5],      // duração da planagem
+  glideSpeed: 0.2,        // fração da velocidade durante a planagem
+  arriveGlide: 0.35,      // chance de planar ao chegar no alvo
+});
+
 const FIGHT = {
   startTension: 0.45,
   breakGrace: 0.35, // s com tensão em 1.0 até romper
@@ -301,6 +313,8 @@ export class FishManager {
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
       wariness: 0,
+      wPhase: this._rand(0, Math.PI * 2), wRate: this._rand(...PATROL.wanderRate),
+      pPhase: this._rand(0, Math.PI * 2), glideT: 0,
       speedFactor: this._rand(...TRAITS.speedFactor),
       boldness: this._rand(...TRAITS.boldness),
       patience: this._rand(...TRAITS.patience),
@@ -385,10 +399,25 @@ export class FishManager {
 
   _patrol(f, dt, jig) {
     const s = SPECIES[f.species];
-    const d = this._steer(f, f.tx, f.ty, s.speed * trait(f, 'speedFactor') * this.u, dt, 1.5);
-    if (d < 20 * this.u || f.stateTime > 8) {
+    const u = this.u;
+    f.wPhase += f.wRate * dt;
+    f.pPhase += PATROL.paceRate * dt;
+    if (f.glideT > 0) f.glideT -= dt;
+    else if (this.rng() < dt / PATROL.glideEvery) f.glideT = this._rand(...PATROL.glide);
+    const gliding = f.glideT > 0;
+
+    // Serpenteia: a mira desvia para o lado da rota (menos perto do alvo) e a velocidade oscila.
+    const dx = f.tx - f.x;
+    const dy = f.ty - f.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const side = Math.sin(f.wPhase) * Math.min(PATROL.wanderAmp * u, dist * 0.35);
+    const pace = lerp(PATROL.pace[0], PATROL.pace[1], 0.5 + 0.5 * Math.sin(f.pPhase));
+    const speed = s.speed * trait(f, 'speedFactor') * u * pace * (gliding ? PATROL.glideSpeed : 1);
+    this._steer(f, f.tx - (dy / dist) * side, f.ty + (dx / dist) * side * 0.5, speed, dt, gliding ? 0.8 : 1.5);
+    if (dist < 20 * u || f.stateTime > 8) {
       this._newPatrolTarget(f);
       f.stateTime = 0;
+      if (this.rng() < PATROL.arriveGlide) f.glideT = this._rand(...PATROL.glide);
     }
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);

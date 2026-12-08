@@ -99,3 +99,36 @@ test('A3: desconfiança reduz atração e janela e decai com o tempo', () => {
   assert.ok(f.wariness < WARINESS.cap, 'decaiu');
   assert.equal(f.wariness, 0, 'zerou em ~35 s');
 });
+
+// ---------- A1: patrulha orgânica ----------
+test('A1: patrulha serpenteia (não é reta), varia a velocidade e planeia', () => {
+  const fm = world(5);
+  const f = predators(fm).find((p) => p.species === 'xareu');
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  Object.assign(f, { x: bounds.left + 20, y: 600, tx: bounds.right - 20, ty: 600, cooldown: 1e9 });
+  let maxDev = 0;
+  let minV = Infinity;
+  let maxV = 0;
+  for (let i = 0; i < 60 * 20; i++) {
+    fm.update(dt, IDLE, bounds);
+    assert.equal(f.state, FishState.PATROL);
+    if (i > 60) {
+      const v = Math.hypot(f.vx, f.vy);
+      minV = Math.min(minV, v);
+      maxV = Math.max(maxV, v);
+    }
+    if (f.ty === 600 && f.tx === bounds.right - 20) maxDev = Math.max(maxDev, Math.abs(f.y - 600));
+  }
+  assert.ok(maxDev > 5, `desvio lateral ${maxDev.toFixed(1)}px`);
+  assert.ok(minV < maxV * 0.5, `velocidade ${minV.toFixed(1)}–${maxV.toFixed(1)}`);
+  assert.ok(f.x >= bounds.left && f.x <= bounds.right && f.y >= bounds.top && f.y <= bounds.bottom);
+});
+
+test('A1: determinístico com o mesmo rng', () => {
+  const run = () => {
+    const fm = world(9);
+    for (let i = 0; i < 600; i++) fm.update(dt, IDLE, bounds);
+    return predators(fm).map((f) => [f.x.toFixed(2), f.y.toFixed(2)].join(','));
+  };
+  assert.deepEqual(run(), run());
+});
