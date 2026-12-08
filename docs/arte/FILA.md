@@ -296,7 +296,7 @@ Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E4 · Xaréu — cansado  `[ ]`
+### E4 · Xaréu — cansado  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_tired.png`
 - **Arquivo:** `assets/peixes/xareu_tired.png` · **Final:** 1024×512, sem recorte
 ```text
