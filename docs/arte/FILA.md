@@ -81,7 +81,7 @@ Sand only in the bottom half. Top half empty and transparent.
 Left and right edges should match. No fish, no text. 1536x1024.
 ```
 
-### B3 · Props do fundo (planilha)  `[ ]`
+### B3 · Props do fundo (planilha)  `[x]` → prop-kelp-alta, prop-kelp-baixa, prop-enrosco, prop-pedra, prop-mexilhoes, prop-estrela
 - **Anexar:** `assets/cenarios/leito-costao.png` (B1 aprovado)
 - **Arquivo:** `assets/cenarios/props-sheet.png` · **Final:** recortado em `prop-*.png`
 - **Obs.:** Planilha de propósito: eu recorto em arquivos separados.
