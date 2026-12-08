@@ -42,9 +42,13 @@ const CSS = `
 .lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.8}
 .lsj-pill img{width:30px;height:18px;object-fit:contain}
 .lsj-pill:disabled{opacity:.55}
+.lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:220px}
+.lsj-pill small.ct.done{color:#3ddc97}
+.lsj-pill .cap{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:800;color:var(--ui-dim);white-space:nowrap;text-shadow:0 1px 2px #000}
+.lsj-pill.round{position:relative}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
 .lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
-.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:16px}
 .lsj-readout{text-align:right}
 
 /* ---------- cartela de captura ---------- */
@@ -327,7 +331,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     const vibBtn = el('button', 'lsj-pill round');
     vibBtn.type = 'button';
     const paint = () => {
-      vibBtn.textContent = vibrate.enabled ? '📳' : '📴';
+      vibBtn.innerHTML = `${vibrate.enabled ? '📳' : '📴'}<span class="cap">vibrar</span>`;
       vibBtn.setAttribute('aria-pressed', String(vibrate.enabled));
       vibBtn.setAttribute('aria-label', vibrate.enabled ? 'Vibração ligada' : 'Vibração desligada');
     };
@@ -348,8 +352,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   function renderBoxBtn() {
     const j = JIGS[box.jig];
     boxBtn.innerHTML = `<img src="./assets/jigs/${j.id}.png" alt="">`
-      + `<span>Caixa<small>${j.name} ${j.grams} g · ${j.color}</small></span>`
-      + `<span class="n">${remaining()}</span>`;
+      + `<span>Caixa<small>${j.name} ${j.grams} g · ${j.color}</small>`
+      // Pacote 9: o contrato fica sempre à vista no HUD (antes só aparecia na Caixa e na cartela)
+      + (box.contract.text ? `<small class="ct${box.contract.done ? ' done' : ''}">${box.contract.done ? '✓ Contrato cumprido' : `🎯 ${box.contract.text}${box.contract.need > 1 ? ` ${box.contract.have}/${box.contract.need}` : ''}`}</small>` : '')
+      + `</span><span class="n">${remaining()}</span>`;
   }
 
   // ---------- tela da Caixa ----------
@@ -711,7 +717,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     /** Luz de cada ponto de pesca nesta expedição: { costao: 'noite', praia: 'sol' }. */
     setLights(lights) { box.lights = { ...lights }; },
     /** Contrato da expedição: { text, have, need, done }. */
-    setContract(c) { box.contract = c; },
+    setContract(c) { box.contract = c; renderBoxBtn(); },
     /** Pacote 9: resumo do progresso salvo (progressSummary); também dá o número da expedição. */
     setProgress(p) { box.progress = p; box.expedition = p.expedition; },
     /** Liga o "toque para pular" das dicas do micro-tutorial. */
