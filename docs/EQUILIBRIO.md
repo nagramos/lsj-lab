@@ -197,3 +197,19 @@ Rasante de predador nos cardumes (raro: cada predador a ~40 s quando perto de ca
 | olho_de_boi | 117 | 127 (+9%) | 354 | 351 |
 
 Dentro de ±15%. A variação entre seeds (sororoca 58–84 com o mesmo código) é maior que o efeito do rasante. A7 (animação) não mexe na simulação.
+
+## Pacote 8: luz do cenário (08/12)
+Cada expedição sorteia a luz de cada ponto; a cor da isca multiplica a atração conforme a luz (0,85–1,2, tabela em `src/jigs.js`). O glow é só visual. Simulação com as 6 iscas da Caixa (`node tools/sim-balance.mjs --light <luz>`), costão, 200 arremessos por isca (1200 por linha). Ataques por espécie:
+
+| Luz | xaréu | robalo-flecha | sororoca | olho-de-boi | seed |
+|---|---|---|---|---|---|
+| sol | 440 | 476 | 260 | 328 | 7 |
+| golden | 414 | 442 | 257 | 379 | 7 |
+| nublado | 428 | 470 | 244 | 333 | 7 |
+| noite | 502 | 437 | 257 | 327 | 7 |
+| golden | 407 | 563 | 206 | 344 | 11 |
+| noite | 442 | 485 | 246 | 356 | 11 |
+
+Referência (modelos com cor neutra, seed 7, ×3 para 1200 arremessos): xaréu 426, robalo 453, sororoca 261, olho-de-boi 381. Sol, golden e nublado ficam dentro de ±15% por espécie. Noite contra golden, média dos seeds 7 e 11: xaréu +15%, robalo −8%, sororoca +9%, olho-de-boi −6%. O xaréu sobe à noite porque duas das três cores glow da Caixa (Zebra glow holográfica no Short Jig e Verde zebra no Slow Jig) ganham 1,1–1,2 no escuro e as pratas/holográficas caem: é o efeito pedido da cor, na borda da tolerância. Se no celular a noite parecer "fácil demais", baixar a Verde zebra de 1,2 para 1,15.
+
+Leitura por isca (seed 7): a mesma cor com o mesmo multiplicador dá números iguais (ex.: Zebra glow 1,05 no sol, golden e nublado), e a diferença entre cores na mesma luz é do tamanho da variação entre seeds. A luz pesa mais na escolha da cor do que no total de peixes.
