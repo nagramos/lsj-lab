@@ -5,6 +5,7 @@ import { Camera25D, WORLD } from './camera.js';
 import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState } from './fish-ai.js';
+import { SoundEngine } from './audio.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
 
@@ -72,16 +73,40 @@ async function start() {
   app.ticker.maxFPS = 60;
   host.appendChild(app.canvas);
 
-  const [shoreTex, beachTex, jigTex, xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex] = await Promise.all([
+  const sound = new SoundEngine();
+  const unlockEvents = ['pointerup', 'touchend', 'click', 'keydown'];
+  const unlock = async () => {
+    if (await sound.unlock()) {
+      unlockEvents.forEach((e) => window.removeEventListener(e, unlock));
+    }
+  };
+  unlockEvents.forEach((e) => window.addEventListener(e, unlock));
+
+  const [
+    shoreTex, beachTex,
+    jig1Tex, jig2Tex, jig3Tex, jig4Tex, jig5Tex,
+    xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex,
+  ] = await Promise.all([
     Assets.load('./assets/cenarios/costao-rochoso.png'),
     Assets.load('./assets/cenarios/praia-arrebentacao.png'),
     Assets.load('./assets/jigs/jig-1.png'),
+    Assets.load('./assets/jigs/jig-2.png'),
+    Assets.load('./assets/jigs/jig-3.png'),
+    Assets.load('./assets/jigs/jig-4.png'),
+    Assets.load('./assets/jigs/jig-5.png'),
     Assets.load('./assets/peixes/xareu.png'),
     Assets.load('./assets/peixes/robalo_flecha.png'),
     Assets.load('./assets/peixes/sororoca.png'),
     Assets.load('./assets/peixes/olho_de_boi.png'),
     Assets.load('./assets/peixes/sardinha.png'),
   ]);
+  const jigTextures = {
+    'jig-1': jig1Tex,
+    'jig-2': jig2Tex,
+    'jig-3': jig3Tex,
+    'jig-4': jig4Tex,
+    'jig-5': jig5Tex,
+  };
   const fishTextures = {
     xareu: xareuTex,
     robalo_flecha: robaloTex,
@@ -92,7 +117,16 @@ async function start() {
 
   const water = new WaterScene();
   const jig = new JigPhysics({
-    onEvent: (name, { x }) => { if (name === 'splash') water.splash(x); },
+    onEvent: (name, { x }) => {
+      if (name === 'splash') {
+        water.splash(x);
+        sound.playSplash(0.6);
+      } else if (name === 'cast') {
+        sound.playCast();
+      } else if (name === 'jerk') {
+        sound.playJerk();
+      }
+    },
   });
 
   const waterBounds = {
@@ -112,12 +146,19 @@ async function start() {
   const fishManager = new FishManager({
     rodTip: ROD_TIP,
     onEvent: (e) => {
-      if (e.type === 'splash') water.splash(e.x);
-      else if (e.type === 'strike') setBanner('FISGUE! Toque ou Espaço!', 0.9);
-      else if (e.type === 'hooked') setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure para recolher`, 2.0);
-      else if (e.type === 'jump') setBanner('Salto! Cuidado com a linha!', 1.2);
-      else if (e.type === 'caught') {
+      if (e.type === 'splash') {
+        water.splash(e.x);
+        sound.playSplash(0.6);
+      } else if (e.type === 'strike') {
+        setBanner('FISGUE! Toque ou Espaço!', 0.9);
+        sound.playStrike();
+      } else if (e.type === 'hooked') {
+        setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure para recolher`, 2.0);
+      } else if (e.type === 'jump') {
+        setBanner('Salto! Cuidado com a linha!', 1.2);
+      } else if (e.type === 'caught') {
         setBanner(`Capturado: ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)!`, 2.6);
+        sound.playCaught();
         jig.state = JigState.IDLE;
         jig.x = ROD_TIP.x;
         jig.y = ROD_TIP.y;
@@ -157,7 +198,7 @@ async function start() {
   const fishLayer = new Container();
   const fishViews = new Map();
   const line = new Graphics();
-  const jigView = createJigView(jigTex);
+  const jigView = createJigView(jigTextures['jig-1']);
   world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, jigView, water.front);
 
   const hud = new Text({
@@ -171,6 +212,17 @@ async function start() {
 
   const fightBar = new Graphics();
   app.stage.addChild(world, fightBar, hud);
+
+  createTopHud({
+    onScenarioChange: (key) => { scenarioBg.texture = scenarios[key]; },
+    onJigChange: (id) => {
+      const tex = jigTextures[id];
+      if (!tex) return;
+      jigView.texture = tex;
+      jigView.scale.set((NOSE * 2) / tex.width);
+    },
+    onMuteToggle: (muted) => { sound.setMuted(muted); },
+  });
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
@@ -189,6 +241,7 @@ async function start() {
     } else {
       jig.x = fight.x;
       jig.y = fight.y;
+      sound.updateDrag(fight.tension, Boolean(fight.fishPulling));
     }
 
     fishManager.update(dt, jig, waterBounds);
@@ -313,6 +366,57 @@ function bindInput(canvas, jig, fishManager) {
     if (!e.repeat) press();
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
+}
+
+function createTopHud({ onScenarioChange, onJigChange, onMuteToggle }) {
+  const bar = document.createElement('div');
+  bar.style.cssText = [
+    'position:fixed', 'top:10px', 'left:50%', 'transform:translateX(-50%)',
+    'display:flex', 'align-items:center', 'gap:8px', 'z-index:20',
+    'padding:5px 10px', 'border-radius:999px',
+    'background:rgba(2,12,28,0.58)', 'backdrop-filter:blur(6px)',
+    'border:1px solid rgba(125,211,252,0.22)',
+    'font:600 12px/1 system-ui,sans-serif', 'color:#e2e8f0',
+    'user-select:none',
+  ].join(';');
+
+  const ctrlCss = [
+    'background:rgba(15,23,42,0.75)', 'color:#e2e8f0',
+    'border:1px solid rgba(148,163,184,0.28)', 'border-radius:999px',
+    'padding:4px 8px', 'font:inherit', 'cursor:pointer', 'outline:none',
+  ].join(';');
+
+  const scenarioSel = document.createElement('select');
+  scenarioSel.style.cssText = ctrlCss;
+  scenarioSel.setAttribute('aria-label', 'Cenário');
+  scenarioSel.innerHTML = '<option value="costao">Costão</option><option value="praia">Praia</option>';
+  scenarioSel.addEventListener('change', () => onScenarioChange(scenarioSel.value));
+
+  const jigSel = document.createElement('select');
+  jigSel.style.cssText = ctrlCss;
+  jigSel.setAttribute('aria-label', 'Jig');
+  for (let i = 1; i <= 5; i++) {
+    const opt = document.createElement('option');
+    opt.value = `jig-${i}`;
+    opt.textContent = `Jig ${i}`;
+    jigSel.appendChild(opt);
+  }
+  jigSel.addEventListener('change', () => onJigChange(jigSel.value));
+
+  let muted = false;
+  const muteBtn = document.createElement('button');
+  muteBtn.type = 'button';
+  muteBtn.style.cssText = ctrlCss;
+  muteBtn.textContent = '🔊';
+  muteBtn.title = 'Mutar / desmutar áudio';
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    onMuteToggle(muted);
+  });
+
+  bar.append(scenarioSel, jigSel, muteBtn);
+  document.body.appendChild(bar);
 }
 
 start().catch((error) => {
