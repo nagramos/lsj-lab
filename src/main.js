@@ -10,6 +10,7 @@ import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
 import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, glowColor, glowStrength } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
+import { loadProgress, saveProgress, recordCatch, recordContract, nextExpedition, progressSummary } from './progress.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
@@ -216,11 +217,18 @@ async function start() {
   const contractView = () => ({ text: contractText(contract), ...contractProgress(contract, catches) });
   ui.setContract(contractView());
   ui.setLights(lights);
+  // Pacote 9: progresso salvo no aparelho (localStorage); ?zerar apaga tudo (teste)
+  if (new URLSearchParams(location.search).has('zerar')) saveProgress(loadProgress({ getItem: () => null }));
+  let progress = loadProgress();
+  const syncProgress = () => { saveProgress(progress); ui.setProgress(progressSummary(progress)); };
+  ui.setProgress(progressSummary(progress));
   const newExpedition = () => {
     catches = [];
     caughtSpecies.clear();
     contract = pickContract(Math.random, contract.id);
     lights = rollExpeditionLights();
+    progress = nextExpedition(progress);
+    syncProgress();
     ui.setContract(contractView());
     ui.setLights(lights);
   };
@@ -380,11 +388,18 @@ async function start() {
         messages.clear('action');
         say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
         if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
-        catches.push({
+        const caught = {
           species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg,
           lure: jig.lureId, model: modelOf(jig.lureId).id, light: jig.light, scenario: spot,
-        });
-        ui.setContract(contractView());
+        };
+        catches.push(caught);
+        const rec = recordCatch(progress, caught);
+        progress = rec.progress;
+        if (rec.newRecord) say('catch', TEXT.newRecord(SPECIES_LABEL[e.species], e.weightKg), { sec: 1.8, ...MSG_ART.newRecord });
+        const view = contractView();
+        if (view.done) progress = recordContract(progress, contract.id);
+        syncProgress();
+        ui.setContract(view);
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {

@@ -1,7 +1,8 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
-import { BOX_LURES, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal } from './jigs.js';
+import { BOX_LURES, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal, lureById } from './jigs.js';
+import { SPECIES_NAME, contractById, contractText } from './contracts.js';
 
 // A9: molduras 9-slice, letras de pincel e ícones pintados (assets/ui, ver docs/arte/FILA.md).
 const UI_ART = './assets/ui';
@@ -129,6 +130,20 @@ const CSS = `
   box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
 .lsj-cta:active{transform:translateY(2px)}
 /* A12b: encerrar expedição (secundário, com confirmação no próprio botão) */
+.lsj-rec-btn{width:100%;border:2px solid var(--ui-gold);border-radius:14px;padding:9px 12px;background:#06384ae8;
+  color:var(--ui-gold);font-weight:900;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.lsj-rec-btn small{font-size:11px;font-weight:700;color:var(--ui-dim)}
+.lsj-rec h3{font-size:13px;letter-spacing:.5px;color:var(--ui-dim);margin-top:4px}
+.lsj-rec-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.lsj-rec-stats div{background:#06384ae8;border:2px solid #ffffff33;border-radius:12px;padding:7px 4px;font:900 18px "Trebuchet MS",Arial;color:var(--ui-gold)}
+.lsj-rec-stats small{display:block;font-size:10px;font-weight:800;color:var(--ui-dim)}
+.lsj-rec ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+.lsj-rec li{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:12px;padding:7px 10px;font-size:12px;
+  display:grid;grid-template-columns:1fr auto;gap:1px 8px;align-items:center}
+.lsj-rec li b{color:var(--ui-gold);font-size:14px;grid-row:span 2}
+.lsj-rec li small{font-size:10px;color:var(--ui-dim)}
+.lsj-rec li.none{opacity:.55}
+.lsj-back{border:1.5px solid #ffffff44;border-radius:12px;padding:8px 12px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
 .lsj-end-exp{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ui-dim)}
 .lsj-end-exp button{border:1.5px solid #ffffff44;border-radius:12px;padding:9px 14px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
 .lsj-end-exp button.warn{border-color:#ff7054;color:#ffd9cf;background:#5a1d14e8}
@@ -286,6 +301,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     locked: false,                   // true = só consulta (jig em campo)
     leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
     expedition: 1,
+    progress: null,                  // Pacote 9: resumo do progresso salvo (main.js manda por setProgress)
+    view: 'box',                     // 'box' | 'records'
     lights: { ...SCENARIO_LIGHT },   // Pacote 8: luz de cada ponto nesta expedição (main.js sorteia)
     confirmEnd: false,               // A12b: 1º toque em "Encerrar" pede confirmação
     contract: { text: '', have: 0, need: 1, done: false },
@@ -354,7 +371,54 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     return `<div class="lsj-light-note">Cor nesta luz (${name}): ${say}</div>`;
   }
 
+  // Pacote 9: tela de recordes (a partir da Caixa), com o progresso salvo no aparelho
+  const fmtKg = (kg) => `${String(kg).replace('.', ',')} kg`;
+  const lureName = (id) => { const l = lureById(id); return l ? `${l.name} ${l.color}` : ''; };
+  const where = (r) => [lureName(r.lure), LIGHT_LOOK[r.light]?.name, SCENARIOS.find((s) => s.id === r.scenario)?.name, r.expedition && `exp. #${r.expedition}`]
+    .filter(Boolean).join(' • ');
+  function renderRecords() {
+    const p = box.progress || { expeditionsDone: 0, fish: 0, kg: 0, contractsDone: 0, contractsById: {}, records: {}, trophies: [] };
+    inner.innerHTML = '';
+    inner.classList.add('lsj-rec');
+    const top = el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Recordes</h2>`);
+    const back = el('button', 'lsj-back', '◂ Caixa');
+    back.type = 'button';
+    back.addEventListener('click', () => { box.view = 'box'; renderBox(); overlay.scrollTop = 0; });
+    top.appendChild(back);
+    inner.appendChild(top);
+    inner.appendChild(el('div', 'lsj-rec-stats',
+      `<div>${p.expeditionsDone}<small>expedições</small></div><div>${p.fish}<small>peixes</small></div>`
+      + `<div>${p.contractsDone}<small>contratos</small></div>`));
+    inner.appendChild(el('h3', '', 'RECORDE POR ESPÉCIE'));
+    const rec = el('ul');
+    for (const sp of ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi']) {
+      const r = p.records[sp];
+      rec.appendChild(r
+        ? el('li', '', `<span>${SPECIES_NAME[sp]}</span><b>${fmtKg(r.kg)}</b><small>${where(r)}</small>`)
+        : el('li', 'none', `<span>${SPECIES_NAME[sp]}</span><b>—</b><small>ainda não capturado</small>`));
+    }
+    inner.appendChild(rec);
+    inner.appendChild(el('h3', '', 'TROFÉUS (MAIORES CAPTURAS)'));
+    const tr = el('ul');
+    if (!p.trophies.length) tr.appendChild(el('li', 'none', '<span>Nenhuma captura ainda</span>'));
+    p.trophies.forEach((t, i) => tr.appendChild(el('li', '', `<span>${i + 1}. ${SPECIES_NAME[t.species] || t.species}</span><b>${fmtKg(t.kg)}</b><small>${where(t)}</small>`)));
+    inner.appendChild(tr);
+    const ids = Object.keys(p.contractsById);
+    if (ids.length) {
+      inner.appendChild(el('h3', '', 'CONTRATOS CUMPRIDOS'));
+      const cl = el('ul');
+      for (const id of ids) {
+        const c = contractById(id);
+        cl.appendChild(el('li', '', `<span>${c ? contractText(c) : id}</span><b>×${p.contractsById[id]}</b>`));
+      }
+      inner.appendChild(cl);
+    }
+    inner.appendChild(el('div', 'lsj-light-note', `Total: ${fmtKg(Math.round(p.kg * 10) / 10)} • salvo neste aparelho`));
+  }
+
   function renderBox() {
+    if (box.view === 'records') return renderRecords();
+    inner.classList.remove('lsj-rec');
     const j = JIGS[box.jig];
     inner.innerHTML = '';
     inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #${box.expedition}</span>`));
@@ -408,6 +472,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     inner.appendChild(ld);
 
     inner.appendChild(contractLine(box.contract));
+
+    const p = box.progress;
+    const recBtn = el('button', 'lsj-rec-btn', `<span>🏆 Recordes</span><small>${p ? `${p.fish} peixes • ${p.contractsDone} contratos` : ''}</small>`);
+    recBtn.type = 'button';
+    recBtn.addEventListener('click', () => { box.view = 'records'; renderBox(); overlay.scrollTop = 0; });
+    inner.appendChild(recBtn);
 
     const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Ir para o ponto ▸');
     cta.type = 'button';
@@ -569,6 +639,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     openBox({ locked = false } = {}) {
       box.locked = locked;
       box.confirmEnd = false;
+      box.view = 'box';
       renderBox();
       overlay.classList.add('open');
       overlay.scrollTop = 0;
@@ -630,7 +701,6 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
         endBox.classList.remove('open');
         box.lost.fill(false);
         box.jig = 0;
-        box.expedition += 1;
         renderBoxBtn();
         onAgain();
       });
@@ -642,6 +712,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     setLights(lights) { box.lights = { ...lights }; },
     /** Contrato da expedição: { text, have, need, done }. */
     setContract(c) { box.contract = c; },
+    /** Pacote 9: resumo do progresso salvo (progressSummary); também dá o número da expedição. */
+    setProgress(p) { box.progress = p; box.expedition = p.expedition; },
     /** Liga o "toque para pular" das dicas do micro-tutorial. */
     setTipsSkippable(on, skip) { onSkip = on ? skip : null; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
