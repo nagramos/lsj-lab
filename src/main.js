@@ -89,6 +89,7 @@ async function start() {
       const tex = jigTextures[pick.id];
       jigView.texture = tex;
       jigView.scale.set((NOSE * 2) / tex.width);
+      jig.setProfile(pick.id);
       paused = false;
     },
   });

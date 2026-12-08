@@ -33,6 +33,24 @@ export const TUNING = {
   ceilingY: WORLD.waterY + 25,
 };
 
+// Perfis por isca (inspirados no comportamento do Majorcraft Jigpara: queda planando
+// em "folha seca", dardo curto no jerk, tremida que cresce quando a linha afrouxa).
+//   sinkSpeed   velocidade média de queda (px/s)
+//   flutterWidth/flutterSpeed  amplitude (px) e frequência (rad/s) do balanço lateral
+//   leaf        0..1 quanto a queda acelera no meio do balanço e freia na virada
+//   tilt        inclinação máxima (rad) acompanhando o balanço
+//   jerkVx/Vy/Time  dardo no jerk
+//   settle      0..1 amplitude do balanço logo após o jerk (cresce até 1 na queda)
+//   castTarget  alcance do arremesso (px)
+export const JIG_PROFILES = Object.freeze({
+  'jig-1': { sinkSpeed: 55, flutterWidth: 18, flutterSpeed: 4.4, leaf: 0.25, tilt: 0.45, jerkVx: -170, jerkVy: -110, jerkTime: 0.45, settle: 0.5, castTarget: [1300, 1520] },
+  'jig-2': { sinkSpeed: 120, flutterWidth: 10, flutterSpeed: 3.0, leaf: 0.1, tilt: 0.25, jerkVx: -230, jerkVy: -150, jerkTime: 0.5, settle: 0.6, castTarget: [1380, 1640] },
+  'jig-3': { sinkSpeed: 48, flutterWidth: 42, flutterSpeed: 2.4, leaf: 0.55, tilt: 0.85, jerkVx: -190, jerkVy: -120, jerkTime: 0.6, settle: 0.25, castTarget: [1340, 1580] },
+  'jig-4': { sinkSpeed: 85, flutterWidth: 24, flutterSpeed: 2.8, leaf: 0.3, tilt: 0.55, jerkVx: -220, jerkVy: -140, jerkTime: 0.55, settle: 0.4, castTarget: [1450, 1760] },
+  'jig-5': { sinkSpeed: 38, flutterWidth: 30, flutterSpeed: 3.4, leaf: 0.15, tilt: 0.6, jerkVx: -215, jerkVy: -55, jerkTime: 0.5, settle: 0.4, castTarget: [1360, 1620] },
+});
+
+const smoothstep = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const approach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
 export class JigPhysics {
@@ -40,7 +58,14 @@ export class JigPhysics {
   constructor({ onEvent = () => {} } = {}) {
     this.onEvent = onEvent;
     this.appeal = 1; // multiplicador de atração (ritmo do jerk), lido por fish-ai
+    this.setProfile('jig-3');
     this.reset();
+  }
+
+  /** Troca o comportamento da isca (id de JIG_PROFILES). */
+  setProfile(id) {
+    this.profileId = JIG_PROFILES[id] ? id : 'jig-3';
+    this.p = { ...TUNING, ...JIG_PROFILES[this.profileId] };
   }
 
   reset() {
@@ -52,6 +77,8 @@ export class JigPhysics {
     this.onBottom = false;
     this.lifting = false;
     this.appeal = 1;
+    this.phase = Math.PI / 2;
+    this.swing = 1;
     this.#enter(JigState.IDLE);
   }
 
@@ -68,7 +95,7 @@ export class JigPhysics {
   cast(power = Math.random()) {
     if (this.state !== JigState.IDLE) return;
     const T = TUNING.castTime;
-    const [min, max] = TUNING.castTarget;
+    const [min, max] = this.p.castTarget;
     const targetX = min + Math.min(1, Math.max(0, power)) * (max - min);
     this.onBottom = false; // sobra de uma briga no fundo não pode prender o jig
     this.lifting = false;
@@ -84,13 +111,13 @@ export class JigPhysics {
   jerk(strong = false) {
     if (this.state === JigState.JERK) {
       // toque no fim do jerk fica na fila, para o ritmo não "engolir" comandos
-      if (this.stateTime > TUNING.jerkTime * 0.5) this.queuedJerk = true;
+      if (this.stateTime > this.p.jerkTime * 0.5) this.queuedJerk = true;
       return;
     }
     if (this.state !== JigState.FALL) return;
     const k = strong ? TUNING.strongJerk : 1;
-    this.vx = TUNING.jerkVx * k;
-    this.vy = TUNING.jerkVy * k;
+    this.jerkFrom = { vx: this.vx, vy: this.onBottom ? 0 : this.vy };
+    this.jerkPeak = { vx: this.p.jerkVx * k, vy: this.p.jerkVy * k };
     this.onBottom = false;
     this.#enter(JigState.JERK);
     this.strong = strong;
@@ -138,24 +165,32 @@ export class JigPhysics {
       this.y = WORLD.waterY;
       this.vx *= 0.12;
       this.vy *= 0.4;
+      this.phase = Math.PI / 2;
+      this.swing = 1;
       this.#enter(JigState.FALL);
       this.onEvent('splash', this);
     }
   }
 
   #updateFall(dt) {
+    const p = this.p;
     if (this.onBottom) {
       this.vx = this.vy = 0;
       this.angle = approach(this.angle, 0, 8, dt);
       return;
     }
-    const phase = this.stateTime * TUNING.flutterSpeed;
-    const flutterVx = Math.cos(phase) * TUNING.flutterWidth * TUNING.flutterSpeed;
-    this.vx = approach(this.vx, flutterVx, 5, dt);
-    this.vy = approach(this.vy, TUNING.sinkSpeed, 3, dt);
+    // folha seca: o balanço cresce aos poucos depois do jerk (linha frouxa)
+    this.swing = approach(this.swing, 1, 1.1, dt);
+    this.phase += p.flutterSpeed * dt;
+    const c = Math.cos(this.phase);
+    const targetVx = c * p.flutterWidth * p.flutterSpeed * this.swing;
+    // desce mais rápido no meio do balanço (mergulho) e freia na virada
+    const targetVy = p.sinkSpeed * (1 + p.leaf * Math.cos(2 * this.phase) * this.swing);
+    this.vx = approach(this.vx, targetVx, 3.2, dt);
+    this.vy = approach(this.vy, targetVy, 2.6, dt);
     this.x += this.vx * dt;
     this.y += this.vy * dt;
-    this.angle = approach(this.angle, Math.sin(phase) * 0.55, 7, dt);
+    this.angle = approach(this.angle, p.tilt * c * this.swing, 5, dt);
 
     if (this.y >= TUNING.floorY) {
       this.y = TUNING.floorY;
@@ -166,18 +201,24 @@ export class JigPhysics {
   }
 
   #updateJerk(dt) {
-    const drag = Math.exp(-TUNING.jerkDrag * dt);
-    this.vx *= drag;
-    this.vy *= drag;
+    // dardo suave: entra em ~0,14 s (sem degrau), depois desacelera e vira queda
+    const p = this.p;
+    const t = this.stateTime;
+    const s = smoothstep(t / 0.14);
+    const env = t < 0.14 ? 1 : Math.exp(-TUNING.jerkDrag * (t - 0.14));
+    this.vx = this.jerkFrom.vx * (1 - s) + this.jerkPeak.vx * env * s;
+    this.vy = this.jerkFrom.vy * (1 - s) + this.jerkPeak.vy * env * s;
     this.x += this.vx * dt;
     this.y = Math.max(TUNING.ceilingY, this.y + this.vy * dt);
-    this.angle = approach(this.angle, 0.9, 18, dt);
+    this.angle = approach(this.angle, 0.9 * Math.min(1, this.jerkPeak.vx / p.jerkVx), 10, dt);
 
     if (this.x <= TUNING.autoRetrieveX) {
       this.startRetrieve();
-    } else if (this.stateTime >= TUNING.jerkTime) {
+    } else if (t >= p.jerkTime) {
       const again = this.queuedJerk;
-      this.vy *= 0.3;
+      // mantém a inércia: a queda herda a velocidade e planeia para o lado oposto
+      this.phase = this.vx < 0 ? Math.PI : 0;
+      this.swing = p.settle;
       this.#enter(JigState.FALL);
       if (again) this.jerk();
     }
