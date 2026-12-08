@@ -5,7 +5,7 @@ Prioridades: **1) naturalidade dos peixes, 2) UI/UX no celular**, depois câmera
 Donos: **AG** = Antigravity (UI, dados, contratos, testes, Git), **CL** = Claude (física, câmera, IA de movimento), **GPT** = ChatGPT (só arte, prompt pronto).
 Esforço: P (≤ meio dia), M (1 dia), G (> 1 dia). Risco: B/M/A.
 
-> **Status (08/12, fim do dia):** direção de arte concluída e iscas Short Jig × Slow Jig feitas (itens de jigs do Pacote 7, ver `docs/PLANO_JIGS.md`). Próximo: Pacote 6, prompt em `docs/prompts/pacote-6-ui-camera.md`. Antes: Pacote 5 mergeado (PR #13). Antes do Pacote 6 haverá uma conversa de **direção de arte** (`docs/prompts/proxima-conversa-direcao-de-arte.md`): os itens de arte do Pacote 6 e 7 (molduras, fundo, poses, iscas) esperam essa decisão. O prompt do Pacote 6 está salvo em `docs/prompts/pacote-6-ui-camera.md`.
+> **Status (08/12, noite):** Pacotes 5, 6 e 7 mergeados (PRs #13, #17, #18). Pacote 8 (A12 + luz + glow) feito, esperando teste no celular. Histórico: direção de arte concluída e iscas Short Jig × Slow Jig feitas (itens de jigs do Pacote 7, ver `docs/PLANO_JIGS.md`). Próximo: Pacote 6, prompt em `docs/prompts/pacote-6-ui-camera.md`. Antes: Pacote 5 mergeado (PR #13). Antes do Pacote 6 haverá uma conversa de **direção de arte** (`docs/prompts/proxima-conversa-direcao-de-arte.md`): os itens de arte do Pacote 6 e 7 (molduras, fundo, poses, iscas) esperam essa decisão. O prompt do Pacote 6 está salvo em `docs/prompts/pacote-6-ui-camera.md`.
 
 ## Regras de cada pacote
 - Uma branch por pacote, um commit por item, nunca na `main`. `npm test` (47/47 hoje) e `node tools/sim-balance.mjs` antes do PR. PR só quando o usuário pedir.
@@ -79,12 +79,27 @@ Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, novo `src/jigs.js`, `src/physics
 
 ---
 
+## Pacote 8 — Progressão e luz do cenário (08/12)
+> **Status (08/12):** feito na branch `claude/project-thread-swbqop`, falta o teste no celular e o PR. Prompt da conversa seguinte: `docs/prompts/pacote-9-celular-progresso.md`.
+Arquivos: novo `src/contracts.js`, `src/jigs.js`, `src/ui.js`, `src/main.js`, `src/scene-water.js`, `tools/sim-balance.mjs`, testes `tests/contracts.test.mjs` e `tests/jigs.test.mjs`. Sem arte nova.
+
+| # | Item | Dono | O que ficou |
+|---|---|---|---|
+| 1 | **A12a** Rotação de contratos | AG | 12 contratos em `CONTRACTS` (peso acima de X kg, N espécies, N capturas com a mesma isca ou modelo, captura numa luz/cenário). Sorteado por expedição sem repetir o anterior; progresso (`1/3`) na Caixa, na cartela e no fim. |
+| 2 | **A12b** Encerrar expedição | AG | Botão "🏁 Encerrar expedição" na Caixa (só com o jig na mão), confirmação no próprio botão, abre o fim com troféus e contrato. "Nova expedição" sorteia contrato e luz e reabre a Caixa. |
+| 3 | **Luz do cenário** | CL + AG | `rollLights` sorteia a luz de cada ponto por expedição (sol 30%, golden 30%, nublado 20%, noite 20%); contrato que pede luz garante essa luz em um ponto. `LIGHT_LOOK`: tint multiplicado nas camadas (custo zero por frame), raios mais fortes ao sol e apagados à noite, superfície com `uTint`. Card mostra a luz e uma prévia (filtro CSS) e a Caixa mostra quanto a cor rende nessa luz. `?luz=noite` força a luz para teste. |
+| 4 | **Glow** | CL | Halo (sprite com degradê radial, blend add, sem filtro) atrás das cores glow, cor verde ou azul, força = luz × profundidade, pulso lento. |
+| 5 | Docs | AG | Plano, backlog, equilíbrio por luz e prompt do próximo pacote. |
+
+---
+
 ## Quadro resumo (donos por pacote)
 | Pacote | Antigravity (AG) | Claude (CL) | ChatGPT (GPT) |
 |---|---|---|---|
 | 5 | A2, A3, simulador, testes, docs | A1, A5, A4 | nada (pedir poses e molduras) |
 | 6 | A15, A10, A11, A8, integração das molduras e do fundo | A13a, A13b, A14 | molduras 9-slice, letras de pincel, fundo do mar |
 | 7 | A7 (parte código), jigs 1, 2, 4, 6, 8, UI da caixa | A6, A7 (animação), jigs 3 | poses das 3 espécies, 6ª isca e revisão das seis |
+| 8 | A12a, A12b, docs | luz do cenário, glow | nada |
 
 ## Riscos transversais
 - Sem navegador automatizado, nenhum ganho de game feel é validado antes do usuário; por isso cada pacote termina com 3–4 perguntas objetivas para o teste no celular.

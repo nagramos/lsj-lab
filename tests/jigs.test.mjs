@@ -47,3 +47,36 @@ test('cor: atração por luz entre 0,8 e 1,2; glow ganha à noite, prata/holo co
   const j = new JigPhysics(); j.setProfile('isca2-3'); j.light = 'noite';
   assert.equal(j.colorAppeal, 0.8);
 });
+
+test('Pacote 8: luz por expedição (sorteio, contrato garante a luz pedida, aparência de cada luz)', async () => {
+  const { rollLights, LIGHT_LOOK, SCENARIO_LIGHT, softTint } = await import('../src/jigs.js');
+  for (const l of LIGHTS) {
+    const k = LIGHT_LOOK[l];
+    assert.ok(k && k.name && k.tint >= 0 && k.rays >= 0 && k.glow > 0 && k.weight > 0, l);
+  }
+  assert.ok(LIGHT_LOOK.noite.glow > LIGHT_LOOK.sol.glow && LIGHT_LOOK.noite.rays < LIGHT_LOOK.sol.rays);
+  const seen = new Set();
+  for (let i = 0; i < 500; i++) {
+    const r = rollLights();
+    assert.deepEqual(Object.keys(r), Object.keys(SCENARIO_LIGHT));
+    for (const v of Object.values(r)) { assert.ok(LIGHTS.includes(v)); seen.add(v); }
+    assert.ok(Object.values(rollLights(Math.random, { light: 'noite' })).includes('noite'));
+    assert.equal(rollLights(Math.random, { light: 'nublado', scenario: 'praia' }).praia, 'nublado');
+  }
+  assert.equal(seen.size, LIGHTS.length);
+  assert.equal(softTint(0xffffff), 0xffffff);
+  assert.equal(softTint(0x000000), 0x7f7f7f);
+});
+
+test('Pacote 8: glow só nas cores glow, mais forte à noite e no fundo', async () => {
+  const { glowColor, glowStrength } = await import('../src/jigs.js');
+  const glows = LURES.filter((l) => glowColor(l.id));
+  assert.ok(glows.length >= 3 && glows.some((l) => l.model === 'short') && glows.some((l) => l.model === 'slow'));
+  for (const l of LURES) {
+    if (!glowColor(l.id)) { assert.equal(glowStrength(l.id, 'noite', 1), 0, l.id); continue; }
+    assert.ok(glowStrength(l.id, 'noite', 0.5) > glowStrength(l.id, 'sol', 0.5), l.id);
+    assert.ok(glowStrength(l.id, 'nublado', 1) > glowStrength(l.id, 'nublado', 0), l.id);
+    for (const li of LIGHTS) for (const d of [0, 1, 2]) { const v = glowStrength(l.id, li, d); assert.ok(v >= 0 && v <= 1); }
+  }
+  assert.equal(glowColor('short'), null);
+});

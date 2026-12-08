@@ -1,7 +1,7 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
-import { BOX_LURES } from './jigs.js';
+import { BOX_LURES, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal } from './jigs.js';
 
 // A9: molduras 9-slice, letras de pincel e ícones pintados (assets/ui, ver docs/arte/FILA.md).
 const UI_ART = './assets/ui';
@@ -13,16 +13,11 @@ const iconSrc = (i) => `${UI_ART}/icon-${i}.png`;
 export const JIGS = BOX_LURES;
 
 export const SCENARIOS = Object.freeze([
-  { id: 'costao', name: 'Costão Rochoso', sub: 'Amanhecer • risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
-  { id: 'praia', name: 'Praia de Arrebentação', sub: 'Entardecer • risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
+  { id: 'costao', name: 'Costão Rochoso', sub: 'risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
+  { id: 'praia', name: 'Praia de Arrebentação', sub: 'risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
 ]);
 
-export const CONTRACT = Object.freeze({
-  text: 'Capturar 1 Xaréu > 2 kg ou 3 espécies diferentes do costão',
-  species: 'xareu',
-  minKg: 2,
-  distinct: 3,
-});
+// A12a: o contrato agora gira por expedição (src/contracts.js); main.js manda texto e progresso por setContract.
 
 export const BOX_SIZE = JIGS.length;
 
@@ -98,6 +93,8 @@ const CSS = `
 .lsj-scn button{position:relative;border:2px solid #fff;border-radius:14px;overflow:hidden;height:96px;background:#087789 center 30%/cover}
 .lsj-scn span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;text-align:left;
   background:linear-gradient(0deg,#021423ee,transparent);font-size:12px;font-weight:900;line-height:1.15}
+.lsj-light-note{margin-top:4px;font-size:11px;font-weight:700;color:var(--ui-dim)}
+.lsj-scn-bg{position:absolute;inset:0;background:center 30%/cover}
 .lsj-scn small{display:block;font-weight:700;font-size:10px;color:var(--ui-gold)}
 .lsj-scn .sel,.lsj-slot.sel{outline:3px solid #ff5a35;outline-offset:-3px}
 .lsj-scn .sel::after,.lsj-slot.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;
@@ -131,6 +128,10 @@ const CSS = `
   color:#fff;background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));
   box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
 .lsj-cta:active{transform:translateY(2px)}
+/* A12b: encerrar expedição (secundário, com confirmação no próprio botão) */
+.lsj-end-exp{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ui-dim)}
+.lsj-end-exp button{border:1.5px solid #ffffff44;border-radius:12px;padding:9px 14px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
+.lsj-end-exp button.warn{border-color:#ff7054;color:#ffd9cf;background:#5a1d14e8}
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
 .lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
@@ -163,23 +164,29 @@ const CSS = `
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
+/* Caixas de texto vazadas (padrão): vidro translúcido em CSS, dá para ver o jogo atrás. ?molduras volta às PNG pintadas. */
+.lsj-ui.glass .lsj-status{border:1.5px solid #8fe3ef99;border-image:none;border-radius:14px;padding:7px 14px;
+  background:rgba(3,30,44,.32);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 2px 10px #0004}
+.lsj-ui.glass .lsj-status[data-type=action]{border-color:#ff9a7acc;background:rgba(120,30,12,.32)}
+.lsj-ui.glass .lsj-status[data-type=loss]{border-color:#ff6b6bcc;background:rgba(90,14,14,.34)}
+.lsj-ui.glass .lsj-status[data-type=catch]{border-color:#ffd34dcc;background:rgba(80,60,6,.32)}
 @keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
   background:linear-gradient(180deg,transparent 0,#021423f2 14px);pointer-events:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 12px}
 .lsj-panel:empty{display:none}
-.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end}
+.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end;max-width:340px;margin:0 auto}
 .lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
-  border-radius:18px;min-height:76px;font:900 15px "Trebuchet MS",Arial;
+  border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:auto;
   touch-action:none}
 .lsj-btn small{font-size:10px;font-weight:700;opacity:.8}
-.lsj-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .lsj-btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;
   color:#fff;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
-.lsj-btn.big{min-height:92px;font-size:20px}
+.lsj-btn.big{min-height:60px;font-size:16px}
 .lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
 .lsj-btn:disabled{opacity:.5}
@@ -259,12 +266,13 @@ const el = (tag, cls, html) => {
   return node;
 };
 
-export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
+export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vibrate = null }) {
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
+  if (!new URLSearchParams(location.search).has('molduras')) root.classList.add('glass');
   for (const k of FRAME_TYPES) root.style.setProperty(`--frame-${k}`, `url("${UI_ART}/frame-${k}.png")`);
   // baixa as letras e ícones antes: a primeira vez não aparece vazia
   for (const w of ['fisgue', 'otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova']) { const im = new Image(); im.src = wordSrc(w); }
@@ -277,7 +285,14 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     lost: new Array(BOX_SIZE).fill(false),
     locked: false,                   // true = só consulta (jig em campo)
     leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
+    expedition: 1,
+    lights: { ...SCENARIO_LIGHT },   // Pacote 8: luz de cada ponto nesta expedição (main.js sorteia)
+    confirmEnd: false,               // A12b: 1º toque em "Encerrar" pede confirmação
+    contract: { text: '', have: 0, need: 1, done: false },
   };
+  const contractLine = (c, missLabel = '🎯 Contrato') => el('div', `lsj-contract${c.done ? ' done' : ''}`,
+    `${c.done ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : missLabel}: ${c.text}`
+    + (c.done || c.need <= 1 ? '' : ` <b>${c.have}/${c.need}</b>`));
   const remaining = () => box.lost.filter((l) => !l).length;
 
   // ---------- HUD ----------
@@ -330,17 +345,29 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
   root.appendChild(catchBox);
   root.appendChild(endBox);
 
+  // Pacote 8: quanto a cor rende na luz do ponto escolhido
+  function lightNote(j) {
+    const light = box.lights[box.scenario];
+    const pct = Math.round((colorAppeal(j.id, light) - 1) * 100);
+    const name = (LIGHT_LOOK[light] || LIGHT_LOOK.golden).name;
+    const say = pct > 0 ? `<b>+${pct}%</b> de atração` : pct < 0 ? `<b>${pct}%</b> de atração` : 'atração normal';
+    return `<div class="lsj-light-note">Cor nesta luz (${name}): ${say}</div>`;
+  }
+
   function renderBox() {
     const j = JIGS[box.jig];
     inner.innerHTML = '';
-    inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #1</span>`));
+    inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #${box.expedition}</span>`));
 
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
     const scn = el('div', 'lsj-scn');
     for (const s of SCENARIOS) {
-      const b = el('button', box.scenario === s.id ? 'sel' : '', `<span>${s.name}<small>${s.sub}</small></span>`);
+      const look = LIGHT_LOOK[box.lights[s.id]] || LIGHT_LOOK.golden;
+      const b = el('button', box.scenario === s.id ? 'sel' : '', `<i class="lsj-scn-bg"></i><span>${s.name}<small>${look.name} • ${s.sub}</small></span>`);
       b.type = 'button';
-      b.style.backgroundImage = `url(${s.img})`;
+      const bg = b.querySelector('.lsj-scn-bg');
+      bg.style.backgroundImage = `url(${s.img})`;
+      bg.style.filter = look.css;
       b.disabled = box.locked;
       b.addEventListener('click', () => { box.scenario = s.id; renderBox(); });
       scn.appendChild(b);
@@ -368,6 +395,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     const [fall, reach, vib] = j.bars;
     inner.appendChild(el('div', 'lsj-card',
       `<b>${j.name} ${j.grams} g</b> (${j.color}) — ${j.note}.`
+      + lightNote(j)
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
@@ -379,13 +407,36 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     ld.addEventListener('click', () => { box.leader = !box.leader; renderBox(); });
     inner.appendChild(ld);
 
-    inner.appendChild(el('div', `lsj-contract${box.contractDone ? ' done' : ''}`,
-      `${box.contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato'}: ${CONTRACT.text}`));
+    inner.appendChild(contractLine(box.contract));
 
     const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Ir para o ponto ▸');
     cta.type = 'button';
     cta.addEventListener('click', () => api.closeBox(true));
     inner.appendChild(cta);
+
+    // A12b: encerrar a expedição na hora (só com o jig na mão), com confirmação
+    if (!box.locked && onEndExpedition) {
+      const endRow = el('div', 'lsj-end-exp');
+      const mk = (text, cls, fn) => {
+        const b = el('button', cls, text);
+        b.type = 'button';
+        b.addEventListener('click', fn);
+        endRow.appendChild(b);
+      };
+      if (!box.confirmEnd) {
+        mk('🏁 Encerrar expedição', '', () => { box.confirmEnd = true; renderBox(); });
+      } else {
+        endRow.appendChild(el('span', '', 'Encerrar e ver os troféus?'));
+        mk('Cancelar', '', () => { box.confirmEnd = false; renderBox(); });
+        mk('Encerrar', 'warn', () => {
+          box.confirmEnd = false;
+          overlay.classList.remove('open');
+          renderBoxBtn();
+          onEndExpedition();
+        });
+      }
+      inner.appendChild(endRow);
+    }
   }
 
 
@@ -517,6 +568,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
 
     openBox({ locked = false } = {}) {
       box.locked = locked;
+      box.confirmEnd = false;
       renderBox();
       overlay.classList.add('open');
       overlay.scrollTop = 0;
@@ -559,15 +611,14 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       return points;
     },
     currentJig() { return JIGS[box.jig]; },
-    /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
-    showExpeditionEnd({ catches, contractDone, reason }, onAgain) {
+    /** Fim da expedição (bandeja vazia ou "Encerrar expedição"): troféus e contrato. */
+    showExpeditionEnd({ catches, contract, reason }, onAgain) {
       const total = catches.reduce((a, c) => a + c.weightKg, 0);
       endBox.innerHTML = '';
       const inner = el('div', 'lsj-box-in lsj-end');
       inner.appendChild(el('h2', '', `<img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Expedição encerrada`));
-      inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
-      inner.appendChild(el('div', `lsj-contract${contractDone ? ' done' : ''}`,
-        `${contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
+      inner.appendChild(el('div', 'lsj-card', reason));
+      inner.appendChild(contractLine(contract, '🎯 Contrato não cumprido'));
       const list = el('ul');
       if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
       for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));
@@ -579,7 +630,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
         endBox.classList.remove('open');
         box.lost.fill(false);
         box.jig = 0;
-        box.contractDone = false;
+        box.expedition += 1;
         renderBoxBtn();
         onAgain();
       });
@@ -587,7 +638,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       endBox.appendChild(inner);
       endBox.classList.add('open');
     },
-    setContractDone(done) { box.contractDone = done; },
+    /** Luz de cada ponto de pesca nesta expedição: { costao: 'noite', praia: 'sol' }. */
+    setLights(lights) { box.lights = { ...lights }; },
+    /** Contrato da expedição: { text, have, need, done }. */
+    setContract(c) { box.contract = c; },
     /** Liga o "toque para pular" das dicas do micro-tutorial. */
     setTipsSkippable(on, skip) { onSkip = on ? skip : null; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },

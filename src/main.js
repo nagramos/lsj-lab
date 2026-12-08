@@ -6,9 +6,10 @@ import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
-import { createUI, CONTRACT } from './ui.js';
+import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, glowColor, glowStrength } from './jigs.js';
+import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
@@ -17,7 +18,7 @@ import { rodBend, rodCurve } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
-const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
+const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
 
 const HOLD_MS = 450; // Espaço: segurar por esse tempo = recolher
 const JIG_LEN = 40;  // comprimento do jig em px
@@ -114,6 +115,40 @@ function createJigView(texture) {
   return sprite;
 }
 
+/** Halo das cores glow: um sprite com degradê radial, somado (blend add). Uma textura, nenhum filtro. */
+function createGlowView() {
+  const size = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const sprite = new Sprite(Texture.from(cv));
+  sprite.anchor.set(0.5);
+  sprite.blendMode = 'add';
+  sprite.visible = false;
+  return sprite;
+}
+const GLOW_SIZE = 92; // px de diâmetro do halo (a isca tem 40)
+
+/** Tela de abertura provisória (index.html): libera o botão quando o jogo carregou; o toque também destrava o áudio. */
+function showSplashReady() {
+  const splash = document.getElementById('splash');
+  const btn = splash?.querySelector('button');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.textContent = 'Começar ▸';
+  btn.addEventListener('click', () => {
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 400);
+  }, { once: true });
+}
+
 async function start() {
   const host = document.getElementById('game-container');
   const dpr = window.devicePixelRatio || 1;
@@ -147,11 +182,16 @@ async function start() {
     vibrate: haptics,
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; ctl?.cancelInput(); },
+    onEndExpedition: () => endExpedition('Você encerrou a expedição.'),
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
+      spot = scenario;
       water.setScenario(scenario);
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
-      jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
+      jig.light = lights[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
+      water.setLight(LIGHT_LOOK[jig.light]);
+      lightLayers.forEach((n) => { n.tint = LIGHT_LOOK[jig.light].tint; });
+      jigView.tint = softTint(LIGHT_LOOK[jig.light].tint);
       applyJig(pick);
       paused = false;
       tip('idle');
@@ -166,6 +206,24 @@ async function start() {
   };
   const caughtSpecies = new Set();
   let catches = [];
+  let spot = 'costao'; // ponto de pesca atual (o contrato pode pedir cenário/luz)
+  // A12a: contrato sorteado por expedição, nunca igual ao anterior
+  let contract = pickContract();
+  // Pacote 8: luz de cada ponto sorteada por expedição; ?luz=noite força a luz (teste no celular)
+  const forcedLight = LIGHTS.find((l) => l === new URLSearchParams(location.search).get('luz'));
+  const rollExpeditionLights = () => (forcedLight ? { costao: forcedLight, praia: forcedLight } : rollLights(Math.random, contract.where));
+  let lights = rollExpeditionLights();
+  const contractView = () => ({ text: contractText(contract), ...contractProgress(contract, catches) });
+  ui.setContract(contractView());
+  ui.setLights(lights);
+  const newExpedition = () => {
+    catches = [];
+    caughtSpecies.clear();
+    contract = pickContract(Math.random, contract.id);
+    lights = rollExpeditionLights();
+    ui.setContract(contractView());
+    ui.setLights(lights);
+  };
   const rhythm = new Rhythm();
   const fx = { flash: 0 }; // brilho metálico do jerk certo
 
@@ -243,6 +301,7 @@ async function start() {
     bottom: WORLD.height - 30,
   };
 
+  let glowT = 0;
   let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   const messages = new MessageQueue(); // uma mensagem por vez, com prioridade (ver src/messages.js)
   const say = (type, text, opts) => messages.push(type, text, opts);
@@ -266,23 +325,24 @@ async function start() {
       say('loss', TEXT.lureCount(left), { sec: 1.8, ...MSG_ART.lureCount });
       return;
     }
+    endExpedition(`${why} Sem iscas na caixa.`);
+  }
+  // Fim da expedição: troféus + contrato; "Nova expedição" sorteia outro contrato e reabre a Caixa.
+  function endExpedition(reason) {
     paused = true;
     ctl.cancelInput();
-    ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
-      catches = [];
-      caughtSpecies.clear();
+    jig.reset();
+    rhythm.reset();
+    ui.showExpeditionEnd({ catches, contract: contractView(), reason }, () => {
+      newExpedition();
       messages.reset();
       fishManager.reset();
       applyJig(ui.currentJig());
-      paused = false;
+      ui.openBox();
     });
   }
   function showCatchCard(e) {
-    const byWeight = e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg;
-    const done = contractDone();
-    const seal = byWeight ? `Contrato cumprido: ${SPECIES_LABEL[CONTRACT.species]} > ${CONTRACT.minKg} kg`
-      : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
-        : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
+    const { text: seal, done } = contractSeal(contract, catches);
     paused = true;
     ctl.cancelInput();
     ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
@@ -290,8 +350,6 @@ async function start() {
       onAgain: () => { paused = false; },
     });
   }
-  const contractDone = () => catches.some((c) => c.species === CONTRACT.species && c.weightKg > CONTRACT.minKg)
-    || caughtSpecies.size >= CONTRACT.distinct;
 
   const fishManager = new FishManager({
     rodTip: ROD_TIP,
@@ -322,11 +380,11 @@ async function start() {
         messages.clear('action');
         say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
         if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
-        catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
-        if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
-          || caughtSpecies.size >= CONTRACT.distinct) {
-          ui.setContractDone(true);
-        }
+        catches.push({
+          species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg,
+          lure: jig.lureId, model: modelOf(jig.lureId).id, light: jig.light, scenario: spot,
+        });
+        ui.setContract(contractView());
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
@@ -349,7 +407,9 @@ async function start() {
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
-  world.addChild(water.back, fishLayer, rod, line, glow, jigView, water.front);
+  const lureGlow = createGlowView(); // Pacote 8: halo das cores glow (atrás da isca)
+  world.addChild(water.back, fishLayer, rod, line, glow, lureGlow, jigView, water.front);
+  const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
   // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
   const fishMask = new Graphics();
   let maskBottom = -1;
@@ -366,6 +426,7 @@ async function start() {
   ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
+  showSplashReady();
 
   app.ticker.add((ticker) => {
     const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
@@ -394,6 +455,18 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
+    const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
+    const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
+    lureGlow.visible = gs > 0.01;
+    if (lureGlow.visible) {
+      glowT += dt;
+      const pulse = 1 + 0.08 * Math.sin(glowT * 2.4);
+      lureGlow.tint = glowColor(jig.lureId);
+      lureGlow.position.set(jig.x, jig.y);
+      lureGlow.scale.set((GLOW_SIZE * pulse) / 128);
+      lureGlow.alpha = 0.85 * gs;
+    }
     fx.flash = Math.max(0, fx.flash - dt * 3);
     // A14: o brilho só é redesenhado enquanto pisca
     if (fx.flash > 0) {
@@ -621,4 +694,5 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
 start().catch((error) => {
   console.error(error);
   document.getElementById('game-container').textContent = 'Não foi possível iniciar o jogo (WebGL).';
+  document.getElementById('splash')?.remove();
 });

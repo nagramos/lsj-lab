@@ -30,7 +30,7 @@ Os multiplicadores por espécie saíram do simulador (`docs/EQUILIBRIO.md`, Paco
 
 ## Cores e luz
 
-Cada cor tem um multiplicador de atração para cada luz (sol, golden, nublado, noite), entre 0,8 e 1,2: prata e holográfica precisam de luz, glow ganha no escuro e no nublado, cores sólidas variam pouco. Tabela em `src/jigs.js` (a do Slow Jig foi aprovada pelo Nik; a do Short Jig segue a mesma lógica). A luz vem do cenário (`SCENARIO_LIGHT`): hoje costão (amanhecer) e praia (entardecer) são `golden`. Quando o cenário ganhar sol, nublado e noite, basta mudar a luz.
+Cada cor tem um multiplicador de atração para cada luz (sol, golden, nublado, noite), entre 0,8 e 1,2: prata e holográfica precisam de luz, glow ganha no escuro e no nublado, cores sólidas variam pouco. Tabela em `src/jigs.js` (a do Slow Jig foi aprovada pelo Nik; a do Short Jig segue a mesma lógica). A luz vem do cenário: desde o Pacote 8 cada expedição sorteia a luz de cada ponto (`rollLights`, aparência em `LIGHT_LOOK`); `SCENARIO_LIGHT` ficou só como padrão do simulador e dos testes. A Caixa mostra quanto a cor escolhida rende na luz do ponto. As cores glow ganham um halo no motor (`glowStrength`: luz × profundidade).
 
 ## Caixa
 
@@ -39,7 +39,7 @@ Cada cor tem um multiplicador de atração para cada luz (sol, golden, nublado, 
 ## Próximos passos
 
 - Teste no celular: duração da queda do Slow Jig, leitura do recolhimento ondulando, nome definitivo da Isca 1.
-- Luz do cenário (sol, nublado, noite) e glow como efeito no motor para as cores glow.
+- ~~Luz do cenário e glow no motor~~ (Pacote 8). Falta arte de céu por luz.
 - Novos modelos: foto do Nik → arte → um bloco novo em `MODELS`.
 
 ---

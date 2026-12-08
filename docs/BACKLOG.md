@@ -37,3 +37,16 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [ ] Degrau na entrada da água sumiu?
 - [ ] Molduras e letras de pincel legíveis ao sol; zonas de tensão distinguíveis sem cor.
 - [ ] Slow Jig: queda de ~15 s longa demais? Recolhimento ondulando aparece?
+
+## Pacote 7 (08/12) — confirmar no celular
+- [ ] Cardume se move junto e o rasante dispersa as sardinhas sem travar?
+- [ ] Chicotada de cauda no início da fuga e bote esticado aparecem?
+
+## Pacote 8 (08/12) — progressão e luz
+- [x] Contrato gira por expedição, sem repetir o anterior (A12a). AG
+- [x] Botão "Encerrar expedição" na Caixa, com confirmação (A12b). AG
+- [x] Luz do cenário sorteada por expedição (sol, golden, nublado, noite), com tint, raios e superfície; nome no card; atração da cor valendo. CL + AG
+- [x] Glow como efeito no motor nas cores glow. CL
+- [ ] Confirmar no celular: a noite está escura demais? O halo do glow aparece sem poluir? O contrato e o botão de encerrar ficam claros?
+- [ ] Céu e costa desenhados por luz (hoje só tint): céu noturno e nublado do costão e da praia. GPT + AG
+- [ ] Salvar progresso (troféus, recordes por espécie, contratos cumpridos) entre sessões. AG
