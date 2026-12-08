@@ -5,6 +5,8 @@ Prioridades: **1) naturalidade dos peixes, 2) UI/UX no celular**, depois câmera
 Donos: **AG** = Antigravity (UI, dados, contratos, testes, Git), **CL** = Claude (física, câmera, IA de movimento), **GPT** = ChatGPT (só arte, prompt pronto).
 Esforço: P (≤ meio dia), M (1 dia), G (> 1 dia). Risco: B/M/A.
 
+> **Status (08/12):** Pacote 5 mergeado (PR #13). Antes do Pacote 6 haverá uma conversa de **direção de arte** (`docs/prompts/proxima-conversa-direcao-de-arte.md`): os itens de arte do Pacote 6 e 7 (molduras, fundo, poses, iscas) esperam essa decisão. O prompt do Pacote 6 está salvo em `docs/prompts/pacote-6-ui-camera.md`.
+
 ## Regras de cada pacote
 - Uma branch por pacote, um commit por item, nunca na `main`. `npm test` (47/47 hoje) e `node tools/sim-balance.mjs` antes do PR. PR só quando o usuário pedir.
 - Mudança de IA ou de iscas: rodar o simulador e comparar com a tabela "Depois do Pacote 4" de `docs/EQUILIBRIO.md` (xaréu 386, robalo 346, olho-de-boi 354, sororoca 239 ataques por 1000 arremessos). Tolerância: ±15% por espécie; fora disso, ajustar antes de seguir.
