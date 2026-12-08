@@ -17,12 +17,7 @@ export const SCENARIOS = Object.freeze([
   { id: 'praia', name: 'Praia de Arrebentação', sub: 'Entardecer • risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
 ]);
 
-export const CONTRACT = Object.freeze({
-  text: 'Capturar 1 Xaréu > 2 kg ou 3 espécies diferentes do costão',
-  species: 'xareu',
-  minKg: 2,
-  distinct: 3,
-});
+// A12a: o contrato agora gira por expedição (src/contracts.js); main.js manda texto e progresso por setContract.
 
 export const BOX_SIZE = JIGS.length;
 
@@ -277,7 +272,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     lost: new Array(BOX_SIZE).fill(false),
     locked: false,                   // true = só consulta (jig em campo)
     leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
+    expedition: 1,
+    contract: { text: '', have: 0, need: 1, done: false },
   };
+  const contractLine = (c, missLabel = '🎯 Contrato') => el('div', `lsj-contract${c.done ? ' done' : ''}`,
+    `${c.done ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : missLabel}: ${c.text}`
+    + (c.done || c.need <= 1 ? '' : ` <b>${c.have}/${c.need}</b>`));
   const remaining = () => box.lost.filter((l) => !l).length;
 
   // ---------- HUD ----------
@@ -333,7 +333,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
   function renderBox() {
     const j = JIGS[box.jig];
     inner.innerHTML = '';
-    inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #1</span>`));
+    inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #${box.expedition}</span>`));
 
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
     const scn = el('div', 'lsj-scn');
@@ -379,8 +379,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     ld.addEventListener('click', () => { box.leader = !box.leader; renderBox(); });
     inner.appendChild(ld);
 
-    inner.appendChild(el('div', `lsj-contract${box.contractDone ? ' done' : ''}`,
-      `${box.contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato'}: ${CONTRACT.text}`));
+    inner.appendChild(contractLine(box.contract));
 
     const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Ir para o ponto ▸');
     cta.type = 'button';
@@ -560,14 +559,13 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     },
     currentJig() { return JIGS[box.jig]; },
     /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
-    showExpeditionEnd({ catches, contractDone, reason }, onAgain) {
+    showExpeditionEnd({ catches, contract, reason }, onAgain) {
       const total = catches.reduce((a, c) => a + c.weightKg, 0);
       endBox.innerHTML = '';
       const inner = el('div', 'lsj-box-in lsj-end');
       inner.appendChild(el('h2', '', `<img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Expedição encerrada`));
       inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
-      inner.appendChild(el('div', `lsj-contract${contractDone ? ' done' : ''}`,
-        `${contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
+      inner.appendChild(contractLine(contract, '🎯 Contrato não cumprido'));
       const list = el('ul');
       if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
       for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));
@@ -579,7 +577,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
         endBox.classList.remove('open');
         box.lost.fill(false);
         box.jig = 0;
-        box.contractDone = false;
+        box.expedition += 1;
         renderBoxBtn();
         onAgain();
       });
@@ -587,7 +585,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       endBox.appendChild(inner);
       endBox.classList.add('open');
     },
-    setContractDone(done) { box.contractDone = done; },
+    /** Contrato da expedição: { text, have, need, done }. */
+    setContract(c) { box.contract = c; },
     /** Liga o "toque para pular" das dicas do micro-tutorial. */
     setTipsSkippable(on, skip) { onSkip = on ? skip : null; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },

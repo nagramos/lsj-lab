@@ -6,9 +6,10 @@ import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
-import { createUI, CONTRACT } from './ui.js';
+import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
+import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT, modelOf } from './jigs.js';
+import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
@@ -149,6 +150,7 @@ async function start() {
     onOpenBox: () => { paused = true; ctl?.cancelInput(); },
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
+      spot = scenario;
       water.setScenario(scenario);
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
       jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
@@ -166,6 +168,17 @@ async function start() {
   };
   const caughtSpecies = new Set();
   let catches = [];
+  let spot = 'costao'; // ponto de pesca atual (o contrato pode pedir cenário/luz)
+  // A12a: contrato sorteado por expedição, nunca igual ao anterior
+  let contract = pickContract();
+  const contractView = () => ({ text: contractText(contract), ...contractProgress(contract, catches) });
+  ui.setContract(contractView());
+  const newExpedition = () => {
+    catches = [];
+    caughtSpecies.clear();
+    contract = pickContract(Math.random, contract.id);
+    ui.setContract(contractView());
+  };
   const rhythm = new Rhythm();
   const fx = { flash: 0 }; // brilho metálico do jerk certo
 
@@ -268,9 +281,8 @@ async function start() {
     }
     paused = true;
     ctl.cancelInput();
-    ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
-      catches = [];
-      caughtSpecies.clear();
+    ui.showExpeditionEnd({ catches, contract: contractView(), reason: why }, () => {
+      newExpedition();
       messages.reset();
       fishManager.reset();
       applyJig(ui.currentJig());
@@ -278,11 +290,7 @@ async function start() {
     });
   }
   function showCatchCard(e) {
-    const byWeight = e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg;
-    const done = contractDone();
-    const seal = byWeight ? `Contrato cumprido: ${SPECIES_LABEL[CONTRACT.species]} > ${CONTRACT.minKg} kg`
-      : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
-        : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
+    const { text: seal, done } = contractSeal(contract, catches);
     paused = true;
     ctl.cancelInput();
     ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
@@ -290,8 +298,6 @@ async function start() {
       onAgain: () => { paused = false; },
     });
   }
-  const contractDone = () => catches.some((c) => c.species === CONTRACT.species && c.weightKg > CONTRACT.minKg)
-    || caughtSpecies.size >= CONTRACT.distinct;
 
   const fishManager = new FishManager({
     rodTip: ROD_TIP,
@@ -322,11 +328,11 @@ async function start() {
         messages.clear('action');
         say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
         if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
-        catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
-        if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
-          || caughtSpecies.size >= CONTRACT.distinct) {
-          ui.setContractDone(true);
-        }
+        catches.push({
+          species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg,
+          lure: jig.lureId, model: modelOf(jig.lureId).id, light: jig.light, scenario: spot,
+        });
+        ui.setContract(contractView());
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
