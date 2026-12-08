@@ -177,11 +177,8 @@ async function start() {
       } else if (e.type === 'caught') {
         setBanner(`Capturado: ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)!`, 2.6, 'good');
         sound.playCaught();
-        jig.state = JigState.IDLE;
-        jig.x = ROD_TIP.x;
-        jig.y = ROD_TIP.y;
-        jig.vx = 0;
-        jig.vy = 0;
+        jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
+        rhythm.reset();
         caughtSpecies.add(e.species);
         if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
           || caughtSpecies.size >= CONTRACT.distinct) {
@@ -190,6 +187,7 @@ async function start() {
       } else if (e.type === 'escaped') {
         const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
         setBanner(`Escapou (${why})!`, 2.2);
+        jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
       }
     },
   });

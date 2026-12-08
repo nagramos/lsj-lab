@@ -50,6 +50,8 @@ export class JigPhysics {
     this.vy = 0;
     this.angle = Math.PI / 2;
     this.onBottom = false;
+    this.lifting = false;
+    this.appeal = 1;
     this.#enter(JigState.IDLE);
   }
 
@@ -68,6 +70,8 @@ export class JigPhysics {
     const T = TUNING.castTime;
     const [min, max] = TUNING.castTarget;
     const targetX = min + Math.min(1, Math.max(0, power)) * (max - min);
+    this.onBottom = false; // sobra de uma briga no fundo não pode prender o jig
+    this.lifting = false;
     this.x = ROD_TIP.x;
     this.y = ROD_TIP.y;
     this.vx = (targetX - this.x) / T;
