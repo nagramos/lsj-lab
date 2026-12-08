@@ -1,6 +1,8 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
+import { BOX_LURES } from './jigs.js';
+
 // Moldura provisória 9-slice: retângulo de cantos arredondados em SVG (fundo + contorno duplo).
 function frameURI(fill, stroke) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect x="2" y="2" width="52" height="52" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="3"/><rect x="6.5" y="6.5" width="43" height="43" rx="10" fill="none" stroke="#ffffff33" stroke-width="1.5"/></svg>`;
@@ -13,13 +15,8 @@ const FRAMES = {
   catch: ['#187846e6', '#d8ffe9'],
 };
 
-export const JIGS = Object.freeze([
-  { id: 'jig-1', name: 'Micro Dart', grams: 7, note: 'alcance curto, canal raso, peixes ariscos', bars: [0.55, 0.3, 0.45] },
-  { id: 'jig-2', name: 'Compact Bullet', grams: 15, note: 'afunda rápido, corta vento e correnteza', bars: [0.9, 0.6, 0.35] },
-  { id: 'jig-3', name: 'Slow Flutter', grams: 20, note: 'queda lenta em folha seca, letal na descida', bars: [0.3, 0.7, 0.95] },
-  { id: 'jig-4', name: 'Sardine Long', grams: 28, note: 'arremesso máximo, atrai grandes predadores', bars: [0.7, 1.0, 0.6] },
-  { id: 'jig-5', name: 'Skipper Pencil', grams: 18, note: 'trabalho de superfície, explosões na flor d\'água', bars: [0.15, 0.65, 0.8] },
-]);
+// Iscas da caixa (modelo × cor): dados em jigs.js.
+export const JIGS = BOX_LURES;
 
 export const SCENARIOS = Object.freeze([
   { id: 'costao', name: 'Costão Rochoso', sub: 'Amanhecer • risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
@@ -33,7 +30,7 @@ export const CONTRACT = Object.freeze({
   distinct: 3,
 });
 
-export const BOX_SIZE = 5;
+export const BOX_SIZE = JIGS.length;
 
 const CSS = `
 :root{
@@ -119,7 +116,7 @@ const CSS = `
 .lsj-slot img{position:absolute;left:8px;top:6px;width:calc(100% - 16px);height:38px;object-fit:contain;
   filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
 .lsj-slot .n{position:absolute;left:7px;bottom:5px;font:800 11px/1.05 "Comic Sans MS","Segoe Print",cursive}
-.lsj-slot .g{position:absolute;right:7px;bottom:4px;font:900 13px "Comic Sans MS",cursive;color:#bd2626}
+.lsj-slot .g{position:absolute;right:7px;bottom:5px;max-width:62%;text-align:right;font:800 10px/1.05 "Comic Sans MS",cursive;color:#7a2a1c}
 .lsj-slot.lost{opacity:.4;filter:grayscale(1)}
 .lsj-slot.empty{border:2px dashed #3d6d7766;display:grid;place-items:center;font-size:11px;font-weight:800;color:#3d6d77}
 .lsj-slot:disabled{cursor:default}
@@ -283,7 +280,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   function renderBoxBtn() {
     const j = JIGS[box.jig];
     boxBtn.innerHTML = `<img src="./assets/jigs/${j.id}.png" alt="">`
-      + `<span>Caixa<small>${j.name} ${j.grams} g</small></span>`
+      + `<span>Caixa<small>${j.name} ${j.grams} g · ${j.color}</small></span>`
       + `<span class="n">${remaining()}</span>`;
   }
 
@@ -319,7 +316,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     const grid = el('div', 'lsj-tray-grid');
     JIGS.forEach((jg, i) => {
       const s = el('button', `lsj-slot${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
-        `<img src="./assets/jigs/${jg.id}.png" alt=""><span class="n">${jg.name}</span><span class="g">${jg.grams} g</span>`);
+        `<img src="./assets/jigs/${jg.id}.png" alt=""><span class="n">${jg.name}</span><span class="g">${jg.color}</span>`);
       s.type = 'button';
       s.disabled = box.locked || box.lost[i];
       s.addEventListener('click', () => { box.jig = i; renderBox(); });
@@ -334,7 +331,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
 
     const [fall, reach, vib] = j.bars;
     inner.appendChild(el('div', 'lsj-card',
-      `<b>${j.name} ${j.grams} g</b> — ${j.note}.`
+      `<b>${j.name} ${j.grams} g</b> (${j.color}) — ${j.note}.`
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Rhythm, RHYTHM_PROFILES } from '../src/rhythm.js';
 
 test('acerto na janela da isca soma sequência e atração; o marcador reinicia', () => {
-  const r = new Rhythm('jig-3');
+  const r = new Rhythm('slow');
   r.update(2.4);
   assert.equal(r.press().hit, true);
   assert.equal(r.t, 0, 'marcador reinicia a cada jerk');
@@ -13,7 +13,7 @@ test('acerto na janela da isca soma sequência e atração; o marcador reinicia'
 });
 
 test('errar só perde o bônus (cedo/tarde)', () => {
-  const r = new Rhythm('jig-3');
+  const r = new Rhythm('slow');
   r.update(2.4);
   r.press();
   r.update(0.5);
@@ -31,13 +31,13 @@ test('cada isca tem verde próprio', () => {
   assert.equal(new Set(sweets).size, sweets.length);
 });
 
-test('padrão "2 jerks + queda" (Compact Bullet) avança em ciclo', () => {
-  const r = new Rhythm('jig-2');
+test('padrão "2 jerks + queda" (Short Jig) avança em ciclo', () => {
+  const r = new Rhythm('short');
   const seq = [0.7, 0.7, 1.9, 0.7, 0.7, 1.9];
   const hits = seq.map((s) => { r.update(s); return r.press().hit; });
   assert.deepEqual(hits, [true, true, true, true, true, true]);
   // a queda longa no lugar de um jerk curto erra
-  const q = new Rhythm('jig-2');
+  const q = new Rhythm('short');
   q.update(1.9);
   assert.equal(q.press().hit, false);
   assert.equal(q.patternInfo.index, 1);
@@ -50,17 +50,17 @@ test('janelas cabem na barra e dão tempo ao jerk (>= 0,45 s)', () => {
 });
 
 test('marcador trava no topo', () => {
-  const r = new Rhythm('jig-5');
+  const r = new Rhythm('short');
   r.update(99);
   assert.equal(r.phase, 1);
 });
 
 test('o verde muda de lugar a cada passo e mostra o próximo', () => {
-  const r = new Rhythm('jig-2');
+  const r = new Rhythm('short');
   const a = r.sweet.join();
   r.update(0.7); r.press();
   assert.notEqual(r.nextSweet.join(), r.sweet.join(), 'próximo passo (queda longa) fica em outro lugar');
   r.update(0.7); r.press();
   assert.notEqual(r.sweet.join(), a, 'terceiro passo: verde mais alto');
-  assert.equal(new Rhythm('jig-3').nextSweet, null);
+  assert.equal(new Rhythm('slow').nextSweet, null);
 });

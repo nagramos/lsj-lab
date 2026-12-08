@@ -1,0 +1,100 @@
+// Fonte da verdade das iscas: MODELOS (comportamento) × CORES (só visual, por decisão de 08/12).
+// Física (physics-lsj.js), ritmo (rhythm.js), IA (fish-ai.js via jig.lure/jig.species) e a Caixa (ui.js) leem daqui.
+//
+// A COR muda a atração conforme a LUZ do cenário (decisão de 08/12): multiplicadores 0,8–1,2.
+//
+// Isca 1 = Short Jig: compacto, afunda rápido, dardo seco. Herdou o perfil "Compact Bullet" (antigo jig-2).
+// Isca 2 = Slow Jig: Zeake S-Bit 30 g (https://zeake.jp/items/s-bit/). Folha larga com peso atrás (arremessa longe),
+//   sobe pouco no lift, cai planando "hira-hira" e ondula/pisca até no recolhimento reto.
+//   Pesquisa e fontes: docs/PLANO_JIGS.md.
+
+/** Luzes possíveis do cenário. Hoje: costão = amanhecer e praia = entardecer, os dois 'golden'. */
+export const LIGHTS = Object.freeze(['sol', 'golden', 'nublado', 'noite']);
+export const SCENARIO_LIGHT = Object.freeze({ costao: 'golden', praia: 'golden' });
+export const DEFAULT_LIGHT = 'golden';
+
+// Cores por modelo (assets/jigs/<arte>-<n>.png). light: atração da cor em cada luz:
+// prata e holográfica precisam de luz; glow ganha no escuro e no nublado; sólidas variam pouco.
+const c = (n, name, kind, sol, golden, nublado, noite) => Object.freeze({ n, name, kind, light: Object.freeze({ sol, golden, nublado, noite }) });
+
+const SHORT_COLORS = [
+  c(1, 'Zebra glow holográfica', 'glow + reflexo', 1.05, 1.05, 1.05, 1.1),
+  c(2, 'Glow sólido', 'glow', 0.85, 0.95, 1.1, 1.2),
+  c(3, 'Rosa holográfica', 'reflexo', 1.1, 1.1, 1.0, 0.85),
+  c(4, 'Azul zebra glow', 'glow', 0.95, 1.0, 1.1, 1.15),
+  c(5, 'Sardinha prata', 'cintila', 1.15, 1.0, 0.95, 0.85),
+  c(6, 'Vermelho e dourado', 'sólida', 1.05, 1.1, 1.05, 0.9),
+];
+
+const SLOW_COLORS = [ // tabela aprovada pelo Nik em 08/12
+  c(1, 'Vermelho e dourado', 'sólida', 1.05, 1.1, 1.05, 0.9),
+  c(2, 'Azul sardinha', 'natural', 1.1, 1.0, 1.0, 0.85),
+  c(3, 'Holográfica', 'reflexo', 1.15, 1.1, 0.95, 0.8),
+  c(4, 'Verde zebra', 'glow', 0.9, 1.0, 1.1, 1.2),
+  c(5, 'Azul e rosa', 'sólida', 1.0, 1.05, 1.05, 0.95),
+  c(6, 'Prata', 'cintila', 1.15, 1.05, 0.95, 0.85),
+];
+
+// Campos de cada modelo:
+//   fall      queda: sinkSpeed (px/s), flutterWidth (px), flutterSpeed (rad/s), leaf 0..1, tilt (rad), settle 0..1
+//   jerk      puxada: vx, vy (px/s), time (s)
+//   retrieve  recolhimento: speed (px/s), wobble (rad, inclinação que ondula), freq (rad/s), sway (px/s, balanço lateral)
+//   rhythm    barra de ritmo: span (s), steps [[de, até]] (s desde o jerk anterior), label
+//   cast      alcance do arremesso (px)
+//   lure      multiplicador de atração por fase (JERK, FALL, RETRIEVE)
+//   species   multiplicador de atração por espécie (1 = neutro)
+//   colors    cores (só muda visual e atração por luz)
+//   bars      Caixa: [velocidade de queda, alcance, vibração] 0..1
+export const MODELS = Object.freeze({
+  short: {
+    id: 'short', name: 'Short Jig', grams: 30, art: 'jig', colors: SHORT_COLORS,
+    note: 'compacto, afunda rápido, dardo seco no jerk',
+    fall: { sinkSpeed: 100, flutterWidth: 12, flutterSpeed: 3.0, leaf: 0.12, tilt: 0.3, settle: 0.6 },
+    jerk: { vx: -230, vy: -150, time: 0.5 },
+    retrieve: { speed: 220, wobble: 0.12, freq: 22, sway: 0 },
+    rhythm: { span: 2.6, steps: [[0.5, 0.9], [0.5, 0.9], [1.6, 2.2]], label: '2 jerks + queda' },
+    cast: [1400, 1680],
+    lure: { JERK: 1.15, FALL: 0.85, RETRIEVE: 1.1 },
+    species: { xareu: 1.25, robalo_flecha: 0.85, sororoca: 1.5, olho_de_boi: 0.7 },
+    bars: [0.85, 0.95, 0.4],
+  },
+  slow: {
+    id: 'slow', name: 'Slow Jig', grams: 30, art: 'isca2', colors: SLOW_COLORS,
+    note: 'queda planando de lado (hira-hira), letal na descida; ondula até no recolhimento',
+    fall: { sinkSpeed: 45, flutterWidth: 40, flutterSpeed: 2.6, leaf: 0.55, tilt: 0.85, settle: 0.2 },
+    jerk: { vx: -150, vy: -85, time: 0.45 },
+    retrieve: { speed: 165, wobble: 0.45, freq: 7, sway: 45 },
+    rhythm: { span: 3.4, steps: [[1.8, 2.8]], label: 'lift curto + queda longa' },
+    cast: [1340, 1600],
+    lure: { JERK: 0.85, FALL: 1.25, RETRIEVE: 1.0 },
+    species: { xareu: 0.75, robalo_flecha: 1.2, sororoca: 0.65, olho_de_boi: 1.6 },
+    bars: [0.35, 0.85, 0.9],
+  },
+});
+
+export const DEFAULT_MODEL = 'short';
+
+/** Todas as iscas (modelo × cor). id = nome do PNG em assets/jigs/. */
+export const LURES = Object.freeze(Object.values(MODELS).flatMap((m) => m.colors.map((c) => Object.freeze({
+  id: `${m.art}-${c.n}`, model: m.id, color: c.name, light: c.light, name: m.name, grams: m.grams, note: m.note, bars: m.bars,
+}))));
+
+const BY_ID = Object.fromEntries(LURES.map((l) => [l.id, l]));
+
+/** Aceita id de modelo ('slow') ou de isca ('isca2-3'); desconhecido → modelo padrão. */
+export function modelOf(id) {
+  if (MODELS[id]) return MODELS[id];
+  return MODELS[BY_ID[id]?.model] || MODELS[DEFAULT_MODEL];
+}
+
+export const lureById = (id) => BY_ID[id];
+
+/** Caixa inicial: 3 cores de cada modelo (cada isca perdida sai da caixa). */
+export const BOX_LURES = Object.freeze(['jig-1', 'jig-5', 'jig-6', 'isca2-1', 'isca2-3', 'isca2-4'].map(lureById));
+
+/** Multiplicador de atração da cor da isca na luz dada (id de modelo puro ou desconhecido → 1). */
+export function colorAppeal(id, light = DEFAULT_LIGHT) {
+  const l = BY_ID[id];
+  if (!l) return 1;
+  return l.light[light] ?? 1;
+}

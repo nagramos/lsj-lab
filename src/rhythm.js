@@ -1,4 +1,6 @@
-// Ritmo do jerk por isca. Sem dependências.
+// Ritmo do jerk por modelo de isca (dados em jigs.js).
+import { MODELS, DEFAULT_MODEL, modelOf } from './jigs.js';
+
 // O marcador sobe a partir do último jerk (ou da entrada na água) e REINICIA a cada jerk.
 // O verde é o intervalo ideal (em segundos) até o PRÓXIMO jerk, definido por isca; um padrão
 // pode ter vários passos (ex.: 2 jerks curtos + queda longa) e se repete em ciclo.
@@ -12,24 +14,16 @@ export const RHYTHM = Object.freeze({
 
 // span = segundos que o marcador leva para ir de 0 a 100% da barra.
 // steps = janela ideal [de, até] em segundos desde o jerk anterior, em ciclo.
-export const RHYTHM_PROFILES = Object.freeze({
-  'jig-1': { name: 'Micro Dart', span: 2.0, steps: [[0.9, 1.4]], label: 'jerk curto, queda curta' },
-  'jig-2': { name: 'Compact Bullet', span: 2.6, steps: [[0.5, 0.9], [0.5, 0.9], [1.6, 2.2]], label: '2 jerks + queda' },
-  'jig-3': { name: 'Slow Flutter', span: 3.4, steps: [[2.0, 2.9]], label: 'queda longa, 1 jerk' },
-  'jig-4': { name: 'Sardine Long', span: 3.0, steps: [[0.9, 1.4], [1.9, 2.6]], label: 'jerk, jerk, queda' },
-  'jig-5': { name: 'Skipper Pencil', span: 1.4, steps: [[0.55, 0.9]], label: 'ritmo curto e constante' },
-});
-
-const DEFAULT_PROFILE = 'jig-3';
+export const RHYTHM_PROFILES = Object.freeze(Object.fromEntries(Object.values(MODELS).map((m) => [m.id, Object.freeze({ name: m.name, ...m.rhythm })])));
 
 export class Rhythm {
-  constructor(profileId = DEFAULT_PROFILE, cfg = RHYTHM) {
+  constructor(profileId = DEFAULT_MODEL, cfg = RHYTHM) {
     this.cfg = cfg;
     this.setProfile(profileId);
   }
 
   setProfile(id) {
-    this.profileId = RHYTHM_PROFILES[id] ? id : DEFAULT_PROFILE;
+    this.profileId = modelOf(id).id; // aceita modelo ('slow') ou isca ('isca2-3')
     this.profile = RHYTHM_PROFILES[this.profileId];
     this.reset();
   }
