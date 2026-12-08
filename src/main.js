@@ -10,6 +10,7 @@ import { createUI, CONTRACT } from './ui.js';
 import { Rhythm } from './rhythm.js';
 import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
 import { MessageQueue, TEXT } from './messages.js';
+import { SpaceKey } from './space-key.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -135,9 +136,10 @@ async function start() {
   unlockEvents.forEach((e) => window.addEventListener(e, unlock));
 
   let paused = true; // a Caixa abre antes do primeiro arremesso
+  let ctl = null; // controles (ligados depois da cena); cancelInput() ao abrir qualquer tela
   const ui = createUI({
     onMuteToggle: (m) => { sound.setMuted(m); },
-    onOpenBox: () => { paused = true; },
+    onOpenBox: () => { paused = true; ctl?.cancelInput(); },
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
       water.setScenario(scenario);
@@ -237,6 +239,7 @@ async function start() {
       return;
     }
     paused = true;
+    ctl.cancelInput();
     ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
       catches = [];
       caughtSpecies.clear();
@@ -253,6 +256,7 @@ async function start() {
       : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
         : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
     paused = true;
+    ctl.cancelInput();
     ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
       onBox: () => ui.openBox(),
       onAgain: () => { paused = false; },
@@ -324,7 +328,7 @@ async function start() {
   camera.resize(app.screen.width, app.screen.height);
   camera.snap(jig);
 
-  const ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
+  ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
 
@@ -447,8 +451,6 @@ const rhythmView = (r) => ({
 function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   let charging = false;
   let power = 0;
-  let spaceHold = 0;   // timer do Espaço (jerk curto / recolher longo)
-  let spaceDown = false;
 
   const startCharge = () => {
     if (jig.state !== JigState.IDLE || fishManager.getFightInfo()) return;
@@ -495,38 +497,39 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   });
 
   // ----- desktop: Espaço = arremessar / jerk (toque curto) / recolher (segurar) -----
-  const spaceDownAction = () => {
-    if (ui.isOpen) return;
-    if (fishManager.getFightInfo()) { reel(true); return; }
-    if (jig.state === JigState.IDLE) { startCharge(); return; }
-    jerk();
-    spaceHold = setTimeout(() => reel(true), HOLD_MS);
-  };
-  const spaceUpAction = () => {
-    clearTimeout(spaceHold);
-    if (jig.state === JigState.IDLE || charging) releaseCast();
-    else reel(false);
-  };
+  const space = new SpaceKey({
+    isOpen: () => ui.isOpen,
+    down: () => {
+      if (fishManager.getFightInfo()) { reel(true); return false; }
+      if (jig.state === JigState.IDLE) { startCharge(); return false; }
+      jerk();
+      return true; // segurar = recolher
+    },
+    hold: () => reel(true),
+    up: () => {
+      if (jig.state === JigState.IDLE || charging) releaseCast();
+      else reel(false);
+    },
+  }, { holdMs: HOLD_MS });
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space') return;
     e.preventDefault();
-    if (e.repeat || spaceDown) return;
-    spaceDown = true;
-    spaceDownAction();
+    space.press({ repeat: e.repeat });
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code !== 'Space' || !spaceDown) return;
-    spaceDown = false;
-    spaceUpAction();
+    if (e.code === 'Space') space.release();
   });
-  window.addEventListener('blur', () => {
-    if (spaceDown) { spaceDown = false; spaceUpAction(); }
+  // solta tudo o que estava preso (tecla, força, ceder, recolher)
+  const cancelInput = () => {
+    space.cancel();
     releaseCast();
     give(false);
     reel(false);
-  });
+  };
+  window.addEventListener('blur', () => { space.release(); cancelInput(); });
 
   return {
+    cancelInput,
     get power() { return charging ? power : 0; },
     update(dt, fight) {
       if (charging) {
