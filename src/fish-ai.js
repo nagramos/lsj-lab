@@ -104,6 +104,21 @@ export const FLEE = Object.freeze({
   room: 200,             // px (lâmina de 500): menos que isso até a borda, foge para o outro lado
 });
 
+/**
+ * Como cada espécie chega no jig. dx/dy = ponto de espera em relação ao jig, em múltiplos do recuo (gap);
+ * dy > 0 é ABAIXO do jig. `hesitate` = pausa (s) antes do bote, `ramp` = s para chegar à velocidade do bote.
+ *  - ambush: robalo-flecha e olho-de-boi esperam por baixo, em diagonal, devagar, e sobem no bote.
+ *  - chase: xaréu e sororoca perseguem de lado, rápido, com pouca hesitação.
+ */
+export const APPROACH = Object.freeze({
+  ambush: { speed: 1.3, dx: 0.7, dy: 0.9, hesitate: [0.25, 0.5], ramp: 0.2 },
+  chase: { speed: 2.2, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
+});
+const APPROACH_OF = Object.freeze({
+  robalo_flecha: APPROACH.ambush, olho_de_boi: APPROACH.ambush,
+  xareu: APPROACH.chase, sororoca: APPROACH.chase,
+});
+
 const FIGHT = {
   startTension: 0.45,
   breakGrace: 0.35, // s com tensão em 1.0 até romper
@@ -359,6 +374,7 @@ export class FishManager {
   _setState(f, state) {
     f.state = state;
     f.stateTime = 0;
+    f.hesitateT = null;
   }
 
   /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
@@ -478,17 +494,25 @@ export class FishManager {
     const appeal = this._appeal(f, s, jig, false);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
-    // Segue o jig mantendo um pequeno recuo antes do bote.
+    // Segue o jig no ponto de espera da espécie (por baixo ou de lado) antes do bote.
+    const ap = APPROACH_OF[f.species] || APPROACH.chase;
     const side = f.x < jig.x ? -1 : 1;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
-    this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * trait(f, 'speedFactor') * this.u, dt, 4);
+    const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
+    this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
+      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 6 : 4);
     this._contain(f);
     this._orient(f, jig.x - f.x, jig.y - f.y, dt);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
-      this._setState(f, FishState.STRIKE);
-      this._emit('strike', f, { window: this._window(s, f) });
+      if (f.hesitateT == null) f.hesitateT = this._rand(...ap.hesitate) * trait(f, 'patience');
+      else if ((f.hesitateT -= dt) <= 0) {
+        this._setState(f, FishState.STRIKE);
+        this._emit('strike', f, { window: this._window(s, f) });
+      }
+    } else if (f.hesitateT != null && f.interest > 0) {
+      f.hesitateT = null; // o jig se afastou durante a hesitação: volta a seguir
     } else if (f.interest <= 0 || f.stateTime > 6 * Math.max(1, trait(f, 'patience'))) {
       this._giveUp(f);
     }
@@ -508,7 +532,10 @@ export class FishManager {
   _strike(f, dt, jig) {
     const s = SPECIES[f.species];
     const m = bodyPoint({ ...f, x: 0, y: 0 }, 'mouth'); // deslocamento da boca em relação ao centro
-    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * this.u, dt, 14);
+    // acelera até a velocidade do bote (não parte do repouso a 100%)
+    const ramp = APPROACH_OF[f.species]?.ramp || 0.12;
+    const accel = Math.min(1, 0.4 + 0.6 * (f.stateTime / ramp));
+    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * accel * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
     if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {

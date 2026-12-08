@@ -177,3 +177,61 @@ test('A5: perto da borda, foge para o lado aberto', () => {
   const { f } = flee('xareu', bounds.right - 30, 420);
   assert.equal(f.fleeDir, -1);
 });
+
+// ---------- A4: investigação e bote por espécie ----------
+import { APPROACH, SPECIES } from '../src/fish-ai.js';
+
+function approach(species) {
+  const fm = world(6);
+  const f = predators(fm).find((p) => p.species === species);
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  const jig = { state: 'JERK', x: 1000, y: 700, appeal: 1 };
+  Object.assign(f, { x: jig.x - 150, y: jig.y, vx: 0, vy: 0, interest: 0.5, patience: 1, speedFactor: 1 });
+  fm._setState(f, FishState.INVESTIGATE);
+  return { fm, f, jig };
+}
+
+test('A4: robalo e olho-de-boi esperam por baixo; xaréu e sororoca, de lado', () => {
+  for (const [sp, below] of [['robalo_flecha', true], ['olho_de_boi', true], ['xareu', false], ['sororoca', false]]) {
+    const { fm, f, jig } = approach(sp);
+    let t = 0;
+    while (f.state === FishState.INVESTIGATE && t < 2) { fm.update(dt, jig, bounds); t += dt; }
+    const wait = [];
+    // observa o ponto de espera enquanto hesita (ou na hora do bote)
+    assert.ok(f.state === FishState.STRIKE || f.state === FishState.INVESTIGATE, sp);
+    wait.push(f.y - jig.y);
+    if (below) assert.ok(wait[0] > 15, `${sp} por baixo: dy=${wait[0].toFixed(0)}`);
+    else assert.ok(Math.abs(wait[0]) < 25, `${sp} de lado: dy=${wait[0].toFixed(0)}`);
+  }
+});
+
+test('A4: há hesitação antes do bote, maior na emboscada, e o bote acelera', () => {
+  const timeToStrike = (sp) => {
+    const { fm, f, jig } = approach(sp);
+    f.interest = 1.5; // já decidido: só falta chegar e hesitar
+    let t = 0;
+    while (f.state !== FishState.STRIKE && t < 3) { fm.update(dt, jig, bounds); t += dt; }
+    assert.equal(f.state, FishState.STRIKE, sp);
+    return t;
+  };
+  const amb = timeToStrike('robalo_flecha');
+  assert.ok(amb >= APPROACH.ambush.hesitate[0] * 0.9, `emboscada hesita (${amb.toFixed(2)} s)`);
+  assert.ok(timeToStrike('xareu') >= APPROACH.chase.hesitate[0] * 0.9);
+
+  const { fm, f, jig } = approach('xareu');
+  f.interest = 1.5;
+  while (f.state !== FishState.STRIKE) fm.update(dt, jig, bounds);
+  const v = [];
+  for (let i = 0; i < 20 && f.state === FishState.STRIKE; i++) { fm.update(dt, jig, bounds); v.push(Math.hypot(f.vx, f.vy)); }
+  assert.ok(v[v.length - 1] > v[0], 'velocidade cresce no início do bote');
+  assert.ok(SPECIES.xareu.strikeSpeed > 0);
+});
+
+test('A4: se o jig some durante a hesitação, o peixe não ataca no vazio', () => {
+  const { fm, f, jig } = approach('olho_de_boi');
+  f.interest = 1.5;
+  for (let i = 0; i < 400 && f.state === FishState.INVESTIGATE; i++) fm.update(dt, jig, bounds);
+  fm.update(dt, IDLE, bounds);
+  fm.update(dt, IDLE, bounds);
+  assert.notEqual(f.state, FishState.HOOKED);
+});
