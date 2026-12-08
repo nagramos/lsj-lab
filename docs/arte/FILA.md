@@ -263,7 +263,7 @@ No text. Transparent background. 1024x1024.
 ## Bloco E — Poses dos peixes (Pacote 7)
 Uma conversa por espécie. Sempre 2 anexos: o peixe da espécie (imagem 1) e a pose da sororoca (imagem 2).
 
-### E1 · Xaréu — bote  `[ ]`
+### E1 · Xaréu — bote  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_strike.png`
 - **Arquivo:** `assets/peixes/xareu_strike.png` · **Final:** 1024×512, sem recorte
 ```text
