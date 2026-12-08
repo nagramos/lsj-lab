@@ -7,6 +7,7 @@
 //        pega o PNG que veio do ChatGPT, remove fundo branco/xadrez/magenta, recorta,
 //        redimensiona para o tamanho final do item <ID> da fila (ex.: E3) e grava no destino.
 //        B3 (planilha de props) é cortada em assets/cenarios/prop-1.png, prop-2.png...
+//        ID C2-C8: planilha com as 7 palavras empilhadas, cortada em word-*.png.
 //
 // Sai com código 1 se algum arquivo precisa ser refeito.
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
@@ -178,17 +179,24 @@ function place(img, W, H, maxW, maxH, alignBottom = false) {
   return out;
 }
 
-// Planilha: separa cada objeto por colunas vazias (os props vêm em fila, lado a lado).
-function splitSheet(img) {
-  const cols = []; let start = -1;
-  for (let x = 0; x <= img.width; x++) {
+// Planilha: separa cada objeto por colunas vazias (props lado a lado) ou por linhas vazias (palavras empilhadas).
+function splitSheet(img, byRows = false) {
+  const n = byRows ? img.height : img.width, m = byRows ? img.width : img.height, spans = []; let start = -1;
+  for (let a = 0; a <= n; a++) {
     let filled = false;
-    if (x < img.width) for (let y = 0; y < img.height; y++) if (img.data[(y * img.width + x) * 4 + 3] > A) { filled = true; break; }
-    if (filled && start < 0) start = x;
-    if (!filled && start >= 0) { if (x - start > 12) cols.push([start, x - 1]); start = -1; }
+    if (a < n) for (let b = 0; b < m; b++) { const x = byRows ? b : a, y = byRows ? a : b; if (img.data[(y * img.width + x) * 4 + 3] > A) { filled = true; break; } }
+    if (filled && start < 0) start = a;
+    if (!filled && start >= 0) { if (a - start > 12) spans.push([start, a - 1]); start = -1; }
   }
-  return cols.map(([x0, x1]) => { const part = crop(img, { x0, y0: 0, x1, y1: img.height - 1, w: x1 - x0 + 1, h: img.height }); return crop(part, bbox(part)); });
+  return spans.map(([s0, s1]) => {
+    const part = byRows ? crop(img, { x0: 0, y0: s0, x1: img.width - 1, y1: s1, w: img.width, h: s1 - s0 + 1 })
+                        : crop(img, { x0: s0, y0: 0, x1: s1, y1: img.height - 1, w: s1 - s0 + 1, h: img.height });
+    return crop(part, bbox(part));
+  });
 }
+
+// Planilha de palavras (C2–C8 de uma vez): uma palavra por linha, na ordem da fila.
+const WORDS_SHEET = ['otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova'];
 
 function destinationFor(id) {
   const fila = readFileSync(join(ROOT, 'docs/arte/FILA.md'), 'utf8');
@@ -198,6 +206,17 @@ function destinationFor(id) {
 }
 
 function fix(src, id) {
+  if (id.toUpperCase() === 'C2-C8') {
+    let img = readPNG(src); removeBackground(img);
+    const parts = splitSheet(crop(img, bbox(img)), true);
+    if (parts.length !== WORDS_SHEET.length) console.log(`  atenção: achei ${parts.length} palavras, esperava ${WORDS_SHEET.length}; conferir`);
+    parts.slice(0, WORDS_SHEET.length).forEach((p, i) => {
+      const d = `assets/ui/word-${WORDS_SHEET[i]}.png`;
+      writePNG(join(ROOT, d), resize(p, Math.round(p.width * 200 / p.height), 200));
+      report([check(d)]);
+    });
+    return;
+  }
   const dest = destinationFor(id.toUpperCase());
   let img = readPNG(src);
   const removed = removeBackground(img);
