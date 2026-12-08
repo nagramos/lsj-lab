@@ -17,7 +17,7 @@ import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
-import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
+import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
 
@@ -69,7 +69,7 @@ function createFishView(species, fishTextures, poseTextures = {}) {
       mesh.scale.set(baseScale);
       container.addChild(mesh);
       container.fishAnim = {
-        anim: new FishAnim(Math.random() * 6),
+        anim: new FishAnim(Math.random() * 6, SPECIES_WAVE[species] ?? 1),
         mesh, swim: tex, poses: poseTextures[species] || {},
         buf: mesh.geometry.getBuffer('aPosition'), shown: null,
       };
@@ -91,7 +91,7 @@ function animateFishView(view, f, dt) {
   if (!fa) return;
   const pose = poseFor(f);
   const art = fa.poses[pose];
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy });
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
   const tex = art || fa.swim;
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
@@ -479,6 +479,9 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    // Pacote 9: a folha gira de lado na queda e no recolhimento (Slow Jig bem mais que o Short)
+    const rolling = !fight && (jig.state === JigState.FALL || jig.state === JigState.RETRIEVE) && !jig.onBottom;
+    jigView.scale.y = jigView.scale.x * (rolling ? Math.max(0.25, jig.roll ?? 1) : 1);
     // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
     const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
     const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
@@ -558,7 +561,9 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;
-    view.scale.set(f.flipX ? -k : k, k);
+    // virada suave: o corpo achata ao virar (face −1…1), sem sumir no meio
+    const face = f.face ?? (f.flipX ? -1 : 1);
+    view.scale.set((face < 0 ? -1 : 1) * Math.max(0.2, Math.abs(face)) * k, k);
     view.rotation = f.angle;
     const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
     if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }

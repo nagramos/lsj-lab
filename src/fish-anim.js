@@ -64,11 +64,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 //  KICK: chicotada de cauda (C-start) no início da fuga ou do rasante: o corpo dobra em C
 //        e a cauda estala para o outro lado, amortecendo em `time` s.
 //  STRIKE_FX: no bote o corpo estica (sx) e afina (sy), e a cabeça inclina para onde o peixe mergulha/sobe.
-export const KICK = Object.freeze({ time: 0.5, amp: 0.13, bend: 0.06, cycles: 1.6 });
-export const STRIKE_FX = Object.freeze({ sx: 0.12, sy: 0.08, lean: 0.05, rate: 10 });
+// Pacote 9: mais forte (no celular não aparecia) e a chicotada também sai a cada arrancada da briga.
+export const KICK = Object.freeze({ time: 0.6, amp: 0.2, bend: 0.09, cycles: 1.6 });
+export const STRIKE_FX = Object.freeze({ sx: 0.2, sy: 0.12, lean: 0.08, rate: 10 });
+
+// Pacote 9: quanto cada espécie ondula (1 = padrão). A sororoca é longa e fina: precisa de mais onda para aparecer.
+export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85 });
 
 export class FishAnim {
-  constructor(seed = 0) {
+  constructor(seed = 0, wave = 1) {
+    this.wave = wave;  // ondulação da espécie (SPECIES_WAVE)
     this.phase = seed * 2.399; // peixes não ondulam em uníssono
     this.t = 0;
     this.cur = { ...MODES.swim };
@@ -97,11 +102,11 @@ export class FishAnim {
    * @param {string} pose  swim | shake | jump | tired
    * @param {{hooked?:boolean, speed?:number, hasArt?:boolean, state?:string, raiding?:boolean, vy?:number}} [opts]
    */
-  update(dt, pose, { hooked = false, speed = 0, hasArt = false, state = '', raiding = false, vy = 0 } = {}) {
+  update(dt, pose, { hooked = false, speed = 0, hasArt = false, state = '', raiding = false, vy = 0, running = false } = {}) {
     dt = clamp(dt || 0, 0, 0.05);
     this.pose = pose;
-    // arrancada: entrou em fuga ou começou um rasante
-    const burst = state === 'FLEE' || raiding;
+    // arrancada: entrou em fuga, começou um rasante ou uma corrida na briga
+    const burst = state === 'FLEE' || raiding || (hooked && running);
     if (burst && !this.prevBurst) this.startKick(Math.sin(2 * Math.PI * (this.t + this.phase)) >= 0 ? -1 : 1);
     this.prevBurst = burst;
     this.kick = Math.max(0, this.kick - dt / KICK.time);
@@ -126,7 +131,7 @@ export class FishAnim {
   offset(u) {
     const c = this.cur;
     const tail = clamp(0.5 - u, 0, 1);
-    const wave = c.amp * tail ** 1.6 * Math.sin(2 * Math.PI * (this.t + this.phase) - tail * 5.5);
+    const wave = c.amp * this.wave * tail ** 1.6 * Math.sin(2 * Math.PI * (this.t + this.phase) - tail * 5.5);
     const arch = c.arch * 4 * u * u;                              // extremidades caem, centro sobe
     const head = c.whip * Math.sin(2 * Math.PI * (this.t + this.phase) * 1.2) * clamp(u + 0.5, 0, 1) ** 2;
     // chicotada: começa dobrado em C (cabeça e cauda do mesmo lado) e a cauda estala para o outro lado
