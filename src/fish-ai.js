@@ -92,6 +92,18 @@ export const PATROL = Object.freeze({
   arriveGlide: 0.35,      // chance de planar ao chegar no alvo
 });
 
+// Fuga: arranque rápido que desacelera de forma exponencial e faz um arco, mergulhando para o fundo/sombra.
+export const FLEE = Object.freeze({
+  duration: 2.5,         // s até voltar à patrulha
+  tau: 0.9,              // s da desaceleração exponencial
+  floor: 0.25,           // fração mínima da velocidade de arranque
+  angle: [0.25, 1.05],   // rad abaixo da horizontal: começa quase reto e mergulha (arco)
+  turn: 1.2,             // s para completar o arco
+  dive: [0.2, 0.4],      // quanto mais fundo (profundidade normalizada) é o refúgio
+  refuge: [0.55, 0.95],  // limites da profundidade do refúgio
+  room: 200,             // px (lâmina de 500): menos que isso até a borda, foge para o outro lado
+});
+
 const FIGHT = {
   startTension: 0.45,
   breakGrace: 0.35, // s com tensão em 1.0 até romper
@@ -513,9 +525,13 @@ export class FishManager {
 
   _startFlee(f) {
     const p = this._landingPoint();
-    const away = Math.sign(f.x - p.x) || 1;
-    f.tx = away > 0 ? this.bounds.right : this.bounds.left;
-    f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
+    let away = Math.sign(f.x - p.x) || 1;
+    const room = away > 0 ? this.bounds.right - f.x : f.x - this.bounds.left;
+    if (room < FLEE.room * this.u) away = -away; // sem espaço: contorna para o lado aberto
+    f.fleeDir = away;
+    const depth = clamp(this._depthOf(f.y) + this._rand(...FLEE.dive), ...FLEE.refuge);
+    f.ty = this._depthY(depth); // profundidade do refúgio (o mergulho para aqui)
+    f.tx = f.x + away * 400 * this.u;
     f.cooldown = this._rand(6, 10);
     this.attackPause = this._rand(...ATTACK.pause);
     f.jump = null;
@@ -525,10 +541,17 @@ export class FishManager {
   }
 
   _flee(f, dt) {
-    this._steer(f, f.tx, f.ty, SPECIES[f.species].speed * 2.5 * trait(f, 'speedFactor') * this.u, dt, 4);
+    const u = this.u;
+    const t = f.stateTime;
+    const v0 = SPECIES[f.species].speed * 2.5 * trait(f, 'speedFactor') * u;
+    const speed = v0 * Math.max(FLEE.floor, Math.exp(-t / FLEE.tau));
+    const theta = lerp(FLEE.angle[0], FLEE.angle[1], Math.min(1, t / FLEE.turn));
+    const down = clamp((f.ty - f.y) / (60 * u), -1, 1); // para de descer ao chegar no refúgio
+    const dir = f.fleeDir || 1;
+    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 4);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
-    if (f.stateTime > 2.5) {
+    if (t > FLEE.duration) {
       this._newPatrolTarget(f);
       this._setState(f, FishState.PATROL);
     }

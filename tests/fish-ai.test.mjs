@@ -132,3 +132,48 @@ test('A1: determinístico com o mesmo rng', () => {
   };
   assert.deepEqual(run(), run());
 });
+
+// ---------- A5: fuga em arco ----------
+import { FLEE } from '../src/fish-ai.js';
+
+function flee(species = 'xareu', x = 900, y = 420) {
+  const fm = world(4);
+  const f = predators(fm).find((p) => p.species === species);
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  Object.assign(f, { x, y, vx: 0, vy: 0 });
+  fm._startFlee(f);
+  return { fm, f };
+}
+
+test('A5: fuga mergulha em arco, desacelera e volta à patrulha', () => {
+  const { fm, f } = flee('xareu', 900, 420);
+  const y0 = f.y;
+  const sp = [];
+  for (let i = 0; i < 60 * 3; i++) {
+    fm.update(dt, IDLE, bounds);
+    sp.push(Math.hypot(f.vx, f.vy));
+    assert.ok(f.x >= bounds.left && f.x <= bounds.right && f.y >= bounds.top && f.y <= bounds.bottom);
+    if (f.state !== FishState.FLEE) break;
+  }
+  assert.equal(f.state, FishState.PATROL, 'termina em patrulha');
+  assert.ok(f.y > y0 + 20, `mergulhou ${(f.y - y0).toFixed(0)}px`);
+  assert.ok(sp[Math.floor(sp.length * 0.9)] < Math.max(...sp) * 0.6, 'desacelerou');
+});
+
+test('A5: a fuga não vai em linha reta até a borda e não ultrapassa o refúgio', () => {
+  const { fm, f } = flee('xareu', 900, 420);
+  const startX = f.x;
+  const refuge = f.ty;
+  let maxY = f.y;
+  for (let i = 0; i < 60 * FLEE.duration; i++) {
+    fm.update(dt, IDLE, bounds);
+    maxY = Math.max(maxY, f.y);
+  }
+  assert.ok(Math.abs(f.x - startX) < bounds.right - bounds.left - 200, 'não cruzou a tela');
+  assert.ok(maxY <= refuge + 40, 'parou perto do refúgio');
+});
+
+test('A5: perto da borda, foge para o lado aberto', () => {
+  const { f } = flee('xareu', bounds.right - 30, 420);
+  assert.equal(f.fleeDir, -1);
+});
