@@ -34,7 +34,7 @@ Only change the colors: fill bright vermilion red (#e84335), border cream.
 No text. Transparent background. 1536x1024.
 ```
 
-### A3 · Moldura perda  `[ ]`
+### A3 · Moldura perda  `[x]`
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
 - **Arquivo:** `assets/ui/frame-loss.png` · **Final:** 512 de largura, canto até 24 px
 ```text
@@ -44,7 +44,7 @@ Only change the colors: fill dark wine red (#7a1a22), border pale pink.
 No text. Transparent background. 1536x1024.
 ```
 
-### A4 · Moldura captura  `[ ]`
+### A4 · Moldura captura  `[x]` (recolorida da A1 pelo Claude; a do ChatGPT veio com texto borrado no miolo)
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
 - **Arquivo:** `assets/ui/frame-catch.png` · **Final:** 512 de largura, canto até 24 px
 ```text
