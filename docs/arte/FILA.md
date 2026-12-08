@@ -442,19 +442,14 @@ Side view, flat, head on the left like image 2. Transparent background. No text,
 ```
 Obs.: pedir "corpo mais largo" depois piorou muito; ficou a primeira versão.
 
-### F2–F6 · Isca 2, outras 5 cores (planilha)  `[ ]`
-- **Anexar:** `assets/jigs/isca2-1.png` (F1) + `assets/jigs/jigs-sheet.png` (as cores da Isca 1)
-- **Arquivo:** `assets/jigs/isca2-2.png` … `isca2-6.png` (o script corta: `--fix <png> F2-F6`) · **Final:** largura 450 px
+### F2–F6 · Isca 2, outras 5 cores (uma por pedido, a partir de foto)  `[ ]`
+- **Anexar:** `assets/jigs/isca2-1.png` (F1, formato e estilo) + a foto do Nik daquela cor
+- **Arquivo:** `assets/jigs/isca2-2.png` … `isca2-6.png`, na ordem em que chegarem · **Final:** largura 450 px
 ```text
-Image 1 is a lure from my game. Image 2 shows the color patterns of my other lures.
-Draw the lure from image 1 five times, one per row, stacked from top to bottom, with empty space between rows.
-Same shape, size, eye, rings, hooks and feathers in all five. Only the body color changes:
-1. white glow with silver holographic stripes
-2. chartreuse yellow glow
-3. pink with silver holographic sides
-4. blue with white glow stripes
-5. silver sardine with a dark back
-Side view, head on the left. Transparent background. No text. 1024x1536.
+Image 1 is a lure from my game. Image 2 is a photo of the same lure in another color.
+Draw image 1 again, changing only the body colors and pattern to match image 2.
+Keep exactly the same shape, size, eye, rings, hooks, feathers, art style and angle of image 1, head on the left.
+Transparent background. No text, no shadow. 1536x1024.
 ```
 
 ## Fora da fila
