@@ -66,14 +66,15 @@ export class FishManager {
     this.rodTip = rodTip;
     this.onEvent = onEvent;
     this.rng = rng;
-    this.counts = { xareu: 2, robalo_flecha: 1, sororoca: 2, olho_de_boi: 1, sardinha: 18, ...counts };
+    this.counts = { xareu: 3, robalo_flecha: 3, sororoca: 3, olho_de_boi: 2, sardinha: 21, ...counts };
     this.reset();
   }
 
   reset() {
     this.fish = [];
     this.sardines = [];
-    this.school = null;
+    this.school = null;  // primeiro cardume (marca que o mundo já foi criado)
+    this.schools = [];   // cardumes em faixas de profundidade diferentes
     this.hooked = null;
     this.reeling = false;
     this.giving = false;
@@ -179,15 +180,28 @@ export class FishManager {
     for (const species of PREDATORS) {
       for (let i = 0; i < this.counts[species]; i++) this.fish.push(this._createPredator(species));
     }
-    this.school = { x: this._rand(b.left, b.right), y: this._depthY(0.3), tx: 0, ty: 0, timer: 0 };
-    for (let i = 0; i < this.counts.sardinha; i++) {
+    // 3 cardumes pequenos, cada um em sua faixa de profundidade e em terços diferentes
+    // da largura, para a água não ficar vazia nem poluída por um bolo de sardinhas.
+    const bands = [[0.07, 0.22], [0.3, 0.48], [0.56, 0.74]];
+    const third = (b.right - b.left) / 3;
+    const order = [0, 1, 2].sort(() => this.rng() - 0.5);
+    this.schools = bands.map((band, i) => ({
+      band,
+      x: b.left + third * (order[i] + this._rand(0.2, 0.8)),
+      y: this._depthY(this._rand(...band)),
+      tx: 0, ty: 0, timer: 0, span: [b.left + third * order[i], b.left + third * (order[i] + 1)],
+    }));
+    this.school = this.schools[0];
+    const per = Math.ceil(this.counts.sardinha / this.schools.length);
+    for (let n = 0; n < this.counts.sardinha; n++) {
+      const c = this.schools[Math.floor(n / per)] || this.schools[this.schools.length - 1];
       this.sardines.push({
-        id: this.nextId++, species: 'sardinha', state: FishState.SCHOOL,
-        x: this.school.x + this._rand(-50, 50) * this.u,
-        y: this.school.y + this._rand(-30, 30) * this.u,
+        id: this.nextId++, species: 'sardinha', state: FishState.SCHOOL, school: c,
+        x: c.x + this._rand(-50, 50) * this.u,
+        y: c.y + this._rand(-30, 30) * this.u,
         vx: 0, vy: 0, angle: 0, flipX: false, shakeTime: 0,
         scale: SPECIES.sardinha.scale * this._rand(0.85, 1.15),
-        ox: this._rand(-60, 60), oy: this._rand(-30, 30),
+        ox: this._rand(-70, 70), oy: this._rand(-22, 22),
       });
     }
   }
@@ -530,19 +544,21 @@ export class FishManager {
   _updateSardines(dt, jig) {
     const b = this.bounds;
     const u = this.u;
-    const c = this.school;
-    c.timer -= dt;
-    if (c.timer <= 0) {
-      c.tx = this._rand(b.left, b.right);
-      c.ty = this._depthY(this._rand(0.08, 0.6));
-      c.timer = this._rand(4, 9);
+    for (const c of this.schools) {
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        // cada cardume vaga só dentro do seu terço da largura e da sua faixa
+        c.tx = this._rand(Math.max(b.left, c.span[0] - 80), Math.min(b.right, c.span[1] + 80));
+        c.ty = this._depthY(this._rand(...c.band));
+        c.timer = this._rand(5, 10);
+      }
+      const dx = c.tx - c.x;
+      const dy = c.ty - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const step = Math.min(d, 28 * u * dt);
+      c.x += (dx / d) * step;
+      c.y += (dy / d) * step;
     }
-    const dx = c.tx - c.x;
-    const dy = c.ty - c.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const step = Math.min(d, 35 * u * dt);
-    c.x += (dx / d) * step;
-    c.y += (dy / d) * step;
 
     const threats = this.fish
       .filter((f) => f.state !== FishState.CAUGHT)
@@ -550,6 +566,7 @@ export class FishManager {
     if (this._jigInWater(jig)) threats.push({ x: jig.x, y: jig.y, r: 80 * u });
 
     for (const f of this.sardines) {
+      const c = f.school;
       let fx = 0;
       let fy = 0;
       for (const t of threats) {
