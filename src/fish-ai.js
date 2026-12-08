@@ -104,6 +104,18 @@ export function keepInWater(f, top, lenPx) {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/**
+ * Personalidade de cada predador (sorteada no nascimento; média ≈ 1 para não mexer no equilíbrio):
+ * speedFactor = velocidade de nado, boldness = quanto a isca o atrai, patience = quanto segue a isca
+ * antes de desistir e quanto tempo dura a mordida.
+ */
+export const TRAITS = Object.freeze({
+  speedFactor: [0.85, 1.15],
+  boldness: [0.7, 1.3],
+  patience: [0.8, 1.2],
+});
+const trait = (f, k) => f[k] ?? 1;
+
 export class FishManager {
   /**
    * @param {object} options
@@ -281,6 +293,9 @@ export class FishManager {
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
+      speedFactor: this._rand(...TRAITS.speedFactor),
+      boldness: this._rand(...TRAITS.boldness),
+      patience: this._rand(...TRAITS.patience),
     };
     this._newPatrolTarget(f);
     return f;
@@ -362,7 +377,7 @@ export class FishManager {
 
   _patrol(f, dt, jig) {
     const s = SPECIES[f.species];
-    const d = this._steer(f, f.tx, f.ty, s.speed * this.u, dt, 1.5);
+    const d = this._steer(f, f.tx, f.ty, s.speed * trait(f, 'speedFactor') * this.u, dt, 1.5);
     if (d < 20 * this.u || f.stateTime > 8) {
       this._newPatrolTarget(f);
       f.stateTime = 0;
@@ -377,7 +392,7 @@ export class FishManager {
     this._avoidCrowd(f, jig);
     if (busy || f.cooldown > 0 || this.attackPause > 0) return;
 
-    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
+    const appeal = this._appeal(f, s, jig);
     const depth = this._depthOf(jig.y);
     if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
     if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
@@ -409,23 +424,28 @@ export class FishManager {
     const s = SPECIES[f.species];
     if (!this._jigInWater(jig)) return this._giveUp(f);
 
-    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
+    const appeal = this._appeal(f, s, jig);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
     // Segue o jig mantendo um pequeno recuo antes do bote.
     const side = f.x < jig.x ? -1 : 1;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
-    this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * this.u, dt, 4);
+    this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * trait(f, 'speedFactor') * this.u, dt, 4);
     this._contain(f);
     this._orient(f, jig.x - f.x, jig.y - f.y, dt);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
       this._setState(f, FishState.STRIKE);
-      this._emit('strike', f, { window: this._window(s) });
-    } else if (f.interest <= 0 || f.stateTime > 6) {
+      this._emit('strike', f, { window: this._window(s, f) });
+    } else if (f.interest <= 0 || f.stateTime > 6 * trait(f, 'patience')) {
       this._giveUp(f);
     }
+  }
+
+  /** Atração do jig sobre este peixe: fase da isca × appeal da isca × ousadia individual. */
+  _appeal(f, s, jig) {
+    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * trait(f, 'boldness');
   }
 
   _giveUp(f) {
@@ -440,7 +460,7 @@ export class FishManager {
     this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
-    if (f.stateTime >= this._window(s) || !this._jigInWater(jig)) {
+    if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {
       this._emit('missed', f);
       this._startFlee(f);
     }
@@ -460,7 +480,7 @@ export class FishManager {
   }
 
   _flee(f, dt) {
-    this._steer(f, f.tx, f.ty, SPECIES[f.species].speed * 2.5 * this.u, dt, 4);
+    this._steer(f, f.tx, f.ty, SPECIES[f.species].speed * 2.5 * trait(f, 'speedFactor') * this.u, dt, 4);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
     if (f.stateTime > 2.5) {
@@ -471,8 +491,10 @@ export class FishManager {
 
   // ---------- briga ----------
 
-  _window(s) {
-    return s.window * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+  _window(s, f = null) {
+    // paciência individual: ±10% na duração da mordida (metade do desvio do traço)
+    const p = f ? 1 + (trait(f, 'patience') - 1) * 0.5 : 1;
+    return s.window * p * (this.leader ? LEADER_WINDOW_FACTOR : 1);
   }
 
   /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */

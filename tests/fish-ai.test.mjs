@@ -1,0 +1,72 @@
+// Pacote 5 — peixes vivos: traços individuais, desconfiança, patrulha, fuga e bote.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ROD_TIP } from '../src/physics-lsj.js';
+import { FishManager, FishState, TRAITS } from '../src/fish-ai.js';
+import { WORLD } from '../src/camera.js';
+
+const bounds = { left: 80, right: WORLD.width - 60, top: WORLD.waterY, bottom: WORLD.height - 30 };
+const dt = 1 / 60;
+const IDLE = { state: 'IDLE', x: 0, y: 0 };
+
+function seeded(seed = 1) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function world(seed = 1) {
+  const fm = new FishManager({ rodTip: ROD_TIP, rng: seeded(seed) });
+  fm.update(dt, IDLE, bounds);
+  return fm;
+}
+
+const predators = (fm) => fm.fish.filter((f) => f.species !== 'sardinha');
+
+test('A2: todo predador nasce com traços dentro das faixas e média perto de 1', () => {
+  const sums = { speedFactor: 0, boldness: 0, patience: 0 };
+  let n = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    for (const f of predators(world(seed))) {
+      for (const k of Object.keys(TRAITS)) {
+        assert.ok(f[k] >= TRAITS[k][0] && f[k] <= TRAITS[k][1], `${k}=${f[k]}`);
+        sums[k] += f[k];
+      }
+      n++;
+    }
+  }
+  for (const k of Object.keys(sums)) assert.ok(Math.abs(sums[k] / n - 1) < 0.05, `média de ${k}`);
+});
+
+test('A2: peixes da mesma espécie não são idênticos', () => {
+  const xs = predators(world(3)).filter((f) => f.species === 'xareu');
+  assert.ok(new Set(xs.map((f) => f.boldness.toFixed(3))).size > 1);
+});
+
+test('A2: ousadia aumenta a atração e a paciência alonga a mordida', () => {
+  const fm = world();
+  const [f] = predators(fm);
+  const s = { triggers: { JERK: 1 } };
+  const jig = { state: 'JERK', appeal: 1 };
+  f.boldness = 0.7;
+  const shy = fm._appeal(f, s, jig);
+  f.boldness = 1.3;
+  assert.ok(fm._appeal(f, s, jig) > shy);
+  f.patience = 0.8;
+  const short = fm._window({ window: 1 }, f);
+  f.patience = 1.2;
+  assert.ok(fm._window({ window: 1 }, f) > short);
+});
+
+test('API pública do FishManager continua a mesma', () => {
+  const fm = world();
+  for (const m of ['reset', 'setReeling', 'setGiving', 'onHookAction', 'getFightInfo', 'update']) {
+    assert.equal(typeof fm[m], 'function', m);
+  }
+  assert.ok('strikeActive' in FishManager.prototype || 'strikeActive' in fm);
+});
