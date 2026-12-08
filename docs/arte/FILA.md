@@ -285,7 +285,7 @@ Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E3 · Xaréu — sacudida  `[ ]`
+### E3 · Xaréu — sacudida  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_shake.png`
 - **Arquivo:** `assets/peixes/xareu_shake.png` · **Final:** 1024×512, sem recorte
 ```text
