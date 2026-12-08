@@ -86,3 +86,51 @@ test('A8: depthTint escurece com a profundidade, sem mexer na superfície', asyn
   assert.ok(deep[0] < deep[2], 'o fundo puxa para o azul');
   assert.ok(deep[0] >= 130, 'escurecimento leve: o peixe ainda aparece');
 });
+
+// ---------- Pacote 7: A7, chicotada de cauda e bote ----------
+import { KICK } from '../src/fish-anim.js';
+
+const tailSwing = (a, pose, opts, frames) => {
+  let m = 0;
+  for (let i = 0; i < frames; i++) { a.update(1 / 60, pose, opts); m = Math.max(m, Math.abs(a.offset(-0.5))); }
+  return m;
+};
+
+test('A7: entrar em FLEE dá uma chicotada de cauda que some sozinha', () => {
+  const calm = settle('swim', { speed: 200, state: 'PATROL' });
+  const base = tailSwing(calm, 'swim', { speed: 200, state: 'PATROL' }, 30);
+  const a = settle('swim', { speed: 200, state: 'PATROL' });
+  const burst = tailSwing(a, 'swim', { speed: 200, state: 'FLEE' }, 20);
+  assert.ok(burst > base * 1.8, `cauda ${burst} vs ${base}`);
+  for (let i = 0; i < 60 * KICK.time; i++) a.update(1 / 60, 'swim', { speed: 200, state: 'FLEE' });
+  assert.equal(a.kick, 0, 'chicotada acaba');
+  assert.ok(tailSwing(a, 'swim', { speed: 200, state: 'FLEE' }, 30) < burst * 0.7, 'não repete enquanto segue em fuga');
+});
+
+test('A7: rasante também começa com chicotada e usa a pose de bote', () => {
+  const a = settle('swim', { state: 'PATROL' });
+  a.update(1 / 60, 'swim', { state: 'PATROL', raiding: true });
+  assert.ok(a.kick > 0.9);
+  assert.equal(poseFor({ state: 'PATROL', raiding: true }), 'strike');
+});
+
+test('A7: no bote o corpo estica e afina; fora dele volta ao normal', () => {
+  const a = settle('strike', { speed: 300, vy: 0, state: 'STRIKE' });
+  const s = a.stretch();
+  assert.ok(s.sx > 1.08 && s.sy < 0.95, JSON.stringify(s));
+  for (let i = 0; i < 60; i++) a.update(1 / 60, 'swim', { speed: 100 });
+  const n = a.stretch();
+  assert.ok(Math.abs(n.sx - 1) < 0.01 && Math.abs(n.sy - 1) < 0.01);
+  // peixe fisgado não estica (pose de briga é outra)
+  assert.ok(settle('strike', { hooked: true }).stretch().sx < 1.01);
+});
+
+test('A7: no bote a cabeça inclina para o lado do mergulho', () => {
+  const head = (vy) => {
+    const a = settle('strike', { speed: 300, vy, state: 'STRIKE' });
+    let m = 0;
+    for (let i = 0; i < 60; i++) { a.update(1 / 60, 'strike', { speed: 300, vy, state: 'STRIKE' }); m += a.offset(0.5); }
+    return m / 60;
+  };
+  assert.ok(head(250) > 0.02 && head(-250) < -0.02);
+});

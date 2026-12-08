@@ -89,17 +89,18 @@ function animateFishView(view, f, dt) {
   if (!fa) return;
   const pose = poseFor(f);
   const art = fa.poses[pose];
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art) });
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy });
   const tex = art || fa.swim;
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
   const data = fa.buf.data;
+  const { sx, sy } = fa.anim.stretch(); // A7: estiramento no bote (em volta do centro)
   let n = 0;
   for (let j = 0; j < MESH_ROWS; j++) {
     for (let i = 0; i < MESH_COLS; i++) {
       const u = i / (MESH_COLS - 1) - 0.5;
-      data[n++] = (u + 0.5) * w;
-      data[n++] = (j / (MESH_ROWS - 1)) * h + fa.anim.offset(u) * w;
+      data[n++] = (u * sx + 0.5) * w;
+      data[n++] = ((j / (MESH_ROWS - 1) - 0.5) * sy + 0.5) * h + fa.anim.offset(u) * w;
     }
   }
   fa.buf.update();
