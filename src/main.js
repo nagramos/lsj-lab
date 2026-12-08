@@ -12,7 +12,8 @@ import { Rhythm, RHYTHM } from './rhythm.js';
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
 const HOLD_MS = 450; // Espaço: segurar por esse tempo = recolher
-const NOSE = 16;     // distância do centro do jig até a argola da linha
+const JIG_LEN = 40;  // comprimento do jig em px
+const NOSE = JIG_LEN / 2; // distância do centro do jig até a argola da linha
 
 const HINTS = {
   [JigState.IDLE]: 'Segure para dar força • solte para lançar',
@@ -33,20 +34,12 @@ const SPECIES_LABEL = {
   sardinha: 'Sardinha',
 };
 
-const SPECIES_LEN = {
-  xareu: 90,
-  robalo_flecha: 100,
-  sororoca: 92,
-  olho_de_boi: 108,
-  sardinha: 46,
-};
-
 function createFishView(species, fishTextures) {
   const container = new Container();
   const tex = fishTextures[species] || fishTextures.xareu;
   const sprite = new Sprite(tex);
   sprite.anchor.set(0.5, 0.5);
-  const targetLen = SPECIES_LEN[species] || 64;
+  const targetLen = SPECIES[species]?.len || 64; // comprimento em px (fish-ai.js)
   const baseScale = targetLen / sprite.width;
   sprite.scale.set(baseScale);
   container.addChild(sprite);
