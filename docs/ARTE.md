@@ -86,3 +86,9 @@ Sempre: referências anexadas primeiro, depois o pedido em frases curtas. Exempl
 **Anexe as referências em todo pedido**, não só no primeiro: o ChatGPT esquece o estilo entre conversas e deriva dentro da mesma. Se vier fundo branco ou xadrez, não precisa pedir de novo: o script de checagem detecta e o Claude remove.
 
 A fila de produção está em `docs/arte/FILA.md`.
+
+## 8. Checagem e preparo (Claude)
+
+- `node tools/check-assets.mjs` confere todos os PNGs de `assets/` (nome, tamanho, alfa, fundo opaco, xadrez falso, halo claro, desenho cortado na borda) e diz o que refazer.
+- `node tools/check-assets.mjs --fix <bruto.png> <ID>` pega o PNG do ChatGPT, remove fundo branco/xadrez/magenta, recorta, redimensiona para o tamanho do item da fila e grava no destino. No B3, corta a planilha em `prop-1.png`, `prop-2.png`...
+- Sem dependências (Node puro) e local: nenhuma imagem sai do computador.
