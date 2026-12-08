@@ -274,7 +274,7 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        setBanner('FISGUE! Aperte o botão!', 0.9, 'hot');
+        setBanner('FISGUE! Aperte o botão!', e.window || 0.9, 'hot');
         sound.playStrike();
       } else if (e.type === 'hooked') {
         hookEase = 0.25;

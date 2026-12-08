@@ -1,7 +1,7 @@
 // Simulação em lote (sem navegador) para ajustar o equilíbrio com número.
-//   node tools/sim-balance.mjs [--casts 200] [--seed 7] [--scenario costao|praia] [--leader] [--hit 0.7] [--ai caminho/fish-ai.js] [--react-min 0.3] [--react-max 0.9]
+//   node tools/sim-balance.mjs [--casts 200] [--seed 7] [--scenario costao|praia] [--leader] [--hit 0.7] [--ai caminho/fish-ai.js] [--react-min 0.5] [--react-max 1.1]
 // Um "jogador robô" arremessa, trabalha a isca no ritmo (acerta o verde com a taxa --hit),
-// fisga com tempo de reação humano (0,3–0,9 s, ajustável) e briga mantendo a tensão no meio.
+// fisga com tempo de reação humano (0,5–1,1 s, medido em vídeo de teste real: ~1 s) e briga mantendo a tensão no meio.
 import { JigPhysics, JigState, ROD_TIP, JIG_PROFILES } from '../src/physics-lsj.js';
 import { Rhythm } from '../src/rhythm.js';
 import { WORLD } from '../src/camera.js';
@@ -15,7 +15,7 @@ const SEED = +arg('seed', 7);
 const SCENARIO = arg('scenario', 'costao');
 const LEADER = Boolean(arg('leader', false));
 const HIT = +arg('hit', 0.7);
-const REACT = [+arg('react-min', 0.3), +arg('react-max', 0.9)]; // reação humana à mordida (s)
+const REACT = [+arg('react-min', 0.5), +arg('react-max', 1.1)]; // reação humana à mordida (s)
 
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const bounds = { left: 80, right: WORLD.width - 60, top: WORLD.waterY, bottom: WORLD.height - 30 };
