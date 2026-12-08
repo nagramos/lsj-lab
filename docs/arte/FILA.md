@@ -106,7 +106,7 @@ Easy to read on a small phone screen. Spell it exactly: FISGUE!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C2 · ÓTIMO!  `[ ]`
+### C2 · ÓTIMO!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-otimo.png` · **Final:** altura ~200 px
 ```text
@@ -116,7 +116,7 @@ Spell it exactly: ÓTIMO!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C3 · SALTO!  `[ ]`
+### C3 · SALTO!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-salto.png` · **Final:** altura ~200 px
 ```text
@@ -126,7 +126,7 @@ Spell it exactly: SALTO!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C4 · CORTOU!  `[ ]`
+### C4 · CORTOU!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-cortou.png` · **Final:** altura ~200 px
 ```text
@@ -136,7 +136,7 @@ Spell it exactly: CORTOU!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C5 · ENROSCOU!  `[ ]`
+### C5 · ENROSCOU!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-enroscou.png` · **Final:** altura ~200 px
 ```text
@@ -146,7 +146,7 @@ Spell it exactly: ENROSCOU!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C6 · ESCAPOU!  `[ ]`
+### C6 · ESCAPOU!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-escapou.png` · **Final:** altura ~200 px
 ```text
@@ -156,7 +156,7 @@ Spell it exactly: ESCAPOU!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C7 · NA CAIXA!  `[ ]`
+### C7 · NA CAIXA!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-na-caixa.png` · **Final:** altura ~200 px
 ```text
@@ -166,7 +166,7 @@ Spell it exactly: NA CAIXA!
 Nothing else in the image. Transparent background. 1536x1024.
 ```
 
-### C8 · ESPÉCIE NOVA!  `[ ]`
+### C8 · ESPÉCIE NOVA!  `[x]`
 - **Anexar:** `assets/ui/word-fisgue.png` (C1 aprovado)
 - **Arquivo:** `assets/ui/word-especie-nova.png` · **Final:** altura ~200 px
 ```text
