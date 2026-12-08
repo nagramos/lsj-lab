@@ -274,7 +274,7 @@ Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E2 · Xaréu — salto  `[ ]`
+### E2 · Xaréu — salto  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_jump.png`
 - **Arquivo:** `assets/peixes/xareu_jump.png` · **Final:** 1024×512, sem recorte
 ```text
