@@ -9,6 +9,7 @@
 //        B3 (planilha de props) é cortada em assets/cenarios/prop-1.png, prop-2.png...
 //        ID C2-C8: planilha com as 7 palavras empilhadas, cortada em word-*.png.
 //        ID D2-D8: planilha com 7 ícones (4 em cima, 3 embaixo), cortada em icon-*.png.
+//        ID F2-F6: planilha com 5 cores da Isca 2 empilhadas, cortada em isca2-2..6.png.
 //
 // Sai com código 1 se algum arquivo precisa ser refeito.
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
@@ -23,7 +24,7 @@ const POSES = 'strike|jump|shake|tired|catch';
 const KINDS = [
   { kind: 'pose', re: new RegExp(`^assets/peixes/(${SPECIES})_(${POSES})\\.png$`), size: [1024, 512], alpha: true, margin: true },
   { kind: 'peixe', re: new RegExp(`^assets/peixes/(${SPECIES})\\.png$`), width: [800, 1024], alpha: true, trimmed: true },
-  { kind: 'jig', re: /^assets\/jigs\/jig-[1-6]\.png$/, width: [400, 500], alpha: true, trimmed: true },
+  { kind: 'jig', re: /^assets\/jigs\/(jig|isca2)-[1-6]\.png$/, width: [400, 500], alpha: true, trimmed: true },
   { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, width: [512, 512], height: [100, 200], alpha: true, trimmed: true },
   { kind: 'icone', re: /^assets\/ui\/icon-[a-z-]+\.png$/, size: [128, 128], alpha: true, margin: true },
   { kind: 'letra', re: /^assets\/ui\/word-[a-z-]+\.png$/, height: [160, 240], alpha: true, trimmed: true },
@@ -201,6 +202,8 @@ function splitSheet(img, byRows = false) {
 const WORDS_SHEET = ['otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova'];
 // Planilha de ícones (D2–D8 de uma vez): 2 linhas, 4 em cima e 3 embaixo, lidos da esquerda para a direita.
 const ICONS_SHEET = ['line-cut', 'snag', 'jump', 'jig', 'lure-box', 'new-species', 'trophy'];
+// Planilha de cores da Isca 2 (F2-F6): uma isca por linha, de cima para baixo.
+const ISCA2_SHEET = ['isca2-2', 'isca2-3', 'isca2-4', 'isca2-5', 'isca2-6'];
 
 function destinationFor(id) {
   const fila = readFileSync(join(ROOT, 'docs/arte/FILA.md'), 'utf8');
@@ -217,6 +220,17 @@ function fix(src, id) {
     parts.slice(0, WORDS_SHEET.length).forEach((p, i) => {
       const d = `assets/ui/word-${WORDS_SHEET[i]}.png`;
       writePNG(join(ROOT, d), resize(p, Math.round(p.width * 200 / p.height), 200));
+      report([check(d)]);
+    });
+    return;
+  }
+  if (id.toUpperCase() === 'F2-F6') {
+    let img = readPNG(src); removeBackground(img);
+    const parts = splitSheet(crop(img, bbox(img)), true);
+    if (parts.length !== ISCA2_SHEET.length) console.log(`  atenção: achei ${parts.length} iscas, esperava ${ISCA2_SHEET.length}; conferir`);
+    parts.slice(0, ISCA2_SHEET.length).forEach((p, i) => {
+      const d = `assets/jigs/${ISCA2_SHEET[i]}.png`;
+      writePNG(join(ROOT, d), resize(p, 450, Math.round(p.height * 450 / p.width)));
       report([check(d)]);
     });
     return;

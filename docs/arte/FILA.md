@@ -428,72 +428,33 @@ Same art style, colors and light. Side view, facing right. Whole fish visible, c
 Transparent background. No water, no text. 1536x1024.
 ```
 
-## Bloco F — Seis iscas (Pacote 7)
-*(Suposição)* Hoje as seis iscas têm o mesmo formato e só mudam a cor. A revisão mantém as cores e dá a cada uma a silhueta do seu papel (ver `docs/PLANO_JIGS.md`). F1 vira referência de estilo para F2–F6.
+## Bloco F — Iscas (Pacote 7)
+**Decidido (Nik, 08/12):** os 6 PNGs atuais (`jig-1..6.png`, mesmo formato) são **uma isca só, a Isca 1, em 6 cores**, com o comportamento já definido; o nome muda depois. Nada a refazer nela. A **Isca 2** é um modelo novo, desenhado a partir de foto do Nik (jig largo de folha), com as mesmas 6 cores. Próximas iscas seguem o mesmo fluxo: foto → 1 cor aprovada → folha com as outras cores.
 
-### F1 · Micro Dart (7 g)  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (cor e estilo)
-- **Arquivo:** `assets/jigs/jig-1.png` · **Final:** recortado, largura ~450 px
+### F1 · Isca 2, vermelho e dourado  `[x]`
+- **Anexar:** foto do Nik (`isca2-foto.png`) + `assets/jigs/jig-1.png` (estilo)
+- **Arquivo:** `assets/jigs/isca2-1.png` · **Final:** largura 450 px
 ```text
-Image 1 is a lure from my game.
-Redraw it with a new shape: a short, slim dart shape, pointed at both ends.
-Keep the same colors, shine, eye, split ring, red assist hook and pink feather.
-Side view, facing right. Transparent background. No text. 1536x1024.
+Image 1 is a photo of a real fishing lure. Image 2 shows the art style of my game.
+Draw the lure from image 1 in the art style of image 2.
+Keep the exact shape of image 1: wide, flat, leaf-like body, same eye, same red and gold colors, same rings and assist hooks with white feathers.
+Side view, flat, head on the left like image 2. Transparent background. No text, no shadow. 1536x1024.
 ```
+Obs.: pedir "corpo mais largo" depois piorou muito; ficou a primeira versão.
 
-### F2 · Compact Bullet (15 g)  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (F1 aprovado, estilo) + `assets/jigs/jig-2.png` (cor atual)
-- **Arquivo:** `assets/jigs/jig-2.png` · **Final:** recortado, largura ~450 px
+### F2–F6 · Isca 2, outras 5 cores (planilha)  `[ ]`
+- **Anexar:** `assets/jigs/isca2-1.png` (F1) + `assets/jigs/jigs-sheet.png` (as cores da Isca 1)
+- **Arquivo:** `assets/jigs/isca2-2.png` … `isca2-6.png` (o script corta: `--fix <png> F2-F6`) · **Final:** largura 450 px
 ```text
-Image 1 shows the style. Image 2 shows the colors.
-Draw a lure in the style of image 1 with the colors of image 2.
-Shape: short and thick, like a bullet, heavy at the back.
-Same size of hook and feather as image 1.
-Side view, facing right. Transparent background. No text. 1536x1024.
-```
-
-### F3 · Slow Flutter (20 g)  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (F1 aprovado, estilo) + `assets/jigs/jig-3.png` (cor atual)
-- **Arquivo:** `assets/jigs/jig-3.png` · **Final:** recortado, largura ~450 px
-```text
-Image 1 shows the style. Image 2 shows the colors.
-Draw a lure in the style of image 1 with the colors of image 2.
-Shape: wide and flat like a leaf, a bit curved.
-Same size of hook and feather as image 1.
-Side view, facing right. Transparent background. No text. 1536x1024.
-```
-
-### F4 · Sardine Long (28 g)  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (F1 aprovado, estilo) + `assets/jigs/jig-4.png` (cor atual)
-- **Arquivo:** `assets/jigs/jig-4.png` · **Final:** recortado, largura ~450 px
-```text
-Image 1 shows the style. Image 2 shows the colors.
-Draw a lure in the style of image 1 with the colors of image 2.
-Shape: long and slim like a sardine.
-Same size of hook and feather as image 1.
-Side view, facing right. Transparent background. No text. 1536x1024.
-```
-
-### F5 · Skipper Pencil (18 g)  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (F1 aprovado, estilo) + `assets/jigs/jig-5.png` (cor atual)
-- **Arquivo:** `assets/jigs/jig-5.png` · **Final:** recortado, largura ~450 px
-```text
-Image 1 shows the style. Image 2 shows the colors.
-Draw a lure in the style of image 1 with the colors of image 2.
-Shape: a topwater pencil lure: long, round body, slightly fat head.
-Same size of hook and feather as image 1.
-Side view, facing right. Transparent background. No text. 1536x1024.
-```
-
-### F6 · Nova: pesada de fundo  `[ ]`
-- **Anexar:** `assets/jigs/jig-1.png` (F1 aprovado, estilo) + `assets/jigs/jig-6.png` (cor atual)
-- **Arquivo:** `assets/jigs/jig-6.png` · **Final:** recortado, largura ~450 px
-```text
-Image 1 shows the style. Image 2 shows the colors.
-Draw a lure in the style of image 1 with the colors of image 2.
-Shape: short, fat and heavy in the middle, for slow vertical jigging.
-Same size of hook and feather as image 1.
-Side view, facing right. Transparent background. No text. 1536x1024.
+Image 1 is a lure from my game. Image 2 shows the color patterns of my other lures.
+Draw the lure from image 1 five times, one per row, stacked from top to bottom, with empty space between rows.
+Same shape, size, eye, rings, hooks and feathers in all five. Only the body color changes:
+1. white glow with silver holographic stripes
+2. chartreuse yellow glow
+3. pink with silver holographic sides
+4. blue with white glow stripes
+5. silver sardine with a dark back
+Side view, head on the left. Transparent background. No text. 1024x1536.
 ```
 
 ## Fora da fila

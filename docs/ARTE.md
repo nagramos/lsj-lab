@@ -17,7 +17,7 @@
 
 ## 2. Regras comuns
 
-- **Vista:** lateral, peixe e jig **virados para a direita**.
+- **Vista:** lateral. Peixes **virados para a direita**; iscas com a **cabeça à esquerda** (como as atuais).
 - **Luz:** de cima, levemente da esquerda. Barriga clara, dorso escuro.
 - **Contorno:** nenhum nos peixes e jigs; UI pode ter contorno pintado de 2–4 px.
 - **Fundo:** sempre **transparente** (PNG com alfa). Sem água, sombra, chão, texto ou moldura atrás.
@@ -62,7 +62,7 @@ sardinha 70 px · robalo-flecha 170 · sororoca 180 · xaréu 230 · olho-de-boi
 - `assets/peixes/<especie>.png` e `assets/peixes/<especie>_<pose>.png`
   - espécies: `sardinha`, `sororoca`, `robalo_flecha`, `xareu`, `olho_de_boi`
   - poses: `strike`, `jump`, `shake`, `tired`, `catch`
-- `assets/jigs/jig-1.png` … `jig-6.png` (mantém os nomes atuais).
+- `assets/jigs/jig-1.png` … `jig-6.png`: Isca 1 nas 6 cores (nomes atuais). `assets/jigs/isca2-1.png` … `isca2-6.png`: Isca 2 nas mesmas 6 cores. Próximas iscas: `iscaN-<cor>.png`.
 - `assets/cenarios/leito-costao.png`, `leito-praia.png`, `prop-<nome>.png`
 - `assets/ui/frame-hint.png|frame-action.png|frame-loss.png|frame-catch.png`, `icon-<nome>.png`, `word-<palavra>.png`
 - Arquivos legados: `peixe-1..4.png` (fundo magenta, duplicatas) e `jigs-sheet.png` (fundo branco) ficam até a integração confirmar que não são usados.
