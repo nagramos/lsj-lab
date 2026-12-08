@@ -1,5 +1,7 @@
 # Plano — troca dos jigs (sem código neste pacote)
 
+> **Atualização 08/12/2026 (Nik):** o plano de 5–6 iscas distintas abaixo foi substituído. Agora são **modelos** com **cores**: Isca 1 = **Short Jig** (`jig-1..6.png` são 6 cores dela; comportamento atual) e Isca 2 = **Slow Jig** (`isca2-1..6.png`). Próximo passo: `docs/prompts/isca2-slow-jig.md`.
+
 Objetivo: seis iscas no total (hoje `JIGS` em `src/ui.js` lista 5; existe `assets/jigs/jig-6.png` sem perfil), cada uma com comportamento próprio no **jerk**, na **queda** e no **recolhimento**, e **atração diferente por espécie**. Os perfis atuais (`JIG_PROFILES` em `src/physics-lsj.js`, `RHYTHM_PROFILES` em `src/rhythm.js`) viram o ponto de partida. Divisão: AG = Antigravity, CL = Claude, GPT = ChatGPT.
 
 ## 1. Modelo de dados (AG)
