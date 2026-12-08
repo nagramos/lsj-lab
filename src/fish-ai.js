@@ -36,6 +36,7 @@ export const SPECIES = Object.freeze({
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
+    wary: 0.25, // janela curta: erra muito sem "aprender"; quase não fica arisca
   },
   olho_de_boi: {
     len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
@@ -119,7 +120,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /**
  * Personalidade de cada predador (sorteada no nascimento; média ≈ 1 para não mexer no equilíbrio):
  * speedFactor = velocidade de nado, boldness = quanto a isca o atrai, patience = quanto segue a isca
- * antes de desistir e quanto tempo dura a mordida.
+ * antes de desistir (só alonga; encurtar fazia a sororoca desistir cedo demais) e a duração da mordida.
  */
 export const TRAITS = Object.freeze({
   speedFactor: [0.85, 1.15],
@@ -461,7 +462,8 @@ export class FishManager {
     const s = SPECIES[f.species];
     if (!this._jigInWater(jig)) return this._giveUp(f);
 
-    const appeal = this._appeal(f, s, jig);
+    // ousadia só decide QUEM se anima a investigar; uma vez seguindo o jig, o interesse não depende dela
+    const appeal = this._appeal(f, s, jig, false);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
     // Segue o jig mantendo um pequeno recuo antes do bote.
@@ -475,14 +477,14 @@ export class FishManager {
     if (f.interest >= 1 && dist < gap * 2.2) {
       this._setState(f, FishState.STRIKE);
       this._emit('strike', f, { window: this._window(s, f) });
-    } else if (f.interest <= 0 || f.stateTime > 6 * trait(f, 'patience')) {
+    } else if (f.interest <= 0 || f.stateTime > 6 * Math.max(1, trait(f, 'patience'))) {
       this._giveUp(f);
     }
   }
 
   /** Atração do jig sobre este peixe: fase da isca × appeal da isca × ousadia individual. */
-  _appeal(f, s, jig) {
-    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * trait(f, 'boldness') * (1 - (f.wariness || 0));
+  _appeal(f, s, jig, bold = true) {
+    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
   }
 
   _giveUp(f) {
@@ -505,7 +507,8 @@ export class FishManager {
   }
 
   _addWariness(f, amount) {
-    f.wariness = Math.min(WARINESS.cap, (f.wariness || 0) + amount);
+    const k = SPECIES[f.species]?.wary ?? 1; // espécies que erram muito por janela curta ficam menos ariscas
+    f.wariness = Math.min(WARINESS.cap, (f.wariness || 0) + amount * k);
   }
 
   _startFlee(f) {
