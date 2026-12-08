@@ -7,7 +7,7 @@ import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
-import { Rhythm, RHYTHM } from './rhythm.js';
+import { Rhythm } from './rhythm.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -149,6 +149,7 @@ async function start() {
     jigView.texture = tex;
     jigView.scale.set((NOSE * 2) / tex.width);
     jig.setProfile(pick.id);
+    rhythm.setProfile(pick.id);
   };
   const caughtSpecies = new Set();
   let catches = [];
@@ -427,7 +428,7 @@ function drawLine(line, jig, tautFight = false) {
 }
 
 const rhythmView = (r) => ({
-  phase: r.phase, combo: r.combo, history: r.history, sweet: RHYTHM.sweet, flash: false,
+  phase: r.phase, combo: r.combo, history: r.history, sweet: r.sweet, flash: false, pattern: r.patternInfo,
   inSweet: r.isInSweet(),
 });
 

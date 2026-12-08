@@ -537,7 +537,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       btnCast.classList.toggle('is-charging', p > 0);
     },
     /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
-    setRhythm({ phase, combo, history, sweet, flash, inSweet }) {
+    setRhythm({ phase, combo, history, sweet, flash, inSweet, pattern }) {
       // o marcador sobe como o jig: da base (0) ao topo (1)
       rhythmSweet.style.top = `${(1 - sweet[1]) * 100}%`;
       rhythmSweet.style.height = `${(sweet[1] - sweet[0]) * 100}%`;
@@ -552,7 +552,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       if (flash) sweetFlash = 0.18;
       else sweetFlash = Math.max(0, sweetFlash - 0.016);
       rhythmSweet.classList.toggle('flash', sweetFlash > 0);
-      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : '');
+      const step = pattern && pattern.total > 1 ? `${pattern.index + 1}/${pattern.total} · ` : '';
+      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : `${step}${pattern ? pattern.label : ''}`);
       if (rhythmTag.textContent !== tag) rhythmTag.textContent = tag;
       const key = history.map((h) => (h ? 1 : 0)).join('');
       if (rhythmHist.dataset.k !== key) {

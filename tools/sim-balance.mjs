@@ -34,7 +34,7 @@ function runJig(jigId) {
   const jig = new JigPhysics({ onEvent: (n) => { if (n === 'snag') { st.snags++; snagged = true; } } });
   jig.setProfile(jigId);
   jig.snagEnabled = SCENARIO === 'costao';
-  const rhythm = new Rhythm();
+  const rhythm = new Rhythm(jigId);
   let snagged = false;
   let t = 0;
   fm.update(dt, jig, bounds);

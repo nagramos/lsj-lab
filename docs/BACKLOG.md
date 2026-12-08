@@ -21,5 +21,5 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [ ] Fundo hoje é preto: arte de leito (areia, pedras, algas) e enroscos visíveis no costão. Prompts prontos em docs/PROMPTS_ARTE.md. GPT + AG
 
 ## Barra de ritmo (jerk)
-- [ ] Hoje: marcador em ciclo fixo de 1,5 s e verde único igual para todas as iscas. Substituir por cadência por isca (ver conversa): intervalos ideais por jig, marcador reinicia a cada jerk, padrões como "2 jerks + queda". AG + CL
-- [ ] Parâmetros de cadência derivados do comportamento real de cada modelo (futuros Shimano Ocea etc.). AG
+- [x] Hoje: marcador em ciclo fixo de 1,5 s e verde único igual para todas as iscas. Substituir por cadência por isca (ver conversa): intervalos ideais por jig, marcador reinicia a cada jerk, padrões como "2 jerks + queda". AG + CL
+- [~] Parâmetros de cadência derivados do comportamento real de cada modelo (futuros Shimano Ocea etc.). AG
