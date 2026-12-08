@@ -116,6 +116,12 @@ export const TRAITS = Object.freeze({
 });
 const trait = (f, k) => f[k] ?? 1;
 
+/**
+ * Desconfiança (wariness): sobe quando o peixe erra o bote ou escapa da briga e decai devagar.
+ * Reduz a atração (até -cap) e encurta a mordida (metade do valor), só daquele indivíduo.
+ */
+export const WARINESS = Object.freeze({ cap: 0.35, onMiss: 0.12, onEscape: 0.15, decayPerSec: 0.01, windowCut: 0.5 });
+
 export class FishManager {
   /**
    * @param {object} options
@@ -200,6 +206,7 @@ export class FishManager {
 
     for (const f of this.fish) {
       f.cooldown = Math.max(0, f.cooldown - dt);
+      if (f.wariness > 0) f.wariness = Math.max(0, f.wariness - WARINESS.decayPerSec * dt);
       f.stateTime += dt;
       switch (f.state) {
         case FishState.PATROL: this._patrol(f, dt, jig); break;
@@ -293,6 +300,7 @@ export class FishManager {
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
+      wariness: 0,
       speedFactor: this._rand(...TRAITS.speedFactor),
       boldness: this._rand(...TRAITS.boldness),
       patience: this._rand(...TRAITS.patience),
@@ -445,7 +453,7 @@ export class FishManager {
 
   /** Atração do jig sobre este peixe: fase da isca × appeal da isca × ousadia individual. */
   _appeal(f, s, jig) {
-    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * trait(f, 'boldness');
+    return (s.triggers[jig.state] || 0) * (jig.appeal || 1) * trait(f, 'boldness') * (1 - (f.wariness || 0));
   }
 
   _giveUp(f) {
@@ -462,8 +470,13 @@ export class FishManager {
     this._orient(f, f.vx, f.vy, dt);
     if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {
       this._emit('missed', f);
+      this._addWariness(f, WARINESS.onMiss);
       this._startFlee(f);
     }
+  }
+
+  _addWariness(f, amount) {
+    f.wariness = Math.min(WARINESS.cap, (f.wariness || 0) + amount);
   }
 
   _startFlee(f) {
@@ -494,7 +507,8 @@ export class FishManager {
   _window(s, f = null) {
     // paciência individual: ±10% na duração da mordida (metade do desvio do traço)
     const p = f ? 1 + (trait(f, 'patience') - 1) * 0.5 : 1;
-    return s.window * p * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+    const w = 1 - (f?.wariness || 0) * WARINESS.windowCut;
+    return s.window * p * w * (this.leader ? LEADER_WINDOW_FACTOR : 1);
   }
 
   /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */
@@ -659,6 +673,7 @@ export class FishManager {
     this.reeling = false;
     f.y = Math.max(f.y, this.bounds.top);
     this._emit('escaped', f, { reason });
+    this._addWariness(f, WARINESS.onEscape);
     this._startFlee(f);
   }
 

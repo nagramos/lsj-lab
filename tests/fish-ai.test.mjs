@@ -70,3 +70,32 @@ test('API pública do FishManager continua a mesma', () => {
   }
   assert.ok('strikeActive' in FishManager.prototype || 'strikeActive' in fm);
 });
+
+// ---------- A3: desconfiança ----------
+import { WARINESS } from '../src/fish-ai.js';
+
+test('A3: bote errado e escape aumentam a desconfiança, com teto', () => {
+  const fm = world();
+  const [f] = predators(fm);
+  const jig = { state: 'JERK', x: 900, y: 500, appeal: 1 };
+  Object.assign(f, { x: jig.x, y: jig.y, state: FishState.STRIKE, stateTime: 99 });
+  fm.update(dt, jig, bounds); // janela vencida: errou
+  assert.ok(f.wariness >= WARINESS.onMiss - 1e-9);
+  for (let i = 0; i < 10; i++) fm._addWariness(f, WARINESS.onEscape);
+  assert.equal(f.wariness, WARINESS.cap);
+});
+
+test('A3: desconfiança reduz atração e janela e decai com o tempo', () => {
+  const fm = world();
+  const [f] = predators(fm);
+  const s = { triggers: { JERK: 1 }, window: 1 };
+  const jig = { state: 'JERK', appeal: 1 };
+  const calm = { a: fm._appeal(f, s, jig), w: fm._window(s, f) };
+  f.wariness = WARINESS.cap;
+  assert.ok(fm._appeal(f, s, jig) < calm.a);
+  assert.ok(fm._window(s, f) < calm.w);
+  f.state = FishState.PATROL;
+  for (let i = 0; i < 60 * 40; i++) fm.update(dt, IDLE, bounds);
+  assert.ok(f.wariness < WARINESS.cap, 'decaiu');
+  assert.equal(f.wariness, 0, 'zerou em ~35 s');
+});
