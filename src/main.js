@@ -376,14 +376,19 @@ async function start() {
     fishManager.update(dt, jig, waterBounds);
     water.update(dt);
 
-    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt);
+    // A14: peixe fora da câmera (com folga de um corpo) não anima nem desenha
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt, camera.viewRect(160));
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
     fx.flash = Math.max(0, fx.flash - dt * 3);
-    glow.clear();
+    // A14: o brilho só é redesenhado enquanto pisca
     if (fx.flash > 0) {
-      glow.circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+      glow.clear().circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+      glow.visible = true;
+    } else if (glow.visible) {
+      glow.clear();
+      glow.visible = false;
     }
     drawLine(line, jig, Boolean(fight));
     const jerkLoad = jig.state === JigState.JERK ? Math.max(0, 1 - jig.stateTime / 0.4) : 0;
@@ -426,7 +431,7 @@ async function start() {
   }
 }
 
-function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt) {
+function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt, rect) {
   const alive = new Set();
   for (const f of renderables) {
     if (f.state === FishState.CAUGHT) continue;
@@ -437,6 +442,9 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
       fishViews.set(f.id, view);
       fishLayer.addChild(view);
     }
+    const onScreen = !rect || (f.x > rect.left && f.x < rect.right && f.y > rect.top && f.y < rect.bottom);
+    view.visible = onScreen;
+    if (!onScreen) continue;
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;

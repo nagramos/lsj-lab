@@ -137,6 +137,14 @@ export class Camera25D {
     this.#clampToWorld();
   }
 
+  /** Retângulo do mundo visível agora (+ margem em unidades do mundo). A14: culling dos peixes. */
+  viewRect(margin = 0) {
+    const s = this.scale > 0 ? this.scale : 1;
+    const halfW = this.viewWidth / (2 * s);
+    const halfH = this.usableHeight / (2 * s);
+    return { left: this.x - halfW - margin, right: this.x + halfW + margin, top: this.y - halfH - margin, bottom: this.y + halfH + margin };
+  }
+
   apply(world) {
     const s = this.scale;
     world.scale.set(s);

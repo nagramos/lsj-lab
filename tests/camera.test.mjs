@@ -82,3 +82,17 @@ test('A13a: antecipação suavizada — o alvo parar de repente (splash) não d�
   }
   assert.ok(worstJerk < 0.4, `maior mudança de passo por frame: ${worstJerk.toFixed(2)} px`);
 });
+
+test('A14: viewRect cobre exatamente a área útil da tela (+ margem)', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.insetBottom = 200;
+  cam.snap({ x: 1000, y: 700, state: 'FALL' });
+  const r = cam.viewRect(0);
+  assert.ok(Math.abs((r.right - r.left) * cam.scale - 390) < 1e-6);
+  assert.ok(Math.abs((r.bottom - r.top) * cam.scale - 644) < 1e-6);
+  assert.ok(r.left < cam.x && cam.x < r.right && r.top < cam.y && cam.y < r.bottom);
+  const m = cam.viewRect(100);
+  assert.equal(m.left, r.left - 100);
+  assert.equal(m.bottom, r.bottom + 100);
+});
