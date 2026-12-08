@@ -13,9 +13,9 @@ Status: `[ ]` a fazer · `[x]` recebido e aprovado. Os tamanhos pedidos são os 
 ## Bloco A — Molduras 9-slice (Pacote 6)
 A1 vira referência para A2–A4.
 
-### A1 · Moldura dica  `[ ]`
+### A1 · Moldura dica  `[x]`
 - **Anexar:** `docs/design/telas-v1.png` (paleta)
-- **Arquivo:** `assets/ui/frame-hint.png` · **Final:** 512×192, borda 24 px
+- **Arquivo:** `assets/ui/frame-hint.png` · **Final:** 512 de largura, canto até 24 px
 ```text
 Image 1 shows the colors of my mobile game.
 Draw one empty banner frame for the game UI.
@@ -26,7 +26,7 @@ No ornaments, no text, no icons. Transparent background. 1536x1024.
 
 ### A2 · Moldura ação  `[ ]`
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
-- **Arquivo:** `assets/ui/frame-action.png` · **Final:** 512×192, borda 24 px
+- **Arquivo:** `assets/ui/frame-action.png` · **Final:** 512 de largura, canto até 24 px
 ```text
 Image 1 is a banner frame from my game.
 Draw the same frame, same shape, size and border thickness.
@@ -36,7 +36,7 @@ No text. Transparent background. 1536x1024.
 
 ### A3 · Moldura perda  `[ ]`
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
-- **Arquivo:** `assets/ui/frame-loss.png` · **Final:** 512×192, borda 24 px
+- **Arquivo:** `assets/ui/frame-loss.png` · **Final:** 512 de largura, canto até 24 px
 ```text
 Image 1 is a banner frame from my game.
 Draw the same frame, same shape, size and border thickness.
@@ -46,7 +46,7 @@ No text. Transparent background. 1536x1024.
 
 ### A4 · Moldura captura  `[ ]`
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
-- **Arquivo:** `assets/ui/frame-catch.png` · **Final:** 512×192, borda 24 px
+- **Arquivo:** `assets/ui/frame-catch.png` · **Final:** 512 de largura, canto até 24 px
 ```text
 Image 1 is a banner frame from my game.
 Draw the same frame, same shape, size and border thickness.

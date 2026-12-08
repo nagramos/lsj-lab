@@ -45,7 +45,7 @@
 | Peixe base | 1536×1024 | recortado no contorno, largura ~880 px |
 | Pose de peixe | 1536×1024 | quadro de 1024×512 com o peixe centrado (as poses alinham entre si) |
 | Jig | 1536×1024 | recortado, largura ~450 px |
-| Moldura 9-slice | 1536×1024 | reduzida para 512×192, borda de 24 px |
+| Moldura 9-slice | 1536×1024 | largura 512 em escala uniforme (altura ~134), canto cabe no slice de 24 px |
 | Ícone | 1024×1024 | reduzido para 128×128 |
 | Letra de pincel | 1536×1024 | recortada, altura ~200 px |
 | Fundo do mar | 1536×1024 | faixa de 1536×512, emendável na horizontal |

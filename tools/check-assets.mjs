@@ -22,7 +22,7 @@ const KINDS = [
   { kind: 'pose', re: new RegExp(`^assets/peixes/(${SPECIES})_(${POSES})\\.png$`), size: [1024, 512], alpha: true, margin: true },
   { kind: 'peixe', re: new RegExp(`^assets/peixes/(${SPECIES})\\.png$`), width: [800, 1024], alpha: true, trimmed: true },
   { kind: 'jig', re: /^assets\/jigs\/jig-[1-6]\.png$/, width: [400, 500], alpha: true, trimmed: true },
-  { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, size: [512, 192], alpha: true },
+  { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, width: [512, 512], height: [120, 200], alpha: true, trimmed: true },
   { kind: 'icone', re: /^assets\/ui\/icon-[a-z-]+\.png$/, size: [128, 128], alpha: true, margin: true },
   { kind: 'letra', re: /^assets\/ui\/word-[a-z-]+\.png$/, height: [160, 240], alpha: true, trimmed: true },
   { kind: 'leito', re: /^assets\/cenarios\/leito-(costao|praia)\.png$/, size: [1536, 512], alpha: true },
@@ -205,7 +205,7 @@ function fix(src, id) {
   if (kind === 'pose') outs = [[dest, place(img, 1024, 512, 960, 480)]];
   else if (kind === 'peixe') outs = [[dest, resize(img, 880, Math.round(img.height * 880 / img.width))]];
   else if (kind === 'jig') outs = [[dest, resize(img, 450, Math.round(img.height * 450 / img.width))]];
-  else if (kind === 'moldura') outs = [[dest, resize(img, 512, 192)]];
+  else if (kind === 'moldura') outs = [[dest, resize(img, 512, Math.round(img.height * 512 / img.width))]]; // escala uniforme: cantos continuam redondos
   else if (kind === 'icone') outs = [[dest, place(img, 128, 128, 120, 120)]];
   else if (kind === 'letra') outs = [[dest, resize(img, Math.round(img.width * 200 / img.height), 200)]];
   else if (kind === 'leito') outs = [[dest, place(img, 1536, 512, 1536, 512, true)]];
@@ -216,7 +216,7 @@ function fix(src, id) {
     report([check(d)]);
   }
   if (kind === 'leito') console.log('  atenção: conferir a emenda esquerda/direita no celular');
-  if (kind === 'moldura') console.log('  atenção: conferir se a borda ficou com ~24 px depois da redução');
+  if (kind === 'moldura') console.log('  atenção: o raio do canto precisa caber no slice de 24 px');
 }
 
 function walk(dir) {
