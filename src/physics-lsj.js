@@ -19,15 +19,15 @@ export const TUNING = {
   gravity: 1000,          // arremesso (px/s²)
   castTime: 1.3,          // duração do voo (s)
   castTarget: [1380, 1640],
-  sinkSpeed: 125,         // velocidade terminal na queda (px/s)
+  sinkSpeed: 70,          // velocidade terminal na queda (px/s)
   flutterWidth: 26,       // amplitude do balanço lateral (px)
-  flutterSpeed: 5,        // rad/s
-  jerkTime: 0.38,
+  flutterSpeed: 3.2,      // rad/s
+  jerkTime: 0.55,
   jerkVx: -200,
-  jerkVy: -240,
+  jerkVy: -130,
   jerkDrag: 4,
   strongJerk: 1.35,       // multiplicador do impulso quando acerta o ritmo
-  retrieveSpeed: 360,
+  retrieveSpeed: 220,
   autoRetrieveX: 560,     // chegou perto do costão: recolhe sozinho
   floorY: 1030,
   ceilingY: WORLD.waterY + 25,

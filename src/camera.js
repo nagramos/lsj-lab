@@ -20,7 +20,7 @@ const finite = (v, fallback) => (Number.isFinite(v) ? v : fallback);
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
 export class Camera25D {
-  constructor({ followRate = 4.5, zoomRate = 2.2, lookAhead = 0.15 } = {}) {
+  constructor({ followRate = 4.5, zoomRate = 2.2, lookAhead = 0.08 } = {}) {
     this.followRate = followRate;
     this.zoomRate = zoomRate;
     this.lookAhead = lookAhead; // segundos de antecipação pela velocidade
