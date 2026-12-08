@@ -59,7 +59,10 @@ export class Camera25D {
     this.power = 0;       // força do arremesso (0..1): começa no jig e abre até o panorama
     this.insetBottom = 0; // px da base da tela reservados aos botões
     this.horizon = SHOTS.IDLE.horizon;
-    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
+    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
+    this.leadX = 0; // antecipação suavizada (A13a: a velocidade do jig cai de repente no splash)
+    this.leadY = 0;
+    this.leadTime = 0.35;
   }
 
   /** factor: 0 = preso à tela, 1 = anda junto com o mundo. */
@@ -110,8 +113,12 @@ export class Camera25D {
     smooth(this, 'horizon', shot.horizon, this.zoomTime * 0.7, dt);
     this.zoom = Math.max(this.minZoom, finite(this.zoom, 1));
 
-    const tx = finite(target.x, this.x) + finite(target.vx, 0) * this.lookAhead;
-    const ty = finite(target.y, this.y) + finite(target.vy, 0) * this.lookAhead;
+    smooth(this, 'leadX', finite(target.vx, 0) * this.lookAhead, this.leadTime, dt);
+    smooth(this, 'leadY', finite(target.vy, 0) * this.lookAhead, this.leadTime, dt);
+    this.leadX = finite(this.leadX, 0);
+    this.leadY = finite(this.leadY, 0);
+    const tx = finite(target.x, this.x) + this.leadX;
+    const ty = finite(target.y, this.y) + this.leadY;
     smooth(this, 'x', tx, this.followTime, dt);
     smooth(this, 'y', ty + (WORLD.waterY - ty) * this.horizon, this.followTime, dt);
     this.#clampToWorld();
@@ -122,7 +129,9 @@ export class Camera25D {
     const shot = this.shotFor(target);
     this.zoom = Math.max(this.minZoom, shot.zoom);
     this.horizon = shot.horizon;
-    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
+    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
+    this.leadX = 0;
+    this.leadY = 0;
     this.x = target.x;
     this.y = target.y + (WORLD.waterY - target.y) * shot.horizon;
     this.#clampToWorld();

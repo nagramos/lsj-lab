@@ -83,3 +83,22 @@ test('queda balança para os dois lados e o jerk não tem degrau de velocidade',
   assert.ok(worst < 80, `maior salto de velocidade por frame: ${worst.toFixed(1)} px/s`);
   assert.equal(jig.state, JigState.FALL, 'jerk termina em queda');
 });
+
+test('A13a: entrada na água sem degrau — a velocidade cai em vários frames, não em um', () => {
+  for (const id of ['short', 'slow']) {
+    const jig = new JigPhysics();
+    jig.setProfile(id);
+    jig.cast(1);
+    let prev = null, worst = 0, impact = 0;
+    for (let i = 0; i < 600 && jig.state === JigState.CAST; i++) { prev = { vx: jig.vx, vy: jig.vy }; jig.update(dt); }
+    impact = Math.hypot(prev.vx, prev.vy);
+    worst = Math.hypot(jig.vx - prev.vx, jig.vy - prev.vy); // o próprio frame do splash
+    for (let i = 0; i < 40; i++) {
+      const before = { vx: jig.vx, vy: jig.vy };
+      jig.update(dt);
+      worst = Math.max(worst, Math.hypot(jig.vx - before.vx, jig.vy - before.vy));
+    }
+    assert.ok(worst < 0.3 * impact, `${id}: maior queda por frame ${worst.toFixed(0)} de ${impact.toFixed(0)} px/s`);
+    assert.ok(jig.speed < 160, `${id}: depois de ~0,7 s já está na queda normal (${jig.speed.toFixed(0)})`);
+  }
+});
