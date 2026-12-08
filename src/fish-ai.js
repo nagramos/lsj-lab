@@ -12,21 +12,25 @@ export const FishState = Object.freeze({
 // Cada predador vive em uma faixa própria da coluna d'água (superfície: sororoca;
 // meia-água: xaréu; fundo médio: robalo; fundo: olho-de-boi), com pouca sobreposição.
 // Distâncias e velocidades valem para uma lâmina d'água de 500 px (escala automática).
+// Tela poluída: todos os peixes são reduzidos por este fator (e o jig/briga acompanham o corpo).
+export const SIZE_K = 0.85;
+const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
+
 export const SPECIES = Object.freeze({
   xareu: {
-    len: 180, scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
+    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.6, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: 135, scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
     zone: [0.45, 0.9], home: [0.55, 0.75], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 0.7, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
-    len: 140, scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
+    len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
     zone: [0, 0.5], home: [0.08, 0.3], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
     window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
@@ -34,12 +38,12 @@ export const SPECIES = Object.freeze({
     toothy: { chance: 0.35, leaderChance: 0.1 },
   },
   olho_de_boi: {
-    len: 215, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
+    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
     zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.85, JERK: 1.0 },
     window: 0.8, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
-  sardinha: { len: 55, scale: 0.35, speed: 60, fleeSpeed: 220 },
+  sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
 // Onde o anzol prende (fração do comprimento do corpo; x>0 = rumo à boca, y>0 = barriga/lado).
@@ -249,7 +253,7 @@ export class FishManager {
       id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
       x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
       vx: 0, vy: 0, angle: 0, flipX: false,
-      scale: s.scale * lerp(0.7, 1.3, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
+      scale: s.scale * lerp(...s.spread, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
