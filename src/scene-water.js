@@ -2,6 +2,7 @@
 // superfície com shader (um único quad, sem render-to-texture) e respingo.
 
 import { WORLD, WORLD_EXT } from './camera.js';
+import { SEABED, PROPS, seabedY } from './seabed.js';
 
 const { Container, Sprite, Texture, Graphics, Mesh, MeshGeometry, Shader, Rectangle } = globalThis.PIXI;
 
@@ -87,7 +88,7 @@ function band(texture, y, height, x = 0, width = W) {
 const rand = (min, max) => min + Math.random() * (max - min);
 
 export class WaterScene {
-  /** textures: { sky, rocks, beach } (cenários carregados em main.js). */
+  /** textures: { sky, rocks, beach, seabed: { costao, praia }, props: { nome: Texture } } (carregados em main.js). */
   constructor(textures = {}) {
     this.textures = textures;
     this.time = 0;
@@ -100,6 +101,7 @@ export class WaterScene {
 
     this.#buildSky();
     this.#buildColumn();
+    this.#buildSeabed();
     this.#buildRays();
     this.#buildParticles(this.back, 90, { size: [1.5, 3], alpha: [0.1, 0.3], factor: 0.85 });
     this.#buildSurface();
@@ -175,6 +177,42 @@ export class WaterScene {
     this.scenario = key;
     this.shore.visible = key === 'costao';
     this.beach.visible = key === 'praia';
+    if (this.seabeds) for (const [k, node] of Object.entries(this.seabeds)) node.visible = k === key;
+  }
+
+  #buildSeabed() {
+    // leito pintado (emendável) + props; textures.seabed = { costao, praia }, textures.props = { nome: Texture }
+    const { seabed = {}, props = {} } = this.textures;
+    this.seabeds = {};
+    this.kelps = [];
+    for (const key of ['costao', 'praia']) {
+      const node = new Container();
+      const tex = seabed[key];
+      if (tex) {
+        const w = SEABED.tileW * SEABED.scale;
+        for (let x = Math.floor((XL - 600) / w) * w; x < XR + 600; x += w) {
+          const tile = new Sprite(tex);
+          tile.scale.set(SEABED.scale);
+          tile.position.set(x, SEABED.top[key]);
+          tile.tint = SEABED.tint;
+          node.addChild(tile);
+        }
+      }
+      for (const p of PROPS[key]) {
+        const t = props[p.name];
+        if (!t) continue;
+        const sp = new Sprite(t);
+        sp.anchor.set(0.5, 1);
+        sp.scale.set(p.h ? p.h / t.height : p.w / t.width);
+        sp.position.set(p.x, seabedY(key, p.x) + p.sink);
+        sp.tint = SEABED.propTint;
+        node.addChild(sp);
+        if (p.sway) this.kelps.push({ sprite: sp, phase: p.x * 0.013, amp: p.h > 200 ? 0.07 : 0.05 });
+      }
+      this.seabeds[key] = node;
+      this.back.addChild(node);
+    }
+    this.setScenario(this.scenario ?? 'costao');
   }
 
   #buildColumn() {
@@ -271,6 +309,8 @@ export class WaterScene {
       ray.sprite.x = ray.x + wave * 18;
       ray.sprite.skew.x = -0.18 + wave * 0.03;
     }
+
+    for (const k of this.kelps) k.sprite.skew.x = Math.sin(this.time * 0.8 + k.phase) * k.amp; // algas balançam
 
     for (const p of this.particles) {
       const s = p.sprite;

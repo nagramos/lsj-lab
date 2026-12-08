@@ -14,6 +14,7 @@ import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve } from './rod.js';
+import { PROP_NAMES } from './seabed.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -204,7 +205,15 @@ async function start() {
   // cartela de captura: baixa as imagens antes (a primeira captura não abre com o espaço da foto vazio)
   for (const sp of Object.keys(SPECIES)) { const im = new Image(); im.src = catchImage(sp); }
 
-  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
+  // fundo do mar: leito + props (se algum faltar, a cena segue sem ele)
+  const opt = (url) => Assets.load(url).catch(() => null);
+  const [bedRock, bedSand, ...propTex] = await Promise.all([
+    opt('./assets/cenarios/leito-costao.png'),
+    opt('./assets/cenarios/leito-praia.png'),
+    ...PROP_NAMES.map((n) => opt(`./assets/cenarios/prop-${n}.png`)),
+  ]);
+  const props = Object.fromEntries(PROP_NAMES.map((n, i) => [n, propTex[i]]));
+  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
