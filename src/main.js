@@ -428,7 +428,7 @@ function drawLine(line, jig, tautFight = false) {
 }
 
 const rhythmView = (r) => ({
-  phase: r.phase, combo: r.combo, history: r.history, sweet: r.sweet, flash: false, pattern: r.patternInfo,
+  phase: r.phase, combo: r.combo, history: r.history, sweet: r.sweet, next: r.nextSweet, flash: false, pattern: r.patternInfo,
   inSweet: r.isInSweet(),
 });
 

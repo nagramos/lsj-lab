@@ -54,3 +54,13 @@ test('marcador trava no topo', () => {
   r.update(99);
   assert.equal(r.phase, 1);
 });
+
+test('o verde muda de lugar a cada passo e mostra o próximo', () => {
+  const r = new Rhythm('jig-2');
+  const a = r.sweet.join();
+  r.update(0.7); r.press();
+  assert.notEqual(r.nextSweet.join(), r.sweet.join(), 'próximo passo (queda longa) fica em outro lugar');
+  r.update(0.7); r.press();
+  assert.notEqual(r.sweet.join(), a, 'terceiro passo: verde mais alto');
+  assert.equal(new Rhythm('jig-3').nextSweet, null);
+});

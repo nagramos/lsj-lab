@@ -62,6 +62,14 @@ export class Rhythm {
     return [Math.min(1, a / this.profile.span), Math.min(1, b / this.profile.span)];
   }
 
+  /** Verde do PRÓXIMO passo (fração), ou null se o padrão tem um passo só. */
+  get nextSweet() {
+    const st = this.profile.steps;
+    if (st.length < 2) return null;
+    const [a, b] = st[(this.step + 1) % st.length];
+    return [Math.min(1, a / this.profile.span), Math.min(1, b / this.profile.span)];
+  }
+
   /** Posição do marcador (0..1); trava no topo se o jogador demorar demais. */
   get phase() {
     return Math.min(1, this.t / this.profile.span);

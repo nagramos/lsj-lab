@@ -188,6 +188,11 @@ const CSS = `
   border:1px solid rgba(125,211,252,.33);overflow:hidden}
 .lsj-rhythm .sweet{position:absolute;left:0;right:0;background:linear-gradient(180deg,#3ddc97aa,#3ddc97,#3ddc97aa);
   box-shadow:0 0 14px #3ddc97;border-top:1px solid #c9ffe6;border-bottom:1px solid #c9ffe6}
+.lsj-rhythm .sweet{transition:top .3s ease,height .3s ease}
+.lsj-rhythm .sweet.pop{animation:lsj-sweetpop .5s ease-out}
+@keyframes lsj-sweetpop{0%{filter:brightness(2.4);transform:scaleX(1.5)}100%{filter:none;transform:none}}
+.lsj-rhythm .nextz{position:absolute;left:2px;right:2px;border:2px dashed #7dd3fc99;border-radius:4px;background:#7dd3fc22;
+  transition:top .3s ease,height .3s ease}
 .lsj-rhythm .sweet.flash{background:#c9ffe6;box-shadow:0 0 26px #fff}
 .lsj-rhythm .mark{position:absolute;left:5px;width:36px;height:6px;margin-top:-3px;border-radius:3px;
   background:#fff;box-shadow:0 0 10px #fff}
@@ -401,8 +406,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
 
   const rhythmEl = el('div', 'lsj-rhythm',
     '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
-    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
+    + '<div class="track"><div class="nextz"></div><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
   const rhythmSweet = rhythmEl.querySelector('.sweet');
+  const rhythmNext = rhythmEl.querySelector('.nextz');
+  let lastSweet = '';
   const rhythmMark = rhythmEl.querySelector('.mark');
   const rhythmHist = rhythmEl.querySelector('.hist');
   const rhythmTag = rhythmEl.querySelector('.l2');
@@ -537,10 +544,22 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       btnCast.classList.toggle('is-charging', p > 0);
     },
     /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
-    setRhythm({ phase, combo, history, sweet, flash, inSweet, pattern }) {
+    setRhythm({ phase, combo, history, sweet, next, flash, inSweet, pattern }) {
       // o marcador sobe como o jig: da base (0) ao topo (1)
       rhythmSweet.style.top = `${(1 - sweet[1]) * 100}%`;
       rhythmSweet.style.height = `${(sweet[1] - sweet[0]) * 100}%`;
+      const sk = sweet.join();
+      if (lastSweet && sk !== lastSweet) { // o verde mudou de lugar: destaca
+        rhythmSweet.classList.remove('pop');
+        void rhythmSweet.offsetWidth;
+        rhythmSweet.classList.add('pop');
+      }
+      lastSweet = sk;
+      rhythmNext.style.display = next ? 'block' : 'none';
+      if (next) {
+        rhythmNext.style.top = `${(1 - next[1]) * 100}%`;
+        rhythmNext.style.height = `${(next[1] - next[0]) * 100}%`;
+      }
       rhythmMark.style.top = `${(1 - phase) * 100}%`;
       rhythmTrail.style.top = `${(1 - phase) * 100}%`;
       // o botão acende e avisa quando é a hora de apertar
