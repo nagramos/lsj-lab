@@ -31,13 +31,22 @@ function clampAxis(v, half, min, max, extMin, extMax) {
   return lo > hi ? (extMin + extMax) / 2 : clamp(v, lo, hi);
 }
 
-// Lerp independente de frame rate (mesma sensação a 30, 60 ou 120 FPS).
-const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+// Mola criticamente amortecida (SmoothDamp): a velocidade é contínua, então a
+// câmera não dá "degrau" quando o alvo muda de repente (ex.: jig cai na água).
+function smooth(state, key, target, smoothTime, dt) {
+  const omega = 2 / Math.max(0.0001, smoothTime);
+  const x = omega * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = state[key] - target;
+  const temp = (state.vel[key] + omega * change) * dt;
+  state.vel[key] = (state.vel[key] - omega * temp) * e;
+  state[key] = target + (change + temp) * e;
+}
 
 export class Camera25D {
-  constructor({ followRate = 4.5, zoomRate = 2.2, lookAhead = 0.08 } = {}) {
-    this.followRate = followRate;
-    this.zoomRate = zoomRate;
+  constructor({ followTime = 0.3, zoomTime = 1.1, lookAhead = 0.08 } = {}) {
+    this.followTime = followTime; // s para alcançar o alvo (mola)
+    this.zoomTime = zoomTime;
     this.lookAhead = lookAhead; // segundos de antecipação pela velocidade
     this.x = WORLD.width / 2;
     this.y = WORLD.height / 2;
@@ -45,6 +54,8 @@ export class Camera25D {
     this.viewWidth = WORLD.width;
     this.viewHeight = WORLD.height;
     this.layers = [];
+    this.horizon = SHOTS.IDLE.horizon;
+    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
   }
 
   /** factor: 0 = preso à tela, 1 = anda junto com o mundo. */
@@ -76,12 +87,16 @@ export class Camera25D {
   /** target: { x, y, vx, vy, state } (o próprio JigPhysics serve). */
   update(dt, target) {
     const shot = SHOTS[target.state] ?? SHOTS.IDLE;
-    this.zoom = Math.max(this.minZoom, damp(this.zoom, shot.zoom, this.zoomRate, dt));
+    dt = Math.min(dt, 0.05);
+    // zoom e enquadramento seguem molas: transições longas e sem quebra
+    smooth(this, 'zoom', shot.zoom, this.zoomTime, dt);
+    smooth(this, 'horizon', shot.horizon, this.zoomTime * 0.7, dt);
+    this.zoom = Math.max(this.minZoom, finite(this.zoom, 1));
 
     const tx = finite(target.x, this.x) + finite(target.vx, 0) * this.lookAhead;
     const ty = finite(target.y, this.y) + finite(target.vy, 0) * this.lookAhead;
-    this.x = damp(this.x, tx, this.followRate, dt);
-    this.y = damp(this.y, ty + (WORLD.waterY - ty) * shot.horizon, this.followRate, dt);
+    smooth(this, 'x', tx, this.followTime, dt);
+    smooth(this, 'y', ty + (WORLD.waterY - ty) * this.horizon, this.followTime, dt);
     this.#clampToWorld();
   }
 
@@ -89,6 +104,8 @@ export class Camera25D {
   snap(target) {
     const shot = SHOTS[target.state] ?? SHOTS.IDLE;
     this.zoom = Math.max(this.minZoom, shot.zoom);
+    this.horizon = shot.horizon;
+    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
     this.x = target.x;
     this.y = target.y + (WORLD.waterY - target.y) * shot.horizon;
     this.#clampToWorld();

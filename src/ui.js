@@ -148,28 +148,28 @@ const CSS = `
 @keyframes lsj-frame{to{box-shadow:inset 0 0 0 8px #fff2a8,inset 0 0 90px #ffd75ecc}}
 
 /* faixa de ritmo */
-.lsj-rhythm{position:relative;height:42px}
-.lsj-rhythm .l1,.lsj-rhythm .l2{position:absolute;top:0;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
-.lsj-rhythm .l1{left:0;color:#bfe8e4}
-.lsj-rhythm .l2{right:0;color:var(--ui-gold)}
-.lsj-rhythm .track{position:absolute;left:0;right:0;top:16px;height:20px;border-radius:10px;background:#02111dcc;
+.lsj-rhythm{position:absolute;right:12px;top:50%;width:46px;height:250px;margin-top:-135px;pointer-events:none;display:none}
+.lsj-rhythm .l1{position:absolute;top:-17px;left:-10px;right:-10px;text-align:center;font-size:10px;font-weight:900;letter-spacing:1px;
+  color:#bfe8e4;text-shadow:0 1px 3px #000}
+.lsj-rhythm .track{position:absolute;left:12px;width:22px;top:0;bottom:0;border-radius:11px;background:#02111dcc;
   border:1px solid rgba(125,211,252,.33);overflow:hidden}
-.lsj-rhythm .sweet{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#3ddc97aa,#3ddc97,#3ddc97aa);
-  box-shadow:0 0 14px #3ddc97;border-left:1px solid #c9ffe6;border-right:1px solid #c9ffe6}
+.lsj-rhythm .sweet{position:absolute;left:0;right:0;background:linear-gradient(180deg,#3ddc97aa,#3ddc97,#3ddc97aa);
+  box-shadow:0 0 14px #3ddc97;border-top:1px solid #c9ffe6;border-bottom:1px solid #c9ffe6}
 .lsj-rhythm .sweet.flash{background:#c9ffe6;box-shadow:0 0 26px #fff}
-.lsj-rhythm .mark{position:absolute;top:11px;width:6px;height:30px;margin-left:-3px;border-radius:3px;
+.lsj-rhythm .mark{position:absolute;left:5px;width:36px;height:6px;margin-top:-3px;border-radius:3px;
   background:#fff;box-shadow:0 0 10px #fff}
-.lsj-rhythm .hist{position:absolute;left:8px;top:21px;display:flex;gap:5px}
-.lsj-rhythm .hist i{width:8px;height:8px;border-radius:50%;background:#3ddc97;opacity:.85}
+.lsj-rhythm .trail{position:absolute;left:12px;width:22px;height:70px;border-radius:0 0 11px 11px;
+  background:linear-gradient(180deg,rgba(255,255,255,.3),transparent)}
+.lsj-rhythm .hist{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:center;gap:4px}
+.lsj-rhythm .hist i{width:7px;height:7px;border-radius:50%;background:#3ddc97;opacity:.9}
 .lsj-rhythm .hist i.miss{background:#efb72d}
-
-.lsj-rhythm .fb{position:absolute;left:0;right:0;top:19px;text-align:center;font-size:13px;font-weight:900;
-  letter-spacing:1px;pointer-events:none;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .25s}
+.lsj-rhythm .l2{position:absolute;right:0;bottom:-36px;white-space:nowrap;font-size:11px;font-weight:900;color:var(--ui-gold);
+  text-shadow:0 1px 3px #000}
+.lsj-rhythm .fb{position:absolute;right:52px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
+  letter-spacing:1px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s}
 .lsj-rhythm .fb.show{opacity:1}
 .lsj-rhythm .fb.ok{color:#c9ffe6}
 .lsj-rhythm .fb.bad{color:#ffd75e}
-.lsj-rhythm .trail{position:absolute;top:16px;height:20px;width:60px;margin-left:-60px;border-radius:10px 0 0 10px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28));pointer-events:none}
 .lsj-btn.go{box-shadow:0 0 0 4px #3ddc97,0 0 28px #3ddc97;background:linear-gradient(180deg,#3ddc97,#1f9d66);border-color:#c9ffe6}
 .lsj-btn.go small{font-weight:900;font-size:12px}
 
@@ -355,7 +355,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const powerLabel = power.querySelector('b');
 
   const rhythmEl = el('div', 'lsj-rhythm',
-    '<span class="l1">RITMO: aperte JERK quando entrar no verde</span><span class="l2">aguardando jerk</span>'
+    '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
     + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
   const rhythmSweet = rhythmEl.querySelector('.sweet');
   const rhythmMark = rhythmEl.querySelector('.mark');
@@ -374,6 +374,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const tFill = tensionEl.querySelector('.fill');
   const tTag = tensionEl.querySelector('.hd b');
   const tStam = tensionEl.querySelector('.stam i');
+  root.appendChild(rhythmEl); // ao lado do jig: dá para ver o jig e o ritmo juntos
   const frame = el('div', 'lsj-frame');
   root.appendChild(frame);
 
@@ -382,8 +383,6 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   panel.appendChild(power);
   const PANELS = {};
   PANELS.idle = [power];
-  PANELS.water = [rhythmEl];
-  PANELS.strike = [rhythmEl];
   PANELS.fight = [tensionEl];
   function setMode(next) {
     if (next === mode) return;
@@ -394,6 +393,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     if (next !== 'fight') root.classList.remove('jump');
     btnCast.disabled = next === 'cast';
     panel.replaceChildren(...(PANELS[next] ?? []));
+    rhythmEl.style.display = next === 'water' || next === 'strike' ? 'block' : 'none';
     api.onModeChange?.(next, panel);
   }
 
@@ -442,11 +442,11 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     },
     /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
     setRhythm({ phase, combo, history, sweet, flash, inSweet }) {
-      rhythmSweet.style.left = `${sweet[0] * 100}%`;
-      rhythmSweet.style.width = `${(sweet[1] - sweet[0]) * 100}%`;
-      rhythmMark.style.left = `${phase * 100}%`;
-      rhythmMark.style.marginLeft = '-3px';
-      rhythmTrail.style.left = `${phase * 100}%`;
+      // o marcador sobe como o jig: da base (0) ao topo (1)
+      rhythmSweet.style.top = `${(1 - sweet[1]) * 100}%`;
+      rhythmSweet.style.height = `${(sweet[1] - sweet[0]) * 100}%`;
+      rhythmMark.style.top = `${(1 - phase) * 100}%`;
+      rhythmTrail.style.top = `${(1 - phase) * 100}%`;
       // o botão acende e avisa quando é a hora de apertar
       const go = Boolean(inSweet) && mode === 'water';
       btnJerk.classList.toggle('go', go);
@@ -456,7 +456,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       if (flash) sweetFlash = 0.18;
       else sweetFlash = Math.max(0, sweetFlash - 0.016);
       rhythmSweet.classList.toggle('flash', sweetFlash > 0);
-      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : (history.length ? 'sem sequência' : 'aguardando jerk'));
+      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : '');
       if (rhythmTag.textContent !== tag) rhythmTag.textContent = tag;
       const key = history.map((h) => (h ? 1 : 0)).join('');
       if (rhythmHist.dataset.k !== key) {
