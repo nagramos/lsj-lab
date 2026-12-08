@@ -8,6 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm } from './rhythm.js';
+import { MessageQueue, TEXT } from './messages.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -214,7 +215,7 @@ async function start() {
       } else if (name === 'jerk') {
         sound.playJerk();
       } else if (name === 'snag') {
-        loseLure('Enroscou no fundo!');
+        loseLure(TEXT.snagLost());
       }
     },
   });
@@ -227,29 +228,26 @@ async function start() {
   };
 
   let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
-  let bannerText = '';
-  let bannerTimer = 0;
-  let bannerTone = '';
-  const setBanner = (msg, sec = 2.2, tone = '') => {
-    bannerTone = tone;
-    bannerText = msg;
-    bannerTimer = sec;
-  };
+  const messages = new MessageQueue(); // uma mensagem por vez, com prioridade (ver src/messages.js)
+  const say = (type, text, opts) => messages.push(type, text, opts);
 
   // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
   function loseLure(why) {
     const left = ui.loseCurrent();
     jig.reset();
     rhythm.reset();
+    messages.clear('action');
     if (left > 0) {
       applyJig(ui.currentJig());
-      setBanner(`${why} Isca perdida — restam ${left}.`, 3, 'hot');
+      say('loss', why);
+      say('loss', TEXT.lureCount(left), { sec: 1.8 });
       return;
     }
     paused = true;
     ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
       catches = [];
       caughtSpecies.clear();
+      messages.reset();
       fishManager.reset();
       applyJig(ui.currentJig());
       paused = false;
@@ -277,19 +275,23 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        setBanner('FISGUE! Aperte o botão!', e.window || 0.9, 'hot');
+        say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike' });
         sound.playStrike();
       } else if (e.type === 'hooked') {
         hookEase = 0.25;
-        const where = e.hookType === 'foul' ? ' de lado (pode soltar)' : e.hookType === 'corner' ? ' no canto da boca' : '';
-        setBanner(`Fisgou${where} ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
+        messages.clear('action'); // a janela do FISGUE! acabou
+        say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0 });
       } else if (e.type === 'jump') {
-        setBanner('SALTO! Mantenha a linha tensa!', 1.2, 'hot');
+        say('action', TEXT.jump(), { sec: 1.2, key: 'jump' });
       } else if (e.type === 'caught') {
         sound.playCaught();
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
         rhythm.reset();
+        const isNew = !caughtSpecies.has(e.species);
         caughtSpecies.add(e.species);
+        messages.clear('action');
+        say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg));
+        if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6 });
         catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
         if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
           || caughtSpecies.size >= CONTRACT.distinct) {
@@ -298,10 +300,10 @@ async function start() {
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
-          loseLure('Os dentes da sororoca cortaram a linha!');
+          loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]));
         } else {
-          const why = e.reason === 'line_break' ? 'linha estourou' : e.reason === 'unhooked' ? 'anzol soltou' : 'linha frouxa';
-          setBanner(`Escapou (${why})!`, 2.2);
+          messages.clear('action');
+          say('loss', TEXT.escaped(e.reason));
           jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
         }
       }
@@ -330,7 +332,6 @@ async function start() {
 
   app.ticker.add((ticker) => {
     const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
-    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
     const fight = fishManager.getFightInfo();
     if (!fight) {
@@ -372,17 +373,13 @@ async function start() {
     if (fight) ui.setTension(fight);
 
     ctl.update(dt, fight);
-    let tone = '';
-    let hint;
-    if (bannerTimer > 0) {
-      hint = bannerText;
-      tone = bannerTone;
-    } else if (fight) {
-      hint = `${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`;
-    } else {
-      hint = jig.snagEnabled && jig.snagMeter > 0.35 ? 'Preso no fundo! Dê um jerk para soltar' : HINTS[jig.state];
-    }
-    ui.setStatus(hint, tone);
+    // dica da fase (fallback) e aviso de enrosco: entram na fila como mensagens de baixa prioridade
+    const snagging = !fight && jig.snagEnabled && jig.snagMeter > 0.35;
+    if (snagging) say('action', TEXT.snagWarn(), { sec: 0.6, key: 'snag' });
+    const msg = messages.update(dt);
+    if (msg) ui.setMessage(msg.text, msg.type);
+    else if (fight) ui.setMessage(`${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`, 'hint');
+    else ui.setMessage(HINTS[jig.state], 'hint');
   });
 
   // útil para ajustar parâmetros no console: abra com ?debug
