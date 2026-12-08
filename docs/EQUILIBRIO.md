@@ -137,6 +137,48 @@ Tabelas completas do seed 7:
 | jig-4 | 77 / 58 | 71 / 58 | 38 / 22 | 74 / 66 |
 | jig-5 | 87 / 58 | 82 / 70 | 43 / 18 | 63 / 58 |
 
+## Pacote 7: Short Jig × Slow Jig (2 modelos de isca, 6 cores cada), 200 arremessos por modelo
+
+Mudanças: os 5 perfis antigos viraram 2 modelos em `src/jigs.js` (Short Jig herdou o Compact Bullet; Slow Jig = Zeake S-Bit 30 g, base no antigo Slow Flutter + recolhimento "hira-hira"). A atração passa a ser fase × `lure[fase]` × `species[espécie]` × cor na luz × ritmo. Em `fish-ai.js`, a preferência da espécie pelo modelo (`species`) também multiplica o `sense`: a isca do agrado é notada de mais longe. Sem isso os multiplicadores quase não mudavam nada (a chance de ataque satura com o tempo de exposição, e o Slow Jig fica mais tempo na meia-água do xaréu).
+
+O simulador roda o modelo sem cor (cor neutra = 1); a cor só soma ±20% conforme a luz (tabela em `src/jigs.js`). Hoje os dois cenários são golden hour.
+
+Média de 3 seeds (7, 11, 12), ataques por 200 arremessos:
+
+| Modelo | xaréu | robalo-flecha | sororoca | olho-de-boi | ataques/min |
+|---|---|---|---|---|---|
+| Short Jig | **87** | 68 | **54** | 42 | 2,9 |
+| Slow Jig | 48 | **89** | 34 | **65** | 2,5 |
+
+Nicho: Short Jig ≈ 1,8× mais xaréu e 1,6× mais sororoca; Slow Jig ≈ 1,3× mais robalo-flecha e 1,5× mais olho-de-boi. Por 1000 arremessos (soma dos modelos), contra o Pacote 5: xaréu 337 (408), robalo-flecha 392 (331), sororoca 220 (246), olho-de-boi 267 (314). O total depende de qual isca o jogador usa, então vale olhar o nicho, não a soma.
+
+Tabelas completas do seed 7:
+
+Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram briga. Capturas/min inclui só briga vencida.
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | enroscos | cortes |
+|---|---|---|---|---|---|---|---|---|---|
+| short | 87.9 | 249 | 2.8 | 196 | 79% | 175 | 2.0 | 0 | 6 |
+| slow | 94.6 | 232 | 2.5 | 173 | 75% | 156 | 1.6 | 0 | 4 |
+
+### Por espécie (soma dos modelos)
+
+| Espécie | investigou | ataques | fisgadas | fisgada/ataque | capturas | escapes |
+|---|---|---|---|---|---|---|
+| xareu | 144 | 140 | 109 | 78% | 101 | 8 |
+| robalo_flecha | 180 | 165 | 133 | 81% | 122 | 11 |
+| sororoca | 94 | 74 | 35 | 47% | 23 | 12 |
+| olho_de_boi | 110 | 102 | 92 | 90% | 85 | 7 |
+
+### Por isca × espécie (ataques / fisgadas)
+
+| Isca | xareu | robalo_flecha | sororoca | olho_de_boi |
+|---|---|---|---|---|
+| short | 91 / 77 | 74 / 62 | 46 / 23 | 38 / 34 |
+| slow | 49 / 32 | 91 / 71 | 28 / 12 | 64 / 58 |
+
+Pendência no celular: a queda do Slow Jig (~15 s até o fundo) é longa demais para o ritmo do jogo? O recolhimento ondulando aparece bem? O Short Jig ainda é gostoso de trabalhar?
+
 ## Leitura
 
 - Fisgada/ataque (reação ~0,5–1,1 s): sororoca ~53%, xaréu ~76%, robalo ~85%, olho-de-boi ~90%.

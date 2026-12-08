@@ -1,6 +1,51 @@
-# Plano — troca dos jigs (sem código neste pacote)
+# Plano dos jigs: modelos × cores (Pacote 7, 08/12/2026)
 
-> **Atualização 08/12/2026 (Nik):** o plano de 5–6 iscas distintas abaixo foi substituído. Agora são **modelos** com **cores**: Isca 1 = **Short Jig** (`jig-1..6.png` são 6 cores dela; comportamento atual) e Isca 2 = **Slow Jig** (`isca2-1..6.png`). Próximo passo: `docs/prompts/isca2-slow-jig.md`.
+Decidido com o Nik: as iscas são **modelos** (comportamento) com **cores** (visual + atração conforme a luz). Fonte da verdade: `src/jigs.js`. Física, ritmo, IA e Caixa leem dali.
+
+## Modelos
+
+| | Isca 1: Short Jig | Isca 2: Slow Jig (Zeake S-Bit 30 g) |
+|---|---|---|
+| Arte | `assets/jigs/jig-1..6.png` | `assets/jigs/isca2-1..6.png` |
+| Origem dos números | perfil antigo Compact Bullet (jig-2) | perfil antigo Slow Flutter (jig-3) + pesquisa |
+| Jerk | dardo seco e alto (Vy −150, 0,5 s) | lift curto em zigue-zague (Vy −85, 0,45 s) |
+| Queda | rápida, quase reta (~7 s até o fundo) | planando "hira-hira", balanço largo (~15 s) |
+| Recolhimento | rápido e reto (220 px/s) | mais lento (165 px/s), ondula e balança de lado |
+| Ritmo | 2 jerks + queda | lift curto + queda longa (verde 1,8–2,8 s) |
+| Alcance | 1400–1680 | 1340–1600 |
+| Atração por fase | jerk 1,15 · queda 0,85 · recolh. 1,1 | jerk 0,85 · queda 1,25 · recolh. 1,0 |
+| Espécie (atração e alcance de percepção) | xaréu 1,25 · robalo 0,85 · sororoca 1,5 · olho-de-boi 0,7 | xaréu 0,75 · robalo 1,2 · sororoca 0,65 · olho-de-boi 1,6 |
+
+Os multiplicadores por espécie saíram do simulador (`docs/EQUILIBRIO.md`, Pacote 7): Short Jig = xaréu e sororoca; Slow Jig = robalo-flecha e olho-de-boi.
+
+## Pesquisa (passo 1)
+
+- **Puxada:** curta e mole, 1 volta, meia ou um quarto de volta de manivela, ~1 puxada por segundo; a ponta macia da vara "joga" a isca. ([Anglers Secrets](https://anglers-secrets.com/how-to-make-actions-with-slow-pitch-jigging/?amp=1), [The Fisherman](https://www.thefisherman.com/article/the-slow-pitch-fishing-center-weighted-jigs/))
+- **Queda:** slow jig largo, em folha, desliza de lado e cai planando e girando na horizontal; cai mais devagar que o jig comprido. ([The Fisherman](https://www.thefisherman.com/article/the-slow-pitch-fishing-center-weighted-jigs/), [On The Water](https://onthewater.com/slow-pitch-jigging-basics))
+- **Ataques:** quase todos na deslizada e na queda; isca pendurada parada quase não leva ataque. ([Anglers Secrets](https://anglers-secrets.com/how-to-make-actions-with-slow-pitch-jigging/?amp=1))
+- **Peso:** o mais leve que chega ao fundo; costão 20–60 g, barco 100–300 g. ([Saltwater Sportsman](https://www.saltwatersportsman.com/howto/slow-pitch-jig/), [FishingBooker](https://fishingbooker.com/blog/?p=4073))
+- **Espécies:** amberjack/*Seriola* (olho-de-boi) é alvo clássico do slow pitch; robalo ataca o jig caindo depois da pausa; xaréu e sororoca preferem isca rápida. ([FishingBooker](https://fishingbooker.com/blog/?p=4073), [Florida Sportsman](https://www.floridasportsman.com/editorial/snook-fishing-with-jigs/396413), [Saltwater Sportsman](https://www.saltwatersportsman.com/howto/work-fishing-lures-fast), [On The Water](https://onthewater.com/how-to-catch-spanish-mackerel-from-shore))
+- **Zeake S-Bit** ([zeake.jp](https://zeake.jp/items/s-bit/)): de costa, 6–60 g; peso atrás e corpo assimétrico para arremessar longe; cai em hira-hira; lift em zigue-zague; "até na recolhida simples atrai com hira-hira e brilho".
+- Nenhuma fonte dá tempo de queda em segundos: os números saem do jogo e do simulador.
+
+## Cores e luz
+
+Cada cor tem um multiplicador de atração para cada luz (sol, golden, nublado, noite), entre 0,8 e 1,2: prata e holográfica precisam de luz, glow ganha no escuro e no nublado, cores sólidas variam pouco. Tabela em `src/jigs.js` (a do Slow Jig foi aprovada pelo Nik; a do Short Jig segue a mesma lógica). A luz vem do cenário (`SCENARIO_LIGHT`): hoje costão (amanhecer) e praia (entardecer) são `golden`. Quando o cenário ganhar sol, nublado e noite, basta mudar a luz.
+
+## Caixa
+
+6 iscas: 3 cores de cada modelo (`BOX_LURES`). Isca perdida sai da caixa.
+
+## Próximos passos
+
+- Teste no celular: duração da queda do Slow Jig, leitura do recolhimento ondulando, nome definitivo da Isca 1.
+- Luz do cenário (sol, nublado, noite) e glow como efeito no motor para as cores glow.
+- Novos modelos: foto do Nik → arte → um bloco novo em `MODELS`.
+
+---
+
+## Histórico: plano anterior (5–6 iscas distintas, substituído em 08/12)
+
 
 Objetivo: seis iscas no total (hoje `JIGS` em `src/ui.js` lista 5; existe `assets/jigs/jig-6.png` sem perfil), cada uma com comportamento próprio no **jerk**, na **queda** e no **recolhimento**, e **atração diferente por espécie**. Os perfis atuais (`JIG_PROFILES` em `src/physics-lsj.js`, `RHYTHM_PROFILES` em `src/rhythm.js`) viram o ponto de partida. Divisão: AG = Antigravity, CL = Claude, GPT = ChatGPT.
 
