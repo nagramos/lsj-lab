@@ -232,8 +232,7 @@ async function start() {
   glow.blendMode = 'add';
   world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, glow, jigView, water.front);
 
-  const fightBar = new Graphics();
-  app.stage.addChild(world, fightBar);
+  app.stage.addChild(world);
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
@@ -276,7 +275,7 @@ async function start() {
     camera.update(dt, camTarget);
     camera.apply(world);
 
-    drawFightBar(fightBar, fight, app.screen.width, app.screen.height);
+    if (fight) ui.setTension(fight);
 
     ctl.update(dt, fight);
     let tone = '';
@@ -322,23 +321,6 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
       fishViews.delete(id);
     }
   }
-}
-
-function drawFightBar(g, fight, w, h) {
-  g.clear();
-  if (!fight) return;
-  const bw = Math.min(260, w - 40);
-  const x = (w - bw) / 2;
-  const y = h - 56;
-
-  // Tensão da linha
-  g.roundRect(x, y, bw, 10, 5).fill({ color: 0x04202f, alpha: 0.75 });
-  const tColor = fight.tension > 0.85 ? 0xef4444 : (fight.tension < 0.2 ? 0xf59e0b : 0x22c55e);
-  g.roundRect(x, y, bw * fight.tension, 10, 5).fill(tColor);
-
-  // Energia do peixe
-  g.roundRect(x, y + 14, bw, 6, 3).fill({ color: 0x04202f, alpha: 0.65 });
-  g.roundRect(x, y + 14, bw * fight.stamina, 6, 3).fill(0x38bdf8);
 }
 
 function drawLine(line, jig, tautFight = false) {

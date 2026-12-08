@@ -132,6 +132,21 @@ const CSS = `
 @keyframes lsj-strike{to{box-shadow:0 0 0 4px #ffd75e,0 0 26px #ffd75e}}
 .lsj-dock[data-mode=idle] .b-cast.is-charging{background:linear-gradient(180deg,#e04a32,#c23c28)}
 
+/* barra de tensão (briga) */
+.lsj-tension .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px;color:#e8fff6}
+.lsj-tension .hd b{color:var(--ui-gold)}
+.lsj-tension .hd b.bad{color:#ff8a78}
+.lsj-tension .bar{position:relative;height:20px;border-radius:11px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden}
+.lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
+.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px 4px 4px 11px;background:#3ddc97;box-shadow:0 0 12px currentColor}
+.lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+.lsj-tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
+.lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
+.lsj-frame{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
+  box-shadow:inset 0 0 0 5px #ffd75e,inset 0 0 60px #ffd75e99}
+.lsj-ui.jump .lsj-frame{opacity:1;animation:lsj-frame .45s infinite alternate}
+@keyframes lsj-frame{to{box-shadow:inset 0 0 0 8px #fff2a8,inset 0 0 90px #ffd75ecc}}
+
 /* faixa de ritmo */
 .lsj-rhythm{position:relative;height:42px}
 .lsj-rhythm .l1,.lsj-rhythm .l2{position:absolute;top:0;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
@@ -338,6 +353,17 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const rhythmTag = rhythmEl.querySelector('.l2');
   let sweetFlash = 0;
 
+  const tensionEl = el('div', 'lsj-tension',
+    '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
+    + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
+    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span></div>'
+    + '<div class="stam"><i></i></div>');
+  const tFill = tensionEl.querySelector('.fill');
+  const tTag = tensionEl.querySelector('.hd b');
+  const tStam = tensionEl.querySelector('.stam i');
+  const frame = el('div', 'lsj-frame');
+  root.appendChild(frame);
+
   const handlers = {};
   let mode = 'idle';
   panel.appendChild(power);
@@ -345,12 +371,14 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   PANELS.idle = [power];
   PANELS.water = [rhythmEl];
   PANELS.strike = [rhythmEl];
+  PANELS.fight = [tensionEl];
   function setMode(next) {
     if (next === mode) return;
     // solta tudo o que estava preso: o botão pode ter sumido da tela
     for (const [b, up] of [...active]) { active.delete(b); b.classList.remove('on'); up?.(); }
     mode = next;
     dock.dataset.mode = next;
+    if (next !== 'fight') root.classList.remove('jump');
     btnCast.disabled = next === 'cast';
     panel.replaceChildren(...(PANELS[next] ?? []));
     api.onModeChange?.(next, panel);
@@ -416,6 +444,23 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
         rhythmHist.innerHTML = history.map((h) => `<i class="${h ? '' : 'miss'}"></i>`).join('');
       }
     },
+    /** Briga: zonas frouxa (<20%), segura e risco (>85%) + energia do peixe. */
+    setTension({ tension, stamina, jumping }) {
+      tFill.style.width = `${Math.round(tension * 100)}%`;
+      const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
+      tFill.style.background = color;
+      tFill.style.color = color;
+      tStam.style.width = `${Math.round(stamina * 100)}%`;
+      let tag = 'ideal: zona verde';
+      let bad = false;
+      if (jumping) { tag = '⚠ risco de soltar: linha tensa!'; bad = true; }
+      else if (tension > 0.85) { tag = 'risco de estourar: ceda'; bad = true; }
+      else if (tension < 0.2) { tag = 'frouxa: recolha'; bad = true; }
+      if (tTag.textContent !== tag) tTag.textContent = tag;
+      tTag.classList.toggle('bad', bad);
+      root.classList.toggle('jump', Boolean(jumping));
+    },
+    clearJumpFrame() { root.classList.remove('jump'); },
     setStrikeLabel(on) {
       btnJerk.querySelector('span').textContent = on ? 'FISGAR!' : 'JERK';
     },
