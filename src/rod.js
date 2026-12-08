@@ -5,7 +5,7 @@
 import { ROD_TIP } from './physics-lsj.js';
 
 export const ROD = Object.freeze({
-  base: { x: 168, y: 158 }, // mãos do pescador, em cima das pedras do costão
+  base: { x: 112, y: 344 }, // cabo apoiado nas pedras do costão, rente à água: o caniço sobe até a ponteira
   rest: 5,       // px de curva parado (o blank já tem um pouco de arco)
   power: 26,     // px a mais com a força do arremesso no máximo
   tension: 48,   // px a mais com a tensão da briga no máximo

@@ -164,23 +164,29 @@ const CSS = `
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
+/* Caixas de texto vazadas (padrão): vidro translúcido em CSS, dá para ver o jogo atrás. ?molduras volta às PNG pintadas. */
+.lsj-ui.glass .lsj-status{border:1.5px solid #8fe3ef99;border-image:none;border-radius:14px;padding:7px 14px;
+  background:rgba(3,30,44,.32);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 2px 10px #0004}
+.lsj-ui.glass .lsj-status[data-type=action]{border-color:#ff9a7acc;background:rgba(120,30,12,.32)}
+.lsj-ui.glass .lsj-status[data-type=loss]{border-color:#ff6b6bcc;background:rgba(90,14,14,.34)}
+.lsj-ui.glass .lsj-status[data-type=catch]{border-color:#ffd34dcc;background:rgba(80,60,6,.32)}
 @keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
   background:linear-gradient(180deg,transparent 0,#021423f2 14px);pointer-events:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 12px}
 .lsj-panel:empty{display:none}
-.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end}
+.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end;max-width:340px;margin:0 auto}
 .lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
-  border-radius:18px;min-height:76px;font:900 15px "Trebuchet MS",Arial;
+  border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:auto;
   touch-action:none}
 .lsj-btn small{font-size:10px;font-weight:700;opacity:.8}
-.lsj-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .lsj-btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;
   color:#fff;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
-.lsj-btn.big{min-height:92px;font-size:20px}
+.lsj-btn.big{min-height:60px;font-size:16px}
 .lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
 .lsj-btn:disabled{opacity:.5}
@@ -266,6 +272,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
+  if (!new URLSearchParams(location.search).has('molduras')) root.classList.add('glass');
   for (const k of FRAME_TYPES) root.style.setProperty(`--frame-${k}`, `url("${UI_ART}/frame-${k}.png")`);
   // baixa as letras e ícones antes: a primeira vez não aparece vazia
   for (const w of ['fisgue', 'otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova']) { const im = new Image(); im.src = wordSrc(w); }

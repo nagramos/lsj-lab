@@ -136,6 +136,19 @@ function createGlowView() {
 }
 const GLOW_SIZE = 92; // px de diâmetro do halo (a isca tem 40)
 
+/** Tela de abertura provisória (index.html): libera o botão quando o jogo carregou; o toque também destrava o áudio. */
+function showSplashReady() {
+  const splash = document.getElementById('splash');
+  const btn = splash?.querySelector('button');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.textContent = 'Começar ▸';
+  btn.addEventListener('click', () => {
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 400);
+  }, { once: true });
+}
+
 async function start() {
   const host = document.getElementById('game-container');
   const dpr = window.devicePixelRatio || 1;
@@ -413,6 +426,7 @@ async function start() {
   ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
+  showSplashReady();
 
   app.ticker.add((ticker) => {
     const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
@@ -680,4 +694,5 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
 start().catch((error) => {
   console.error(error);
   document.getElementById('game-container').textContent = 'Não foi possível iniciar o jogo (WebGL).';
+  document.getElementById('splash')?.remove();
 });
