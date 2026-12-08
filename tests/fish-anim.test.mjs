@@ -74,3 +74,14 @@ test('catchImage usa a pose catch quando existe, senão o sprite de nado', () =>
   assert.equal(catchImage('sororoca'), './assets/peixes/sororoca_catch.png');
   assert.equal(catchImage('xareu'), './assets/peixes/xareu.png');
 });
+
+test('A8: depthTint escurece com a profundidade, sem mexer na superfície', async () => {
+  const { depthTint, DEPTH_TINT } = await import('../src/fish-anim.js');
+  assert.equal(depthTint(DEPTH_TINT.top - 50), 0xffffff, 'acima/na superfície: cor original');
+  const rgb = (c) => [c >> 16, (c >> 8) & 255, c & 255];
+  const mid = rgb(depthTint((DEPTH_TINT.top + DEPTH_TINT.bottom) / 2));
+  const deep = rgb(depthTint(DEPTH_TINT.bottom + 100));
+  for (let i = 0; i < 3; i++) assert.ok(deep[i] < mid[i] && mid[i] < 255);
+  assert.ok(deep[0] < deep[2], 'o fundo puxa para o azul');
+  assert.ok(deep[0] >= 130, 'escurecimento leve: o peixe ainda aparece');
+});

@@ -95,3 +95,14 @@ export class FishAnim {
     return (wave + arch + head) * this.artScale;
   }
 }
+
+// A8: leitura de profundidade. Perto da superfície o peixe mantém a cor da arte;
+// no fundo fica mais escuro e puxado para o azul da água (vermelho cai mais rápido, como no mar).
+export const DEPTH_TINT = Object.freeze({ top: 360, bottom: 1030, r: 0.56, g: 0.68, b: 0.82 });
+
+/** Cor (0xRRGGBB) para multiplicar a arte do peixe na altura y do mundo. */
+export function depthTint(y, d = DEPTH_TINT) {
+  const t = clamp((y - d.top) / (d.bottom - d.top), 0, 1);
+  const ch = (k) => Math.round(255 * (1 - (1 - k) * t));
+  return (ch(d.r) << 16) | (ch(d.g) << 8) | ch(d.b);
+}

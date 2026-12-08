@@ -13,7 +13,7 @@ import { MessageQueue, TEXT } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
-import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
+import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -435,6 +435,8 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     const k = f.scale / SPECIES[f.species].scale;
     view.scale.set(f.flipX ? -k : k, k);
     view.rotation = f.angle;
+    const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
+    if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }
     animateFishView(view, f, dt);
   }
   for (const [id, view] of fishViews.entries()) {
