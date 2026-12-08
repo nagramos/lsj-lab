@@ -54,17 +54,18 @@ export class JigPhysics {
   get speed() { return Math.hypot(this.vx, this.vy); }
   get depth() { return Math.max(0, this.y - WORLD.waterY); }
 
-  /** Toque / clique / Espaço. */
+  /** Espaço no desktop: arremessa ou dá jerk. */
   action() {
     if (this.state === JigState.IDLE) this.cast();
     else this.jerk();
   }
 
-  cast() {
+  /** power: 0..1 (barra de força). Sem valor, sorteia dentro do alcance. */
+  cast(power = Math.random()) {
     if (this.state !== JigState.IDLE) return;
     const T = TUNING.castTime;
     const [min, max] = TUNING.castTarget;
-    const targetX = min + Math.random() * (max - min);
+    const targetX = min + Math.min(1, Math.max(0, power)) * (max - min);
     this.x = ROD_TIP.x;
     this.y = ROD_TIP.y;
     this.vx = (targetX - this.x) / T;

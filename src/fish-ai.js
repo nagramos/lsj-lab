@@ -74,6 +74,7 @@ export class FishManager {
     this.school = null;
     this.hooked = null;
     this.reeling = false;
+    this.giving = false;
     this.respawns = [];
     this.events = [];
     this.bounds = null;
@@ -85,6 +86,16 @@ export class FishManager {
   /** true enquanto o jogador segura o toque/espaço durante a briga. */
   setReeling(held) {
     this.reeling = Boolean(held);
+  }
+
+  /** true enquanto o jogador segura "Ceder": a linha folga, a tensão cai. */
+  setGiving(held) {
+    this.giving = Boolean(held);
+  }
+
+  /** true durante a janela em que o peixe está mordendo (toque = fisgar). */
+  get strikeActive() {
+    return !this.hooked && this.fish.some((p) => p.state === FishState.STRIKE);
   }
 
   /** Toque/clique na janela de fisgada. Retorna true se fisgou. */
@@ -414,7 +425,7 @@ export class FishManager {
     const s = SPECIES[f.species];
     const u = this.u;
     const p = this._landingPoint();
-    const reeling = this.reeling;
+    const reeling = this.reeling && !this.giving;
 
     this._updateRun(f, s, dt);
 
@@ -431,6 +442,7 @@ export class FishManager {
 
     // Tensão da linha
     let rate = reeling ? 0.2 + 0.42 * pull : -0.55 + 0.28 * pull;
+    if (this.giving) rate -= 0.45;
     if (f.shakeTime > 0) rate += Math.sin(this.time * 38) * 0.9 + (reeling ? 0.15 : 0);
     if (f.jump) rate += reeling ? 0.5 : -0.1;
     f.tension = clamp(f.tension + rate * dt, 0, 1);

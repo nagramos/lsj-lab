@@ -49,7 +49,7 @@ const CSS = `
 .lsj-readout{text-align:right}
 
 /* ---------- caixa de pesca ---------- */
-.lsj-box{position:absolute;inset:0;pointer-events:auto;overflow-y:auto;
+.lsj-box{position:absolute;inset:0;z-index:50;pointer-events:auto;overflow-y:auto;
   background:linear-gradient(180deg,#0b6f86 0%,#073b50 55%,#041a2e 100%);
   padding:max(26px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));
   display:none;touch-action:pan-y}
@@ -95,6 +95,48 @@ const CSS = `
   color:#fff;background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));
   box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
 .lsj-cta:active{transform:translateY(2px)}
+
+/* ---------- status, dock e botões (zona do polegar) ---------- */
+.lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
+  max-width:calc(100% - 28px);text-align:center;background:var(--ui-glass);border:1px solid rgba(125,211,252,.27);
+  color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .2s;white-space:normal}
+.lsj-status:empty{opacity:0}
+.lsj-status.hot{background:#e84335;border-color:#fff3d6;animation:lsj-pulse .6s infinite alternate}
+.lsj-status.good{background:rgba(24,120,70,.85)}
+@keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
+.lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,transparent,#021423e6 38%);pointer-events:none}
+.lsj-dock-in{max-width:520px;margin:0 auto}
+.lsj-panel{margin:0 4px 12px}
+.lsj-panel:empty{display:none}
+.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end}
+.lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
+  border-radius:18px;min-height:76px;font:900 15px "Trebuchet MS",Arial;
+  box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:auto;
+  touch-action:none}
+.lsj-btn small{font-size:10px;font-weight:700;opacity:.8}
+.lsj-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;
+  color:#fff;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
+.lsj-btn.big{min-height:92px;font-size:20px}
+.lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
+.lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
+.lsj-btn:disabled{opacity:.5}
+.lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
+.lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=water] .b-jerk,
+.lsj-dock[data-mode=strike] .b-reel,.lsj-dock[data-mode=strike] .b-jerk{display:flex}
+.lsj-dock[data-mode=fight] .b-give,.lsj-dock[data-mode=fight] .b-fightreel{display:flex}
+.lsj-dock[data-mode=strike] .b-jerk{animation:lsj-strike .35s infinite alternate}
+@keyframes lsj-strike{to{box-shadow:0 0 0 4px #ffd75e,0 0 26px #ffd75e}}
+.lsj-dock[data-mode=idle] .b-cast.is-charging{background:linear-gradient(180deg,#e04a32,#c23c28)}
+
+/* barra de força */
+.lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
+.lsj-power .hd b{color:var(--ui-gold)}
+.lsj-power .bar{height:22px;border-radius:12px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;position:relative}
+.lsj-power .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3ddc97,#efb72d 70%,#ef593f);border-radius:12px}
 `;
 
 const el = (tag, cls, html) => {
@@ -205,6 +247,86 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     inner.appendChild(cta);
   }
 
+
+  // ---------- status + dock ----------
+  const status = el('div', 'lsj-status');
+  root.appendChild(status);
+
+  const dock = el('div', 'lsj-dock');
+  dock.dataset.mode = 'idle';
+  const dockIn = el('div', 'lsj-dock-in');
+  const panel = el('div', 'lsj-panel');
+  const row = el('div', 'lsj-row');
+  dockIn.append(panel, row);
+  dock.appendChild(dockIn);
+  root.appendChild(dock);
+
+  const ICON = {
+    reel: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  };
+  const active = new Map(); // botão -> up()
+  function hold(cls, html, { down, up }) {
+    const b = el('button', `lsj-btn ${cls}`, html);
+    b.type = 'button';
+    const release = () => {
+      if (!active.has(b)) return;
+      active.delete(b);
+      b.classList.remove('on');
+      up?.();
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      if (active.has(b) || b.disabled) return;
+      try { b.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+      active.set(b, up);
+      b.classList.add('on');
+      down?.();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, release);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    row.appendChild(b);
+    return b;
+  }
+  const label = (icon, text, sub) => `${icon}<span>${text}</span><small>${sub}</small>`;
+
+  const btnReel = hold('b-reel', label(ICON.reel, 'RECOLHER', 'segure'), {
+    down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
+  });
+  const btnJerk = hold('accent b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
+    down: () => handlers.onJerk?.(),
+  });
+  const btnGive = hold('b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
+    down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
+  });
+  const btnFightReel = hold('accent big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
+    down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
+  });
+  const btnCast = hold('accent big b-cast', label('', 'ARREMESSAR', 'segure e solte'), {
+    down: () => handlers.onCastDown?.(), up: () => handlers.onCastUp?.(),
+  });
+
+  const power = el('div', 'lsj-power',
+    '<div class="hd"><span>FORÇA DO ARREMESSO</span><b>≈ 40 m</b></div><div class="bar"><i></i></div>');
+  const powerFill = power.querySelector('i');
+  const powerLabel = power.querySelector('b');
+
+  const handlers = {};
+  let mode = 'idle';
+  panel.appendChild(power);
+  function setMode(next) {
+    if (next === mode) return;
+    // solta tudo o que estava preso: o botão pode ter sumido da tela
+    for (const [b, up] of [...active]) { active.delete(b); b.classList.remove('on'); up?.(); }
+    mode = next;
+    dock.dataset.mode = next;
+    btnCast.disabled = next === 'cast';
+    panel.replaceChildren(...(next === 'idle' ? [power] : []));
+    api.onModeChange?.(next, panel);
+  }
+
   const api = {
     root,
     box,
@@ -234,6 +356,23 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     setContractDone(done) { box.contractDone = done; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
     refresh() { renderBoxBtn(); },
+
+    handlers,
+    get mode() { return mode; },
+    setMode,
+    panel,
+    setStatus(text, tone = '') {
+      if (status.textContent !== text) status.textContent = text;
+      status.className = `lsj-status${tone ? ` ${tone}` : ''}`;
+    },
+    setPower(p, meters) {
+      powerFill.style.width = `${Math.round(p * 100)}%`;
+      powerLabel.textContent = `≈ ${meters} m`;
+      btnCast.classList.toggle('is-charging', p > 0);
+    },
+    setStrikeLabel(on) {
+      btnJerk.querySelector('span').textContent = on ? 'FISGAR!' : 'JERK';
+    },
   };
 
   boxBtn.addEventListener('click', () => api.openBox({ locked: boxBtn.dataset.locked === '1' }));
