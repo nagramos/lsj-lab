@@ -147,7 +147,8 @@ const CSS = `
 /* molduras provisórias 9-slice (SVG embutido): trocadas pelas artes do ChatGPT depois */
 .lsj-status[data-type=hint],.lsj-status[data-type=tip]{border-image-source:var(--frame-hint)}
 .lsj-status[data-type=tip]{font-size:14px;color:var(--ui-gold)}
-.lsj-skip{font-size:11px;padding:5px 9px}
+.lsj-status[data-type=tip]{pointer-events:auto;cursor:pointer}
+.lsj-status[data-type=tip]::after{content:"toque para pular as dicas ✕";display:block;font-size:10px;font-weight:700;color:#cfe9ee;opacity:.85;margin-top:2px}
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
@@ -306,14 +307,6 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       + `<span class="n">${remaining()}</span>`;
   }
 
-  // A11: "pular dicas" enquanto o micro-tutorial está ativo
-  const skipBtn = el('button', 'lsj-pill lsj-skip', 'Pular dicas ✕');
-  skipBtn.type = 'button';
-  skipBtn.style.display = 'none';
-  right.appendChild(skipBtn);
-  let onSkip = null;
-  skipBtn.addEventListener('click', () => { skipBtn.style.display = 'none'; onSkip?.(); });
-
   // ---------- tela da Caixa ----------
   const overlay = el('div', 'lsj-box');
   const inner = el('div', 'lsj-box-in');
@@ -387,6 +380,9 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
   const status = el('div', 'lsj-status');
   status.dataset.type = 'hint';
   root.appendChild(status);
+  // A11: tocar numa dica do micro-tutorial pula todas
+  let onSkip = null;
+  status.addEventListener('click', () => { if (status.dataset.type === 'tip') onSkip?.(); });
 
   const dock = el('div', 'lsj-dock');
   dock.dataset.mode = 'idle';
@@ -573,12 +569,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       endBox.classList.add('open');
     },
     setContractDone(done) { box.contractDone = done; },
-    /** Mostra/esconde o "Pular dicas" do micro-tutorial. */
-    setTipsSkippable(on, skip) {
-      onSkip = skip ?? onSkip;
-      const want = on ? '' : 'none';
-      if (skipBtn.style.display !== want) skipBtn.style.display = want;
-    },
+    /** Liga o "toque para pular" das dicas do micro-tutorial. */
+    setTipsSkippable(on, skip) { onSkip = on ? skip : null; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
     refresh() { renderBoxBtn(); },
 
