@@ -18,13 +18,13 @@ const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
 
 export const SPECIES = Object.freeze({
   xareu: {
-    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 320,
+    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.95, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 260,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 268,
     zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 1.0, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
