@@ -384,7 +384,7 @@ Same art style, colors and light. Side view, facing right. Whole fish visible, c
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E12 · Olho-de-boi — salto  `[ ]`
+### E12 · Olho-de-boi — salto  `[x]`
 - **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_jump.png` · **Final:** 1024×512, sem recorte
 ```text
