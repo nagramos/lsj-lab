@@ -182,12 +182,13 @@ function place(img, W, H, maxW, maxH, alignBottom = false) {
 
 // Planilha: separa cada objeto por colunas vazias (props lado a lado) ou por linhas vazias (palavras empilhadas).
 function splitSheet(img, byRows = false) {
-  const n = byRows ? img.height : img.width, m = byRows ? img.width : img.height, spans = []; let start = -1;
+  const n = byRows ? img.height : img.width, m = byRows ? img.width : img.height, spans = []; let start = -1, last = -1;
   for (let a = 0; a <= n; a++) {
     let filled = false;
     if (a < n) for (let b = 0; b < m; b++) { const x = byRows ? b : a, y = byRows ? a : b; if (img.data[(y * img.width + x) * 4 + 3] > A) { filled = true; break; } }
-    if (filled && start < 0) start = a;
-    if (!filled && start >= 0) { if (a - start > 12) spans.push([start, a - 1]); start = -1; }
+    if (filled) { if (start < 0) start = a; last = a; }
+    // Só corta depois de 40 px vazios: buracos menores fazem parte do desenho (ex.: linha cortada).
+    if (!filled && start >= 0 && (a - last > 40 || a === n)) { if (last - start > 12) spans.push([start, last]); start = -1; }
   }
   return spans.map(([s0, s1]) => {
     const part = byRows ? crop(img, { x0: 0, y0: s0, x1: img.width - 1, y1: s1, w: img.width, h: s1 - s0 + 1 })

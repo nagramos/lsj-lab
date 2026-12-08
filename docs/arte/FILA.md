@@ -190,7 +190,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D2 · Ícone linha cortada  `[ ]`
+### D2 · Ícone linha cortada  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-line-cut.png` · **Final:** 128×128
 ```text
@@ -200,7 +200,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D3 · Ícone enrosco  `[ ]`
+### D3 · Ícone enrosco  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-snag.png` · **Final:** 128×128
 ```text
@@ -210,7 +210,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D4 · Ícone salto  `[ ]`
+### D4 · Ícone salto  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-jump.png` · **Final:** 128×128
 ```text
@@ -220,7 +220,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D5 · Ícone jig  `[ ]`
+### D5 · Ícone jig  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-jig.png` · **Final:** 128×128
 ```text
@@ -230,7 +230,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D6 · Ícone caixa de iscas  `[ ]`
+### D6 · Ícone caixa de iscas  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-lure-box.png` · **Final:** 128×128
 ```text
@@ -240,7 +240,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D7 · Ícone espécie nova  `[ ]`
+### D7 · Ícone espécie nova  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-new-species.png` · **Final:** 128×128
 ```text
@@ -250,7 +250,7 @@ Centered, big, easy to read when very small.
 No text. Transparent background. 1024x1024.
 ```
 
-### D8 · Ícone troféu  `[ ]`
+### D8 · Ícone troféu  `[x]`
 - **Anexar:** `assets/ui/icon-hook.png` (D1 aprovado)
 - **Arquivo:** `assets/ui/icon-trophy.png` · **Final:** 128×128
 ```text
