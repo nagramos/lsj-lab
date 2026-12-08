@@ -4,13 +4,13 @@
 import { Camera25D, WORLD } from './camera.js';
 import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
-import { FishManager, FishState } from './fish-ai.js';
+import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
 
 const HOLD_MS = 450; // segurar por esse tempo = recolher
-const NOSE = 34;     // distância do centro do jig até a argola da linha
+const NOSE = 16;     // distância do centro do jig até a argola da linha
 
 const HINTS = {
   [JigState.IDLE]: 'Toque ou Espaço para arremessar',
@@ -29,11 +29,11 @@ const SPECIES_LABEL = {
 };
 
 const SPECIES_LEN = {
-  xareu: 64,
-  robalo_flecha: 68,
-  sororoca: 74,
-  olho_de_boi: 72,
-  sardinha: 42,
+  xareu: 90,
+  robalo_flecha: 100,
+  sororoca: 92,
+  olho_de_boi: 108,
+  sardinha: 46,
 };
 
 function createFishView(species, fishTextures) {
@@ -241,7 +241,7 @@ async function start() {
     } else {
       jig.x = fight.x;
       jig.y = fight.y;
-      sound.updateDrag(fight.tension, Boolean(fight.fishPulling));
+      sound.updateDrag(fight.tension, fight.running);
     }
 
     fishManager.update(dt, jig, waterBounds);
@@ -253,7 +253,7 @@ async function start() {
     jigView.rotation = jig.angle;
     drawLine(line, jig, Boolean(fight));
 
-    const camTarget = fight ? { x: fight.x, y: fight.y } : jig;
+    const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
     camera.update(dt, camTarget);
     camera.apply(world);
@@ -287,7 +287,9 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
       fishLayer.addChild(view);
     }
     view.position.set(f.x, f.y);
-    view.scale.set(f.flipX ? -f.scale : f.scale, f.scale);
+    // f.scale já inclui a escala da espécie; aqui fica só a variação individual
+    const k = f.scale / SPECIES[f.species].scale;
+    view.scale.set(f.flipX ? -k : k, k);
     view.rotation = f.angle;
   }
   for (const [id, view] of fishViews.entries()) {
