@@ -48,6 +48,27 @@ const CSS = `
 .lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .lsj-readout{text-align:right}
 
+/* ---------- cartela de captura ---------- */
+.lsj-catch{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(2,12,28,.45);pointer-events:auto}
+.lsj-catch.open{display:flex}
+.lsj-catch-in{width:100%;max-width:380px;background:rgba(4,26,46,.88);color:var(--ui-ink);text-align:center;
+  border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:14px;backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px #0008}
+.lsj-catch h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#8fd1d0}
+.lsj-catch .nm{font-size:26px;font-weight:900;margin:2px 0}
+.lsj-catch img{width:100%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 8px #0004)}
+.lsj-catch .selo{margin:8px 0;padding:6px 10px;border-radius:10px;font-weight:800;font-size:13px;
+  background:#ffffff14;color:#bfe8e4}
+.lsj-catch .selo.done{background:linear-gradient(180deg,#ffe88a,#ffc83d);color:#5b3b00}
+.lsj-catch .stats{display:flex;gap:6px;margin-bottom:10px}
+.lsj-catch .stats div{flex:1;background:#ffffff10;border-radius:10px;padding:6px 4px;font-weight:900;font-size:16px}
+.lsj-catch .stats small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.lsj-catch .next{display:flex;gap:8px}
+.lsj-catch .next button{flex:1;padding:11px 8px;border-radius:14px;font-weight:900;font-size:14px;
+  background:var(--ui-glass);border:1px solid var(--ui-line)}
+.lsj-catch .next .go{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88}
+
 /* ---------- fim de expedição ---------- */
 .lsj-end{text-align:center;justify-content:center}
 .lsj-end h2{font-size:28px}
@@ -245,6 +266,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   overlay.appendChild(inner);
   root.appendChild(overlay);
   const endBox = el('div', 'lsj-box');
+  const catchBox = el('div', 'lsj-catch');
+  root.appendChild(catchBox);
   root.appendChild(endBox);
 
   function renderBox() {
@@ -410,7 +433,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const api = {
     root,
     box,
-    get isOpen() { return overlay.classList.contains('open') || endBox.classList.contains('open'); },
+    get isOpen() { return overlay.classList.contains('open') || catchBox.classList.contains('open') || endBox.classList.contains('open'); },
 
     openBox({ locked = false } = {}) {
       box.locked = locked;
@@ -433,6 +456,28 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       return remaining();
     },
     remaining,
+    /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
+    showCatch({ species, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
+      const cm = Math.round(41 * Math.cbrt(weightKg));
+      const points = Math.round(weightKg * 80 + 50) + (sealDone ? 100 : 0);
+      const kg = String(weightKg).replace('.', ',');
+      catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
+        + `<img src="./assets/peixes/${species}.png" alt="">`
+        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? '★ ' : '🎯 '}${seal}</div>`
+        + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
+        + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
+      const next = catchBox.querySelector('.next');
+      const mk = (text, cls, fn) => {
+        const b = el('button', cls, text);
+        b.type = 'button';
+        b.addEventListener('click', () => { catchBox.classList.remove('open'); fn(); });
+        next.appendChild(b);
+      };
+      mk('🧰 Caixa', '', onBox);
+      mk('Arremessar de novo ▸', 'go', onAgain);
+      catchBox.classList.add('open');
+      return points;
+    },
     currentJig() { return JIGS[box.jig]; },
     /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
     showExpeditionEnd({ catches, contractDone, reason }, onAgain) {

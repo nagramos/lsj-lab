@@ -188,6 +188,18 @@ async function start() {
       paused = false;
     });
   }
+  function showCatchCard(e) {
+    const byWeight = e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg;
+    const done = contractDone();
+    const seal = byWeight ? `Contrato cumprido: ${SPECIES_LABEL[CONTRACT.species]} > ${CONTRACT.minKg} kg`
+      : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
+        : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
+    paused = true;
+    ui.showCatch({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
+      onBox: () => ui.openBox(),
+      onAgain: () => { paused = false; },
+    });
+  }
   const contractDone = () => catches.some((c) => c.species === CONTRACT.species && c.weightKg > CONTRACT.minKg)
     || caughtSpecies.size >= CONTRACT.distinct;
 
@@ -205,7 +217,6 @@ async function start() {
       } else if (e.type === 'jump') {
         setBanner('SALTO! Mantenha a linha tensa!', 1.2, 'hot');
       } else if (e.type === 'caught') {
-        setBanner(`Capturado: ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)!`, 2.6, 'good');
         sound.playCaught();
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
         rhythm.reset();
@@ -215,6 +226,7 @@ async function start() {
           || caughtSpecies.size >= CONTRACT.distinct) {
           ui.setContractDone(true);
         }
+        showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
           loseLure('O dentuço cortou a linha (sem líder)!');
