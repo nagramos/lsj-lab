@@ -442,7 +442,7 @@ Side view, flat, head on the left like image 2. Transparent background. No text,
 ```
 Obs.: pedir "corpo mais largo" depois piorou muito; ficou a primeira versão.
 
-### F2–F6 · Isca 2, outras 5 cores (uma por pedido, a partir de foto)  `[ ]`
+### F2–F6 · Isca 2, outras 5 cores (uma por pedido, a partir de foto)  `[x]` → isca2-2 azul sardinha, isca2-3 holográfica, isca2-4 verde zebra, isca2-5 azul e rosa, isca2-6 prata
 - **Anexar:** `assets/jigs/isca2-1.png` (F1, formato e estilo) + a foto do Nik daquela cor
 - **Arquivo:** `assets/jigs/isca2-2.png` … `isca2-6.png`, na ordem em que chegarem · **Final:** largura 450 px
 ```text
