@@ -12,6 +12,7 @@ import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
 import { MessageQueue, TEXT } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
+import { Tutorial } from './tutorial.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -150,6 +151,7 @@ async function start() {
       jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
       applyJig(pick);
       paused = false;
+      tip('idle');
     },
   });
   const applyJig = (pick) => {
@@ -206,9 +208,11 @@ async function start() {
     onEvent: (name, { x }) => {
       if (name === 'splash') {
         rhythm.restartClock();
+        tip('fall');
         water.splash(x);
         sound.playSplash(0.6);
       } else if (name === 'cast') {
+        tip('cast');
         sound.playCast();
       } else if (name === 'jerk') {
         sound.playJerk();
@@ -228,6 +232,13 @@ async function start() {
   let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   const messages = new MessageQueue(); // uma mensagem por vez, com prioridade (ver src/messages.js)
   const say = (type, text, opts) => messages.push(type, text, opts);
+  // A11: micro-tutorial nos 2 primeiros arremessos (dispensável)
+  const tutorial = new Tutorial();
+  const tip = (event) => {
+    const text = tutorial.on(event);
+    if (text) say('tip', text);
+    ui.setTipsSkippable(tutorial.active, () => { tutorial.finish(); messages.clear('tip'); });
+  };
 
   // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
   function loseLure(why) {
@@ -281,11 +292,13 @@ async function start() {
       } else if (e.type === 'hooked') {
         hookEase = 0.25;
         haptics.play('hooked');
+        tip('hooked');
         messages.clear('action'); // a janela do FISGUE! acabou
         say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0 });
       } else if (e.type === 'jump') {
         say('action', TEXT.jump(), { sec: 1.2, key: 'jump' });
         haptics.play('jump');
+        tip('jump');
       } else if (e.type === 'caught') {
         sound.playCaught();
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente

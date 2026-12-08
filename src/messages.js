@@ -1,9 +1,10 @@
 // Fila de mensagens do jogo (sem PixiJS/DOM: testável em node).
 // Uma mensagem por vez; tipos: hint (dica de fase), action (ação: ritmo, fisgada, salto),
-// loss (perda) e catch (captura). Prioridade maior interrompe a atual; as demais esperam a vez.
+// tip (micro-tutorial), loss (perda) e catch (captura). Prioridade maior interrompe a atual; as demais esperam a vez.
 
 export const MSG_TYPES = Object.freeze({
   hint:   { priority: 0, sec: 2.2, maxWait: 0.6 },  // dica de fase: não vale esperar
+  tip:    { priority: 0.5, sec: 3.4, maxWait: 2.5 }, // micro-tutorial (A11): espera um pouco, cede a tudo
   catch:  { priority: 1, sec: 1.8, maxWait: 6 },
   loss:   { priority: 2, sec: 2.4, maxWait: 8 },
   action: { priority: 3, sec: 1.2, maxWait: 0.25 }, // tempo crítico: aparece já ou nem aparece

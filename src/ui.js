@@ -145,7 +145,9 @@ const CSS = `
   padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none}
 .lsj-status:empty{opacity:0}
 /* molduras provisórias 9-slice (SVG embutido): trocadas pelas artes do ChatGPT depois */
-.lsj-status[data-type=hint]{border-image-source:var(--frame-hint)}
+.lsj-status[data-type=hint],.lsj-status[data-type=tip]{border-image-source:var(--frame-hint)}
+.lsj-status[data-type=tip]{font-size:14px;color:var(--ui-gold)}
+.lsj-skip{font-size:11px;padding:5px 9px}
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
@@ -303,6 +305,14 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       + `<span>Caixa<small>${j.name} ${j.grams} g · ${j.color}</small></span>`
       + `<span class="n">${remaining()}</span>`;
   }
+
+  // A11: "pular dicas" enquanto o micro-tutorial está ativo
+  const skipBtn = el('button', 'lsj-pill lsj-skip', 'Pular dicas ✕');
+  skipBtn.type = 'button';
+  skipBtn.style.display = 'none';
+  right.appendChild(skipBtn);
+  let onSkip = null;
+  skipBtn.addEventListener('click', () => { skipBtn.style.display = 'none'; onSkip?.(); });
 
   // ---------- tela da Caixa ----------
   const overlay = el('div', 'lsj-box');
@@ -563,6 +573,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       endBox.classList.add('open');
     },
     setContractDone(done) { box.contractDone = done; },
+    /** Mostra/esconde o "Pular dicas" do micro-tutorial. */
+    setTipsSkippable(on, skip) {
+      onSkip = skip ?? onSkip;
+      const want = on ? '' : 'none';
+      if (skipBtn.style.display !== want) skipBtn.style.display = want;
+    },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
     refresh() { renderBoxBtn(); },
 
@@ -575,7 +591,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       const host = root.getBoundingClientRect();
       return dockIn.getBoundingClientRect().top - host.top;
     },
-    /** type: hint | action | loss | catch (molduras 9-slice em CSS). */
+    /** type: hint | tip | action | loss | catch (molduras 9-slice em CSS). */
     setMessage(text, type = 'hint') {
       if (status.textContent !== text) status.textContent = text;
       if (status.dataset.type !== type) status.dataset.type = type;
