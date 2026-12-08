@@ -1,6 +1,18 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
+// Moldura provisória 9-slice: retângulo de cantos arredondados em SVG (fundo + contorno duplo).
+function frameURI(fill, stroke) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect x="2" y="2" width="52" height="52" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="3"/><rect x="6.5" y="6.5" width="43" height="43" rx="10" fill="none" stroke="#ffffff33" stroke-width="1.5"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const FRAMES = {
+  hint: ['#06384acc', '#7dd3fc88'],
+  action: ['#e84335', '#fff3d6'],
+  loss: ['#7a1a22e6', '#ffb4a8'],
+  catch: ['#187846e6', '#d8ffe9'],
+};
+
 export const JIGS = Object.freeze([
   { id: 'jig-1', name: 'Micro Dart', grams: 7, note: 'alcance curto, canal raso, peixes ariscos', bars: [0.55, 0.3, 0.45] },
   { id: 'jig-2', name: 'Compact Bullet', grams: 15, note: 'afunda rápido, corta vento e correnteza', bars: [0.9, 0.6, 0.35] },
@@ -131,15 +143,18 @@ const CSS = `
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
 .lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
-  max-width:calc(100% - 28px);text-align:center;background:var(--ui-glass);border:1px solid rgba(125,211,252,.27);
-  color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .2s;white-space:normal}
+  max-width:calc(100% - 28px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
+  border:10px solid transparent;border-image-slice:14 fill;border-image-repeat:stretch;border-image-width:10px;
+  padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none}
 .lsj-status:empty{opacity:0}
-.lsj-status.hot{background:#e84335;border-color:#fff3d6;animation:lsj-pulse .6s infinite alternate}
-.lsj-status.good{background:rgba(24,120,70,.85)}
+/* molduras provisórias 9-slice (SVG embutido): trocadas pelas artes do ChatGPT depois */
+.lsj-status[data-type=hint]{border-image-source:var(--frame-hint)}
+.lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
+.lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
+.lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
 @keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,transparent,#021423e6 38%);pointer-events:none}
+  background:linear-gradient(180deg,transparent 0,#021423f2 14px);pointer-events:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 12px}
 .lsj-panel:empty{display:none}
@@ -232,6 +247,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
+  for (const [k, [f, st]] of Object.entries(FRAMES)) root.style.setProperty(`--frame-${k}`, frameURI(f, st));
   document.body.appendChild(root);
 
   // ---------- estado da caixa ----------
@@ -342,6 +358,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
 
   // ---------- status + dock ----------
   const status = el('div', 'lsj-status');
+  status.dataset.type = 'hint';
   root.appendChild(status);
 
   const dock = el('div', 'lsj-dock');
@@ -535,9 +552,15 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     get mode() { return mode; },
     setMode,
     panel,
-    setStatus(text, tone = '') {
+    /** Y (px, a partir do topo do jogo) em que começa a base com barras e botões; o peixe não passa daqui. */
+    dockTop() {
+      const host = root.getBoundingClientRect();
+      return dockIn.getBoundingClientRect().top - host.top;
+    },
+    /** type: hint | action | loss | catch (molduras 9-slice em CSS). */
+    setMessage(text, type = 'hint') {
       if (status.textContent !== text) status.textContent = text;
-      status.className = `lsj-status${tone ? ` ${tone}` : ''}`;
+      if (status.dataset.type !== type) status.dataset.type = type;
     },
     setPower(p, meters) {
       powerFill.style.width = `${Math.round(p * 100)}%`;

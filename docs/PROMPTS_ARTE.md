@@ -15,3 +15,23 @@ Hoje o fundo da coluna d'água é preto (`background: 0x020c1c`). Estes prompts 
 > Sprite sheet on transparent background: 6 underwater props for a 2D fishing game — two kelp strands, a tangle of old fishing line with a rusty jig, a pointed rock, a cluster of mussels, a starfish. Same 'Tinta & Glow' style, side view, evenly spaced, no text.
 
 Integração (Claude/Antigravity): camada em `scene-water.js` na base da coluna d'água (parallax leve) e, no costão, marcar as áreas de enrosco visíveis.
+
+---
+
+# Prompts de arte — Pacote 4 (mensagens, molduras, ícones e letras de pincel)
+
+Hoje as mensagens usam molduras provisórias em CSS 9-slice (`frameURI` em `src/ui.js`, variáveis `--frame-hint|action|loss|catch`). Estes prompts geram a arte que as substitui. Salvar em `assets/ui/` e enviar os PNGs (fundo transparente).
+
+## 1) Molduras 9-slice (4 tipos)
+
+> Create a sprite sheet on a fully transparent background, 4 rows × 1 column, each cell 512×192 px. Four hand-inked banner frames for a mobile fishing game HUD, built to be used as 9-slice (nine-patch): rounded rectangle, uniform border thickness of about 24 px, perfectly flat and uniform centre area (no ornaments in the centre), corners of 28 px radius, nothing that would distort when the centre is stretched horizontally. Style 'Tinta & Glow': Japanese sumi-e ink outline with a slightly dry-brush edge, painterly watercolor fill, subtle inner glow. Row 1 HINT: deep teal fill (#06384a), pale cyan outline. Row 2 ACTION: hot vermilion fill (#e84335), cream outline, brighter glow. Row 3 LOSS: dark wine red fill (#7a1a22), pink-cream outline, slightly torn bottom edge. Row 4 CATCH: sea green fill (#187846), pale mint outline, small glow. Centre area flat colour, no text, no icons, no shadows outside the frame.
+
+## 2) Ícones (8)
+
+> Sprite sheet on transparent background, 4 columns × 2 rows, each icon 128×128 px, same 'Tinta & Glow' sumi-e ink and watercolor style, thick brush outline, cream and vermilion accents, single glow. Icons in order: 1 fishing hook, 2 cut fishing line (two frayed ends), 3 rocks with a tangled line (snag), 4 fish jumping out of water, 5 jig lure (silver, side view), 6 lure box (small tackle box), 7 new-species star badge, 8 fish with trophy ribbon. Centred, even spacing, no text, no background.
+
+## 3) Letras de pincel (palavras de ação)
+
+> Sprite sheet on transparent background, 2 columns × 4 rows, each cell 640×200 px. Bold hand-lettered Brazilian-Portuguese words in thick sumi-e brush calligraphy with dry-brush texture, slightly slanted upward, white-cream ink with a dark navy outline and a soft warm glow ('Tinta & Glow'). Words, one per cell, with their accents exactly as written: FISGUE! / ÓTIMO! / SALTO! / CORTOU! / ENROSCOU! / ESCAPOU! / NA CAIXA! / ESPÉCIE NOVA! Letters must be crisp and legible at 160 px width on a phone, no extra decorations that look like letters, no background.
+
+Integração (Antigravity): frames viram `border-image` (slice 24) no lugar do SVG provisório; ícones entram à esquerda do texto da mensagem; as palavras de pincel aparecem grandes e curtas (0,8 s) nas mensagens de ação.
