@@ -318,8 +318,13 @@ async function start() {
   const glow = new Graphics();
   glow.blendMode = 'add';
   world.addChild(water.back, fishLayer, line, glow, jigView, water.front);
+  // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
+  const fishMask = new Graphics();
+  let maskBottom = -1;
+  let maskWidth = 0;
+  fishLayer.mask = fishMask;
 
-  app.stage.addChild(world);
+  app.stage.addChild(world, fishMask);
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
@@ -365,7 +370,17 @@ async function start() {
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
-    camera.insetBottom = app.screen.height * DOCK_RESERVE; // o peixe nunca fica atrás dos botões
+    // base real do HUD (muda com o modo: força, ritmo, tensão); DOCK_RESERVE só como reserva se não der para medir
+    const dockTop = ui.dockTop();
+    const cut = dockTop > 40 ? dockTop - 4 : app.screen.height * (1 - DOCK_RESERVE);
+    const inset = app.screen.height - cut;
+    // suaviza a troca de modo (a base do HUD muda de altura) para a câmera não dar tranco
+    camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * Math.min(1, dt * 10) : inset;
+    if (Math.abs(cut - maskBottom) > 0.5 || maskWidth !== app.screen.width) {
+      maskBottom = cut;
+      maskWidth = app.screen.width;
+      fishMask.clear().rect(-50, -50, maskWidth + 100, cut + 50).fill(0xffffff);
+    }
     camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);

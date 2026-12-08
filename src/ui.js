@@ -154,7 +154,7 @@ const CSS = `
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
 @keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,transparent,#021423e6 38%);pointer-events:none}
+  background:linear-gradient(180deg,transparent 0,#021423f2 14px);pointer-events:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 12px}
 .lsj-panel:empty{display:none}
@@ -552,6 +552,11 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     get mode() { return mode; },
     setMode,
     panel,
+    /** Y (px, a partir do topo do jogo) em que começa a base com barras e botões; o peixe não passa daqui. */
+    dockTop() {
+      const host = root.getBoundingClientRect();
+      return dockIn.getBoundingClientRect().top - host.top;
+    },
     /** type: hint | action | loss | catch (molduras 9-slice em CSS). */
     setMessage(text, type = 'hint') {
       if (status.textContent !== text) status.textContent = text;
