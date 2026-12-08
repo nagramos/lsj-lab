@@ -193,12 +193,15 @@ async function start() {
     sardinha: sardinhaTex,
   };
 
-  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART
+  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART.
+  // Carregam em paralelo e sem segurar o início: até chegar, a deformação procedural cobre.
   const poseTextures = {};
   for (const [sp, poses] of Object.entries(POSE_ART)) {
-    poseTextures[sp] = {};
+    poseTextures[sp] = {}; // o mesmo objeto fica preso a cada peixe e é preenchido quando a imagem chega
     for (const pose of poses.filter((q) => q !== CARD_POSE)) {
-      try { poseTextures[sp][pose] = await Assets.load(`./assets/peixes/${sp}_${pose}.png`); } catch { /* sem a arte: usa a deformação */ }
+      Assets.load(`./assets/peixes/${sp}_${pose}.png`)
+        .then((t) => { poseTextures[sp][pose] = t; })
+        .catch(() => { /* sem a arte: usa a deformação */ });
     }
   }
 

@@ -72,7 +72,8 @@ test('toda pose registrada em POSE_ART tem o arquivo no repositório', () => {
 import { catchImage } from '../src/fish-anim.js';
 test('catchImage usa a pose catch quando existe, senão o sprite de nado', () => {
   assert.equal(catchImage('sororoca'), './assets/peixes/sororoca_catch.png');
-  assert.equal(catchImage('xareu'), './assets/peixes/xareu.png');
+  for (const sp of ['xareu', 'robalo_flecha', 'olho_de_boi']) assert.equal(catchImage(sp), `./assets/peixes/${sp}_catch.png`);
+  assert.equal(catchImage('sardinha'), './assets/peixes/sardinha.png');
 });
 
 test('A8: depthTint escurece com a profundidade, sem mexer na superfície', async () => {

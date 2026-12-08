@@ -12,8 +12,12 @@
 export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike']);
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
+const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch']);
 export const POSE_ART = {
-  sororoca: ['jump', 'shake', 'tired', 'strike', 'catch'],
+  sororoca: ALL_POSES,
+  xareu: ALL_POSES,
+  robalo_flecha: ALL_POSES,
+  olho_de_boi: ALL_POSES,
 };
 
 /** 'catch' não é pose do mar: é a imagem da cartela de captura. */
