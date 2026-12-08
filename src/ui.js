@@ -1,7 +1,7 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
-import { BOX_LURES } from './jigs.js';
+import { BOX_LURES, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal } from './jigs.js';
 
 // A9: molduras 9-slice, letras de pincel e ícones pintados (assets/ui, ver docs/arte/FILA.md).
 const UI_ART = './assets/ui';
@@ -13,8 +13,8 @@ const iconSrc = (i) => `${UI_ART}/icon-${i}.png`;
 export const JIGS = BOX_LURES;
 
 export const SCENARIOS = Object.freeze([
-  { id: 'costao', name: 'Costão Rochoso', sub: 'Amanhecer • risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
-  { id: 'praia', name: 'Praia de Arrebentação', sub: 'Entardecer • risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
+  { id: 'costao', name: 'Costão Rochoso', sub: 'risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
+  { id: 'praia', name: 'Praia de Arrebentação', sub: 'risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
 ]);
 
 // A12a: o contrato agora gira por expedição (src/contracts.js); main.js manda texto e progresso por setContract.
@@ -93,6 +93,8 @@ const CSS = `
 .lsj-scn button{position:relative;border:2px solid #fff;border-radius:14px;overflow:hidden;height:96px;background:#087789 center 30%/cover}
 .lsj-scn span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;text-align:left;
   background:linear-gradient(0deg,#021423ee,transparent);font-size:12px;font-weight:900;line-height:1.15}
+.lsj-light-note{margin-top:4px;font-size:11px;font-weight:700;color:var(--ui-dim)}
+.lsj-scn-bg{position:absolute;inset:0;background:center 30%/cover}
 .lsj-scn small{display:block;font-weight:700;font-size:10px;color:var(--ui-gold)}
 .lsj-scn .sel,.lsj-slot.sel{outline:3px solid #ff5a35;outline-offset:-3px}
 .lsj-scn .sel::after,.lsj-slot.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;
@@ -277,6 +279,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     locked: false,                   // true = só consulta (jig em campo)
     leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
     expedition: 1,
+    lights: { ...SCENARIO_LIGHT },   // Pacote 8: luz de cada ponto nesta expedição (main.js sorteia)
     confirmEnd: false,               // A12b: 1º toque em "Encerrar" pede confirmação
     contract: { text: '', have: 0, need: 1, done: false },
   };
@@ -335,6 +338,15 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   root.appendChild(catchBox);
   root.appendChild(endBox);
 
+  // Pacote 8: quanto a cor rende na luz do ponto escolhido
+  function lightNote(j) {
+    const light = box.lights[box.scenario];
+    const pct = Math.round((colorAppeal(j.id, light) - 1) * 100);
+    const name = (LIGHT_LOOK[light] || LIGHT_LOOK.golden).name;
+    const say = pct > 0 ? `<b>+${pct}%</b> de atração` : pct < 0 ? `<b>${pct}%</b> de atração` : 'atração normal';
+    return `<div class="lsj-light-note">Cor nesta luz (${name}): ${say}</div>`;
+  }
+
   function renderBox() {
     const j = JIGS[box.jig];
     inner.innerHTML = '';
@@ -343,9 +355,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
     const scn = el('div', 'lsj-scn');
     for (const s of SCENARIOS) {
-      const b = el('button', box.scenario === s.id ? 'sel' : '', `<span>${s.name}<small>${s.sub}</small></span>`);
+      const look = LIGHT_LOOK[box.lights[s.id]] || LIGHT_LOOK.golden;
+      const b = el('button', box.scenario === s.id ? 'sel' : '', `<i class="lsj-scn-bg"></i><span>${s.name}<small>${look.name} • ${s.sub}</small></span>`);
       b.type = 'button';
-      b.style.backgroundImage = `url(${s.img})`;
+      const bg = b.querySelector('.lsj-scn-bg');
+      bg.style.backgroundImage = `url(${s.img})`;
+      bg.style.filter = look.css;
       b.disabled = box.locked;
       b.addEventListener('click', () => { box.scenario = s.id; renderBox(); });
       scn.appendChild(b);
@@ -373,6 +388,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     const [fall, reach, vib] = j.bars;
     inner.appendChild(el('div', 'lsj-card',
       `<b>${j.name} ${j.grams} g</b> (${j.color}) — ${j.note}.`
+      + lightNote(j)
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
@@ -615,6 +631,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
       endBox.appendChild(inner);
       endBox.classList.add('open');
     },
+    /** Luz de cada ponto de pesca nesta expedição: { costao: 'noite', praia: 'sol' }. */
+    setLights(lights) { box.lights = { ...lights }; },
     /** Contrato da expedição: { text, have, need, done }. */
     setContract(c) { box.contract = c; },
     /** Liga o "toque para pular" das dicas do micro-tutorial. */

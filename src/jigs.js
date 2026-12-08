@@ -8,10 +8,47 @@
 //   sobe pouco no lift, cai planando "hira-hira" e ondula/pisca até no recolhimento reto.
 //   Pesquisa e fontes: docs/PLANO_JIGS.md.
 
-/** Luzes possíveis do cenário. Hoje: costão = amanhecer e praia = entardecer, os dois 'golden'. */
+/** Luzes possíveis do cenário. Pacote 8: cada expedição sorteia uma luz por ponto de pesca (rollLights). */
 export const LIGHTS = Object.freeze(['sol', 'golden', 'nublado', 'noite']);
+/** Luz de cada ponto quando nada foi sorteado (simulador, testes). */
 export const SCENARIO_LIGHT = Object.freeze({ costao: 'golden', praia: 'golden' });
 export const DEFAULT_LIGHT = 'golden';
+
+// Aparência de cada luz (barato no celular: só tint multiplicado nas camadas + força dos raios + filtro CSS no card).
+//   tint   cor multiplicada na cena (0xffffff = arte original, que já é hora dourada)
+//   rays   multiplicador do alpha dos god rays
+//   glow   força do brilho das cores glow (efeito no motor)
+//   css    filtro do card do ponto de pesca na Caixa
+//   weight chance no sorteio
+export const LIGHT_LOOK = Object.freeze({
+  sol: Object.freeze({ name: 'Sol', tint: 0xf4fbff, rays: 1.35, glow: 0.25, css: 'saturate(1.15) brightness(1.08)', weight: 0.3 }),
+  golden: Object.freeze({ name: 'Hora dourada', tint: 0xffffff, rays: 1.0, glow: 0.4, css: 'none', weight: 0.3 }),
+  nublado: Object.freeze({ name: 'Nublado', tint: 0xa7b2ba, rays: 0.3, glow: 0.65, css: 'saturate(.45) brightness(.82)', weight: 0.2 }),
+  noite: Object.freeze({ name: 'Noite', tint: 0x4d6390, rays: 0, glow: 1.0, css: 'saturate(.55) brightness(.42) hue-rotate(15deg)', weight: 0.2 }),
+});
+
+/** Meio caminho entre o tint e o branco: a isca fica legível mesmo à noite. */
+export const softTint = (c) => (((((c >> 16) & 255) + 255) >> 1) << 16) | (((((c >> 8) & 255) + 255) >> 1) << 8) | (((c & 255) + 255) >> 1);
+
+function rollOne(rng) {
+  let r = rng() * LIGHTS.reduce((a, l) => a + LIGHT_LOOK[l].weight, 0);
+  for (const l of LIGHTS) { r -= LIGHT_LOOK[l].weight; if (r < 0) return l; }
+  return DEFAULT_LIGHT;
+}
+
+/**
+ * Luz de cada ponto de pesca nesta expedição. `need` = { light, scenario } do contrato:
+ * se o contrato pede uma luz, ela aparece em pelo menos um ponto (no ponto pedido, se houver).
+ */
+export function rollLights(rng = Math.random, need = {}) {
+  const out = Object.fromEntries(Object.keys(SCENARIO_LIGHT).map((k) => [k, rollOne(rng)]));
+  if (need.light && !Object.values(out).includes(need.light)) {
+    const keys = Object.keys(out);
+    const k = need.scenario && out[need.scenario] ? need.scenario : keys[Math.floor(rng() * keys.length) % keys.length];
+    out[k] = need.light;
+  } else if (need.light && need.scenario && out[need.scenario] !== need.light) out[need.scenario] = need.light;
+  return out;
+}
 
 // Cores por modelo (assets/jigs/<arte>-<n>.png). light: atração da cor em cada luz:
 // prata e holográfica precisam de luz; glow ganha no escuro e no nublado; sólidas variam pouco.

@@ -34,6 +34,7 @@ const FRAGMENT = `
 precision highp float;
 in vec2 vPos;
 uniform float uTime;
+uniform vec3 uTint; // luz do cenário (Pacote 8): o shader não herda o tint do container
 const float WATER = ${WATER.toFixed(1)};
 const float COLUMN = ${COLUMN_TOP.toFixed(1)};
 const float BOTTOM = ${SURFACE_BOTTOM.toFixed(1)};
@@ -58,6 +59,7 @@ void main() {
   color = mix(color, vec3(0.86, 0.97, 1.0), crest * 0.85);
 
   float alpha = inside * max(body, glint * 0.5);
+  color *= uTint;
   gl_FragColor = vec4(color * alpha, alpha); // alpha pré-multiplicado
 }`;
 
@@ -96,6 +98,7 @@ export class WaterScene {
     this.front = new Container(); // desenhado na frente do jig
     this.parallaxLayers = [];     // [{ node, factor }] para a câmera
     this.rays = [];
+    this.rayGain = 1; // luz do cenário: sol forte, nublado fraco, noite sem raios
     this.particles = [];
     this.drops = [];
 
@@ -178,6 +181,20 @@ export class WaterScene {
     this.shore.visible = key === 'costao';
     this.beach.visible = key === 'praia';
     if (this.seabeds) for (const [k, node] of Object.entries(this.seabeds)) node.visible = k === key;
+  }
+
+  /**
+   * Luz do cenário (Pacote 8): tint multiplicado nas camadas (custo zero por frame), raios e superfície.
+   * look = { tint, rays } (LIGHT_LOOK em jigs.js).
+   */
+  setLight(look) {
+    this.light = look;
+    this.back.tint = look.tint;
+    this.front.tint = look.tint;
+    this.rayGain = look.rays;
+    for (const r of this.rays) r.sprite.visible = look.rays > 0;
+    const c = look.tint;
+    this.waterShader.resources.water.uniforms.uTint = new Float32Array([((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]);
   }
 
   #buildSeabed() {
@@ -287,7 +304,7 @@ export class WaterScene {
     });
     this.waterShader = Shader.from({
       gl: { vertex: VERTEX, fragment: FRAGMENT },
-      resources: { water: { uTime: { value: 0, type: 'f32' } } },
+      resources: { water: { uTime: { value: 0, type: 'f32' }, uTint: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' } } },
     });
     this.back.addChild(new Mesh({ geometry, shader: this.waterShader }));
   }
@@ -305,7 +322,7 @@ export class WaterScene {
 
     for (const ray of this.rays) {
       const wave = Math.sin(this.time * ray.speed + ray.phase);
-      ray.sprite.alpha = ray.alpha * (0.65 + 0.35 * wave);
+      ray.sprite.alpha = Math.min(1, ray.alpha * this.rayGain) * (0.65 + 0.35 * wave);
       ray.sprite.x = ray.x + wave * 18;
       ray.sprite.skew.x = -0.18 + wave * 0.03;
     }

@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT, modelOf } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
@@ -154,7 +154,10 @@ async function start() {
       spot = scenario;
       water.setScenario(scenario);
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
-      jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
+      jig.light = lights[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
+      water.setLight(LIGHT_LOOK[jig.light]);
+      lightLayers.forEach((n) => { n.tint = LIGHT_LOOK[jig.light].tint; });
+      jigView.tint = softTint(LIGHT_LOOK[jig.light].tint);
       applyJig(pick);
       paused = false;
       tip('idle');
@@ -172,13 +175,20 @@ async function start() {
   let spot = 'costao'; // ponto de pesca atual (o contrato pode pedir cenário/luz)
   // A12a: contrato sorteado por expedição, nunca igual ao anterior
   let contract = pickContract();
+  // Pacote 8: luz de cada ponto sorteada por expedição; ?luz=noite força a luz (teste no celular)
+  const forcedLight = LIGHTS.find((l) => l === new URLSearchParams(location.search).get('luz'));
+  const rollExpeditionLights = () => (forcedLight ? { costao: forcedLight, praia: forcedLight } : rollLights(Math.random, contract.where));
+  let lights = rollExpeditionLights();
   const contractView = () => ({ text: contractText(contract), ...contractProgress(contract, catches) });
   ui.setContract(contractView());
+  ui.setLights(lights);
   const newExpedition = () => {
     catches = [];
     caughtSpecies.clear();
     contract = pickContract(Math.random, contract.id);
+    lights = rollExpeditionLights();
     ui.setContract(contractView());
+    ui.setLights(lights);
   };
   const rhythm = new Rhythm();
   const fx = { flash: 0 }; // brilho metálico do jerk certo
@@ -363,6 +373,7 @@ async function start() {
   const glow = new Graphics();
   glow.blendMode = 'add';
   world.addChild(water.back, fishLayer, rod, line, glow, jigView, water.front);
+  const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
   // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
   const fishMask = new Graphics();
   let maskBottom = -1;
