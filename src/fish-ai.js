@@ -30,6 +30,8 @@ export const SPECIES = Object.freeze({
     zone: [0, 0.5], home: [0.08, 0.3], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
     window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
+    // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
+    toothy: { chance: 0.35, leaderChance: 0.1 },
   },
   olho_de_boi: {
     len: 215, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
@@ -50,6 +52,9 @@ const FIGHT = {
   captureRadius: 120, // peixes maiores: o corpo não atravessa o pesqueiro
 };
 
+// Custo do líder reforçado: peixe desconfia e a janela de mordida encurta (provisório).
+export const LEADER_WINDOW_FACTOR = 0.85;
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -66,7 +71,7 @@ export class FishManager {
     this.rodTip = rodTip;
     this.onEvent = onEvent;
     this.rng = rng;
-    this.leader = false; // líder reforçado: espécies com `toothy` cortam a linha sem ele
+    this.leader = false; // líder reforçado: reduz a chance de corte das espécies `toothy`
     this.counts = { xareu: 3, robalo_flecha: 3, sororoca: 3, olho_de_boi: 2, sardinha: 21, ...counts };
     this.reset();
   }
@@ -342,7 +347,7 @@ export class FishManager {
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
       this._setState(f, FishState.STRIKE);
-      this._emit('strike', f, { window: s.window });
+      this._emit('strike', f, { window: this._window(s) });
     } else if (f.interest <= 0 || f.stateTime > 6) {
       this._giveUp(f);
     }
@@ -359,7 +364,7 @@ export class FishManager {
     this._steer(f, jig.x, jig.y, s.strikeSpeed * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
-    if (f.stateTime >= s.window || !this._jigInWater(jig)) {
+    if (f.stateTime >= this._window(s) || !this._jigInWater(jig)) {
       this._emit('missed', f);
       this._startFlee(f);
     }
@@ -389,6 +394,18 @@ export class FishManager {
 
   // ---------- briga ----------
 
+  _window(s) {
+    return s.window * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+  }
+
+  /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */
+  _biteChance(s) {
+    const t = s.toothy;
+    if (!t) return 0;
+    if (t === true) return this.leader ? 0 : 1;
+    return this.leader ? t.leaderChance : t.chance;
+  }
+
   _hook(f) {
     const s = SPECIES[f.species];
     this.hooked = f;
@@ -396,6 +413,8 @@ export class FishManager {
     Object.assign(f, {
       tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
       running: true, runTimer: this._rand(...s.run), runSide: 1, shakeTime: 0, jump: null,
+      // sorteio feito na fisgada: o jogador não sabe se este peixe corta a linha
+      biteT: this.rng() < this._biteChance(s) ? this._rand(1.4, 2.8) : undefined,
     });
     this._setState(f, FishState.HOOKED);
     this._emit('hooked', f, { weightKg: f.weightKg });
@@ -513,9 +532,9 @@ export class FishManager {
     const facing = (Math.sign(f.x - p.x) || 1) * f.runSide;
     this._orient(f, facing * 100 * u, f.vy, dt);
 
-    // Dentuço (Sawara/Barracuda) sem líder reforçado corta a linha em poucos segundos
-    if (s.toothy && !this.leader) {
-      f.biteT = (f.biteT ?? this._rand(1.4, 2.8)) - dt;
+    // Peixe dentado sorteado na fisgada corta a linha em poucos segundos
+    if (f.biteT !== undefined) {
+      f.biteT -= dt;
       if (f.biteT <= 0) { f.biteT = undefined; return this._escape(f, 'bite_off'); }
     }
 

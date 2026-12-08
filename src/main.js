@@ -84,7 +84,8 @@ async function start() {
   const ui = createUI({
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; },
-    onStart: ({ scenario, jig: pick }) => {
+    onStart: ({ scenario, jig: pick, leader }) => {
+      fishManager.leader = Boolean(leader);
       water.setScenario(scenario);
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
       applyJig(pick);
@@ -229,7 +230,7 @@ async function start() {
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
-          loseLure('O dentuço cortou a linha (sem líder)!');
+          loseLure('Os dentes da sororoca cortaram a linha!');
         } else {
           const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
           setBanner(`Escapou (${why})!`, 2.2);
