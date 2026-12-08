@@ -199,6 +199,9 @@ async function start() {
     }
   }
 
+  // cartela de captura: baixa as imagens antes (a primeira captura não abre com o espaço da foto vazio)
+  for (const sp of Object.keys(SPECIES)) { const im = new Image(); im.src = catchImage(sp); }
+
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
