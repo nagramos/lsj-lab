@@ -148,6 +148,7 @@ async function start() {
     vibrate: haptics,
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; ctl?.cancelInput(); },
+    onEndExpedition: () => endExpedition('Você encerrou a expedição.'),
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
       spot = scenario;
@@ -279,14 +280,20 @@ async function start() {
       say('loss', TEXT.lureCount(left), { sec: 1.8, ...MSG_ART.lureCount });
       return;
     }
+    endExpedition(`${why} Sem iscas na caixa.`);
+  }
+  // Fim da expedição: troféus + contrato; "Nova expedição" sorteia outro contrato e reabre a Caixa.
+  function endExpedition(reason) {
     paused = true;
     ctl.cancelInput();
-    ui.showExpeditionEnd({ catches, contract: contractView(), reason: why }, () => {
+    jig.reset();
+    rhythm.reset();
+    ui.showExpeditionEnd({ catches, contract: contractView(), reason }, () => {
       newExpedition();
       messages.reset();
       fishManager.reset();
       applyJig(ui.currentJig());
-      paused = false;
+      ui.openBox();
     });
   }
   function showCatchCard(e) {

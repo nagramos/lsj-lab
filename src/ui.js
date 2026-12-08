@@ -126,6 +126,10 @@ const CSS = `
   color:#fff;background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));
   box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
 .lsj-cta:active{transform:translateY(2px)}
+/* A12b: encerrar expedição (secundário, com confirmação no próprio botão) */
+.lsj-end-exp{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ui-dim)}
+.lsj-end-exp button{border:1.5px solid #ffffff44;border-radius:12px;padding:9px 14px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
+.lsj-end-exp button.warn{border-color:#ff7054;color:#ffd9cf;background:#5a1d14e8}
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
 .lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
@@ -254,7 +258,7 @@ const el = (tag, cls, html) => {
   return node;
 };
 
-export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
+export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vibrate = null }) {
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -273,6 +277,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     locked: false,                   // true = só consulta (jig em campo)
     leader: false,                   // líder reforçado (reduz corte de dentes; peixe desconfia mais)
     expedition: 1,
+    confirmEnd: false,               // A12b: 1º toque em "Encerrar" pede confirmação
     contract: { text: '', have: 0, need: 1, done: false },
   };
   const contractLine = (c, missLabel = '🎯 Contrato') => el('div', `lsj-contract${c.done ? ' done' : ''}`,
@@ -385,6 +390,30 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
     cta.type = 'button';
     cta.addEventListener('click', () => api.closeBox(true));
     inner.appendChild(cta);
+
+    // A12b: encerrar a expedição na hora (só com o jig na mão), com confirmação
+    if (!box.locked && onEndExpedition) {
+      const endRow = el('div', 'lsj-end-exp');
+      const mk = (text, cls, fn) => {
+        const b = el('button', cls, text);
+        b.type = 'button';
+        b.addEventListener('click', fn);
+        endRow.appendChild(b);
+      };
+      if (!box.confirmEnd) {
+        mk('🏁 Encerrar expedição', '', () => { box.confirmEnd = true; renderBox(); });
+      } else {
+        endRow.appendChild(el('span', '', 'Encerrar e ver os troféus?'));
+        mk('Cancelar', '', () => { box.confirmEnd = false; renderBox(); });
+        mk('Encerrar', 'warn', () => {
+          box.confirmEnd = false;
+          overlay.classList.remove('open');
+          renderBoxBtn();
+          onEndExpedition();
+        });
+      }
+      inner.appendChild(endRow);
+    }
   }
 
 
@@ -516,6 +545,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
 
     openBox({ locked = false } = {}) {
       box.locked = locked;
+      box.confirmEnd = false;
       renderBox();
       overlay.classList.add('open');
       overlay.scrollTop = 0;
@@ -558,13 +588,13 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
       return points;
     },
     currentJig() { return JIGS[box.jig]; },
-    /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
+    /** Fim da expedição (bandeja vazia ou "Encerrar expedição"): troféus e contrato. */
     showExpeditionEnd({ catches, contract, reason }, onAgain) {
       const total = catches.reduce((a, c) => a + c.weightKg, 0);
       endBox.innerHTML = '';
       const inner = el('div', 'lsj-box-in lsj-end');
       inner.appendChild(el('h2', '', `<img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Expedição encerrada`));
-      inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
+      inner.appendChild(el('div', 'lsj-card', reason));
       inner.appendChild(contractLine(contract, '🎯 Contrato não cumprido'));
       const list = el('ul');
       if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
