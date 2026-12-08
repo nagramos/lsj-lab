@@ -86,14 +86,19 @@ async function start() {
     onOpenBox: () => { paused = true; },
     onStart: ({ scenario, jig: pick }) => {
       water.setScenario(scenario);
-      const tex = jigTextures[pick.id];
-      jigView.texture = tex;
-      jigView.scale.set((NOSE * 2) / tex.width);
-      jig.setProfile(pick.id);
+      jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
+      applyJig(pick);
       paused = false;
     },
   });
+  const applyJig = (pick) => {
+    const tex = jigTextures[pick.id];
+    jigView.texture = tex;
+    jigView.scale.set((NOSE * 2) / tex.width);
+    jig.setProfile(pick.id);
+  };
   const caughtSpecies = new Set();
+  let catches = [];
   const rhythm = new Rhythm();
   const fx = { flash: 0 }; // brilho metálico do jerk certo
 
@@ -142,6 +147,8 @@ async function start() {
         sound.playCast();
       } else if (name === 'jerk') {
         sound.playJerk();
+      } else if (name === 'snag') {
+        loseLure('Enroscou no fundo!');
       }
     },
   });
@@ -162,6 +169,28 @@ async function start() {
     bannerTimer = sec;
   };
 
+  // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
+  function loseLure(why) {
+    const left = ui.loseCurrent();
+    jig.reset();
+    rhythm.reset();
+    if (left > 0) {
+      applyJig(ui.currentJig());
+      setBanner(`${why} Isca perdida — restam ${left}.`, 3, 'hot');
+      return;
+    }
+    paused = true;
+    ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
+      catches = [];
+      caughtSpecies.clear();
+      fishManager.reset();
+      applyJig(ui.currentJig());
+      paused = false;
+    });
+  }
+  const contractDone = () => catches.some((c) => c.species === CONTRACT.species && c.weightKg > CONTRACT.minKg)
+    || caughtSpecies.size >= CONTRACT.distinct;
+
   const fishManager = new FishManager({
     rodTip: ROD_TIP,
     onEvent: (e) => {
@@ -181,14 +210,19 @@ async function start() {
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
         rhythm.reset();
         caughtSpecies.add(e.species);
+        catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
         if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
           || caughtSpecies.size >= CONTRACT.distinct) {
           ui.setContractDone(true);
         }
       } else if (e.type === 'escaped') {
-        const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
-        setBanner(`Escapou (${why})!`, 2.2);
-        jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
+        if (e.reason === 'bite_off') {
+          loseLure('O dentuço cortou a linha (sem líder)!');
+        } else {
+          const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
+          setBanner(`Escapou (${why})!`, 2.2);
+          jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
+        }
       }
     },
   });
@@ -256,7 +290,7 @@ async function start() {
     } else if (fight) {
       hint = `${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`;
     } else {
-      hint = HINTS[jig.state];
+      hint = jig.snagEnabled && jig.snagMeter > 0.35 ? 'Preso no fundo! Dê um jerk para soltar' : HINTS[jig.state];
     }
     ui.setStatus(hint, tone);
   });

@@ -66,6 +66,7 @@ export class FishManager {
     this.rodTip = rodTip;
     this.onEvent = onEvent;
     this.rng = rng;
+    this.leader = false; // líder reforçado: espécies com `toothy` cortam a linha sem ele
     this.counts = { xareu: 3, robalo_flecha: 3, sororoca: 3, olho_de_boi: 2, sardinha: 21, ...counts };
     this.reset();
   }
@@ -511,6 +512,12 @@ export class FishManager {
     // Enquanto briga, o peixe olha para longe da vara.
     const facing = (Math.sign(f.x - p.x) || 1) * f.runSide;
     this._orient(f, facing * 100 * u, f.vy, dt);
+
+    // Dentuço (Sawara/Barracuda) sem líder reforçado corta a linha em poucos segundos
+    if (s.toothy && !this.leader) {
+      f.biteT = (f.biteT ?? this._rand(1.4, 2.8)) - dt;
+      if (f.biteT <= 0) { f.biteT = undefined; return this._escape(f, 'bite_off'); }
+    }
 
     // Desfechos
     if (f.stamina === 0 && dist <= radius) return this._land(f);

@@ -28,6 +28,9 @@ export const TUNING = {
   jerkDrag: 4,
   strongJerk: 1.35,       // multiplicador do impulso quando acerta o ritmo
   retrieveSpeed: 220,
+  snagFillBottom: 0.3,    // /s parado no fundo (enrosco em ~3,3 s)
+  snagFillDrag: 0.5,      // /s recolhendo arrastado no fundo
+  snagFree: 0.55,         // um jerk bem dado alivia isto do medidor
   autoRetrieveX: 560,     // chegou perto do costão: recolhe sozinho
   floorY: 1030,
   ceilingY: WORLD.waterY + 25,
@@ -57,6 +60,7 @@ export class JigPhysics {
   /** onEvent(nome, jig): 'cast', 'splash', 'jerk', 'bottom', 'landed' */
   constructor({ onEvent = () => {} } = {}) {
     this.onEvent = onEvent;
+    this.snagEnabled = false; // costão: o fundo prende; praia (areia): não
     this.appeal = 1; // multiplicador de atração (ritmo do jerk), lido por fish-ai
     this.setProfile('jig-3');
     this.reset();
@@ -79,6 +83,7 @@ export class JigPhysics {
     this.appeal = 1;
     this.phase = Math.PI / 2;
     this.swing = 1;
+    this.snagMeter = 0;
     this.#enter(JigState.IDLE);
   }
 
@@ -116,6 +121,7 @@ export class JigPhysics {
     }
     if (this.state !== JigState.FALL) return;
     const k = strong ? TUNING.strongJerk : 1;
+    if (this.onBottom) this.snagMeter = Math.max(0, this.snagMeter - TUNING.snagFree);
     this.jerkFrom = { vx: this.vx, vy: this.onBottom ? 0 : this.vy };
     this.jerkPeak = { vx: this.p.jerkVx * k, vy: this.p.jerkVy * k };
     this.onBottom = false;
@@ -177,6 +183,7 @@ export class JigPhysics {
     if (this.onBottom) {
       this.vx = this.vy = 0;
       this.angle = approach(this.angle, 0, 8, dt);
+      this.#snag(dt, TUNING.snagFillBottom);
       return;
     }
     // folha seca: o balanço cresce aos poucos depois do jerk (linha frouxa)
@@ -224,6 +231,15 @@ export class JigPhysics {
     }
   }
 
+  #snag(dt, rate) {
+    if (!this.snagEnabled) return;
+    this.snagMeter = Math.min(1, this.snagMeter + rate * dt);
+    if (this.snagMeter >= 1) {
+      this.snagMeter = 0;
+      this.onEvent('snag', this);
+    }
+  }
+
   #updateRetrieve(dt) {
     // 1) sobe até a superfície junto ao costão; 2) sai da água até a vara
     const goal = this.lifting ? ROD_TIP : { x: 430, y: WORLD.waterY + 6 };
@@ -247,6 +263,9 @@ export class JigPhysics {
     this.vy = (dy / distance) * TUNING.retrieveSpeed;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
+    if (!this.lifting && this.y > TUNING.floorY - 30) this.#snag(dt, TUNING.snagFillDrag);
+    else this.snagMeter = Math.max(0, this.snagMeter - dt * 0.4);
+    if (this.state !== JigState.RETRIEVE) return;
     const heading = Math.atan2(-this.vy, -this.vx); // cabeça aponta para onde vai
     const target = this.lifting ? Math.PI / 2 : heading + Math.sin(this.stateTime * 22) * 0.12;
     this.angle = approach(this.angle, target, 10, dt);

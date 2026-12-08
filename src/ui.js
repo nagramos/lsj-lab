@@ -48,6 +48,14 @@ const CSS = `
 .lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .lsj-readout{text-align:right}
 
+/* ---------- fim de expedição ---------- */
+.lsj-end{text-align:center;justify-content:center}
+.lsj-end h2{font-size:28px}
+.lsj-end ul{list-style:none;display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.lsj-end li{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:12px;
+  padding:8px 12px;display:flex;justify-content:space-between;font-weight:800;font-size:14px}
+.lsj-end li b{color:var(--ui-gold)}
+
 /* ---------- caixa de pesca ---------- */
 .lsj-box{position:absolute;inset:0;z-index:50;pointer-events:auto;overflow-y:auto;
   background:linear-gradient(180deg,#0b6f86 0%,#073b50 55%,#041a2e 100%);
@@ -236,6 +244,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const inner = el('div', 'lsj-box-in');
   overlay.appendChild(inner);
   root.appendChild(overlay);
+  const endBox = el('div', 'lsj-box');
+  root.appendChild(endBox);
 
   function renderBox() {
     const j = JIGS[box.jig];
@@ -400,7 +410,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const api = {
     root,
     box,
-    get isOpen() { return overlay.classList.contains('open'); },
+    get isOpen() { return overlay.classList.contains('open') || endBox.classList.contains('open'); },
 
     openBox({ locked = false } = {}) {
       box.locked = locked;
@@ -423,6 +433,35 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       return remaining();
     },
     remaining,
+    currentJig() { return JIGS[box.jig]; },
+    /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
+    showExpeditionEnd({ catches, contractDone, reason }, onAgain) {
+      const total = catches.reduce((a, c) => a + c.weightKg, 0);
+      endBox.innerHTML = '';
+      const inner = el('div', 'lsj-box-in lsj-end');
+      inner.appendChild(el('h2', '', 'Expedição encerrada'));
+      inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
+      inner.appendChild(el('div', `lsj-contract${contractDone ? ' done' : ''}`,
+        `${contractDone ? '★ Contrato cumprido' : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
+      const list = el('ul');
+      if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
+      for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));
+      inner.appendChild(list);
+      inner.appendChild(el('div', 'lsj-card', `<b>${catches.length}</b> peixes • <b>${total.toFixed(1)} kg</b> no total`));
+      const again = el('button', 'lsj-cta', 'Nova expedição ▸');
+      again.type = 'button';
+      again.addEventListener('click', () => {
+        endBox.classList.remove('open');
+        box.lost.fill(false);
+        box.jig = 0;
+        box.contractDone = false;
+        renderBoxBtn();
+        onAgain();
+      });
+      inner.appendChild(again);
+      endBox.appendChild(inner);
+      endBox.classList.add('open');
+    },
     setContractDone(done) { box.contractDone = done; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
     refresh() { renderBoxBtn(); },
