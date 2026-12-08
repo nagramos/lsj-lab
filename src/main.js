@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm, RHYTHM } from './rhythm.js';
-import { FishAnim, FISH_DEFORM, POSE_ART, fitPose, poseFor } from './fish-anim.js';
+import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -192,7 +192,7 @@ async function start() {
   const poseTextures = {};
   for (const [sp, poses] of Object.entries(POSE_ART)) {
     poseTextures[sp] = {};
-    for (const pose of poses) {
+    for (const pose of poses.filter((q) => q !== CARD_POSE)) {
       try { poseTextures[sp][pose] = await Assets.load(`./assets/peixes/${sp}_${pose}.png`); } catch { /* sem a arte: usa a deformação */ }
     }
   }
@@ -256,7 +256,7 @@ async function start() {
       : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
         : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
     paused = true;
-    ui.showCatch({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
+    ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
       onBox: () => ui.openBox(),
       onAgain: () => { paused = false; },
     });

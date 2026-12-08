@@ -9,12 +9,20 @@
 // Convenção de arquivo: assets/peixes/<especie>_<pose>.png, mesmo tamanho do sprite de nado,
 // peixe virado para a DIREITA, fundo transparente.
 
-export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired']);
+export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike']);
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
 export const POSE_ART = {
-  sororoca: ['jump', 'shake'], // 'tired' (e 'strike'/'catch') quando a arte chegar
+  sororoca: ['jump', 'shake', 'tired', 'strike', 'catch'],
 };
+
+/** 'catch' não é pose do mar: é a imagem da cartela de captura. */
+export const CARD_POSE = 'catch';
+
+/** Imagem da cartela de captura: a pose `catch` da espécie, ou o sprite de nado. */
+export function catchImage(species) {
+  return POSE_ART[species]?.includes(CARD_POSE) ? `./assets/peixes/${species}_${CARD_POSE}.png` : `./assets/peixes/${species}.png`;
+}
 
 /** Desliga a deformação (volta a só imagem): ?flat na URL ou FISH_DEFORM = false. */
 export const FISH_DEFORM = true;
@@ -32,6 +40,7 @@ export function poseFor(r) {
   if (r.jumping) return 'jump';
   if (r.shaking) return 'shake';
   if (r.hooked && r.stamina !== undefined && r.stamina < 0.25) return 'tired';
+  if (r.state === 'STRIKE') return 'strike'; // ataque à isca
   return 'swim';
 }
 
@@ -43,6 +52,7 @@ const MODES = {
   shake: { amp: 0.05,  freq: 3.0, arch: 0,    whip: 0.11 },
   jump:  { amp: 0.03,  freq: 5.0, arch: 0.11, whip: 0 },
   tired: { amp: 0.018, freq: 0.7, arch: 0,    whip: 0 },
+  strike: { amp: 0.03, freq: 4.0, arch: 0,    whip: 0 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

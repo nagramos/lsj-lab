@@ -7,6 +7,8 @@ test('poseFor: salto > cabeçada > cansado > nado', () => {
   assert.equal(poseFor({ shaking: true }), 'shake');
   assert.equal(poseFor({ hooked: true, stamina: 0.1 }), 'tired');
   assert.equal(poseFor({ hooked: true, stamina: 0.8 }), 'swim');
+  assert.equal(poseFor({ state: 'STRIKE' }), 'strike');
+  assert.equal(poseFor({ state: 'STRIKE', jumping: true }), 'jump');
   assert.equal(poseFor({}), 'swim');
   for (const p of POSES) assert.ok(typeof p === 'string');
 });
@@ -26,7 +28,7 @@ test('salto arqueia o corpo: extremidades abaixo do centro', () => {
 });
 
 test('deslocamentos são finitos e limitados em todas as poses', () => {
-  for (const pose of ['swim', 'shake', 'jump', 'tired']) {
+  for (const pose of ['swim', 'shake', 'jump', 'tired', 'strike']) {
     const a = settle(pose, { hooked: true, speed: 500 });
     for (let u = -0.5; u <= 0.5; u += 0.05) {
       const o = a.offset(u);
@@ -65,4 +67,10 @@ test('toda pose registrada em POSE_ART tem o arquivo no repositório', () => {
   for (const [sp, poses] of Object.entries(POSE_ART)) {
     for (const p of poses) assert.ok(existsSync(new URL(`../assets/peixes/${sp}_${p}.png`, import.meta.url)), `${sp}_${p}.png`);
   }
+});
+
+import { catchImage } from '../src/fish-anim.js';
+test('catchImage usa a pose catch quando existe, senão o sprite de nado', () => {
+  assert.equal(catchImage('sororoca'), './assets/peixes/sororoca_catch.png');
+  assert.equal(catchImage('xareu'), './assets/peixes/xareu.png');
 });

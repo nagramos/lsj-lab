@@ -469,12 +469,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     },
     remaining,
     /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
-    showCatch({ species, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
+    showCatch({ species, image, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
       const cm = Math.round(41 * Math.cbrt(weightKg));
       const points = Math.round(weightKg * 80 + 50) + (sealDone ? 100 : 0);
       const kg = String(weightKg).replace('.', ',');
       catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
-        + `<img src="./assets/peixes/${species}.png" alt="">`
+        + `<img src="${image || `./assets/peixes/${species}.png`}" alt="">`
         + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? '★ ' : '🎯 '}${seal}</div>`
         + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
         + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
