@@ -31,8 +31,8 @@ export const SPECIES = Object.freeze({
   },
   sororoca: {
     len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
-    zone: [0, 0.5], home: [0.08, 0.3], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
-    window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
+    zone: [0, 0.65], home: [0.1, 0.4], triggers: { JERK: 1.0, RETRIEVE: 0.85, FALL: 0.4 },
+    window: 0.7, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
