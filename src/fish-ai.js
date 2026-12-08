@@ -102,6 +102,7 @@ export class FishManager {
     if (!f) return null;
     return {
       id: f.id, species: f.species, weightKg: f.weightKg, x: f.x, y: f.y,
+      vx: f.vx, vy: f.vy, state: 'FIGHT',
       tension: f.tension, stamina: f.stamina, distance: this._distanceToRod(f),
       running: f.running, jumping: f.jump !== null, headshake: f.shakeTime > 0,
     };

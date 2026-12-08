@@ -11,9 +11,11 @@ const SHOTS = {
   FALL:     { zoom: 1.6,  horizon: 0.0 },
   JERK:     { zoom: 1.5,  horizon: 0.0 },
   RETRIEVE: { zoom: 1.3,  horizon: 0.3 },
+  FIGHT:    { zoom: 1.3,  horizon: 0.2 },
 };
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const finite = (v, fallback) => (Number.isFinite(v) ? v : fallback);
 // Lerp independente de frame rate (mesma sensação a 30, 60 ou 120 FPS).
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
@@ -51,8 +53,8 @@ export class Camera25D {
     const shot = SHOTS[target.state] ?? SHOTS.IDLE;
     this.zoom = Math.max(1, damp(this.zoom, shot.zoom, this.zoomRate, dt));
 
-    const tx = target.x + target.vx * this.lookAhead;
-    const ty = target.y + target.vy * this.lookAhead;
+    const tx = finite(target.x, this.x) + finite(target.vx, 0) * this.lookAhead;
+    const ty = finite(target.y, this.y) + finite(target.vy, 0) * this.lookAhead;
     this.x = damp(this.x, tx, this.followRate, dt);
     this.y = damp(this.y, ty + (WORLD.waterY - ty) * shot.horizon, this.followRate, dt);
     this.#clampToWorld();
@@ -79,6 +81,11 @@ export class Camera25D {
   }
 
   #clampToWorld() {
+    // um NaN aqui apagaria a tela para sempre: volta ao centro
+    this.zoom = finite(this.zoom, 1);
+    this.x = finite(this.x, WORLD.width / 2);
+    this.y = finite(this.y, WORLD.height / 2);
+    if (!(this.scale > 0)) return; // canvas ainda sem tamanho
     const halfW = this.viewWidth / (2 * this.scale);
     const halfH = this.viewHeight / (2 * this.scale);
     this.x = clamp(this.x, halfW, WORLD.width - halfW);

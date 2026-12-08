@@ -23,8 +23,8 @@ export const TUNING = {
   flutterWidth: 26,       // amplitude do balanço lateral (px)
   flutterSpeed: 5,        // rad/s
   jerkTime: 0.38,
-  jerkVx: -330,
-  jerkVy: -430,
+  jerkVx: -200,
+  jerkVy: -240,
   jerkDrag: 4,
   retrieveSpeed: 360,
   autoRetrieveX: 560,     // chegou perto do costão: recolhe sozinho
