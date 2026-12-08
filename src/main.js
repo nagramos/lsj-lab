@@ -9,7 +9,7 @@ import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm } from './rhythm.js';
 import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
-import { MessageQueue, TEXT } from './messages.js';
+import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
@@ -218,7 +218,7 @@ async function start() {
       } else if (name === 'jerk') {
         sound.playJerk();
       } else if (name === 'snag') {
-        loseLure(TEXT.snagLost());
+        loseLure(TEXT.snagLost(), MSG_ART.snagLost);
       }
     },
   });
@@ -242,15 +242,15 @@ async function start() {
   };
 
   // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
-  function loseLure(why) {
+  function loseLure(why, art = {}) {
     const left = ui.loseCurrent();
     jig.reset();
     rhythm.reset();
     messages.clear('action');
     if (left > 0) {
       applyJig(ui.currentJig());
-      say('loss', why);
-      say('loss', TEXT.lureCount(left), { sec: 1.8 });
+      say('loss', why, art);
+      say('loss', TEXT.lureCount(left), { sec: 1.8, ...MSG_ART.lureCount });
       return;
     }
     paused = true;
@@ -287,7 +287,7 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike' });
+        say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike', ...MSG_ART.strike });
         sound.playStrike();
         haptics.play('strike');
       } else if (e.type === 'hooked') {
@@ -295,9 +295,9 @@ async function start() {
         haptics.play('hooked');
         tip('hooked');
         messages.clear('action'); // a janela do FISGUE! acabou
-        say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0 });
+        say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0, ...MSG_ART.hooked });
       } else if (e.type === 'jump') {
-        say('action', TEXT.jump(), { sec: 1.2, key: 'jump' });
+        say('action', TEXT.jump(), { sec: 1.2, key: 'jump', ...MSG_ART.jump });
         haptics.play('jump');
         tip('jump');
       } else if (e.type === 'caught') {
@@ -307,8 +307,8 @@ async function start() {
         const isNew = !caughtSpecies.has(e.species);
         caughtSpecies.add(e.species);
         messages.clear('action');
-        say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg));
-        if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6 });
+        say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
+        if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
         catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
         if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
           || caughtSpecies.size >= CONTRACT.distinct) {
@@ -317,10 +317,10 @@ async function start() {
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
-          loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]));
+          loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]), MSG_ART.biteOff);
         } else {
           messages.clear('action');
-          say('loss', TEXT.escaped(e.reason));
+          say('loss', TEXT.escaped(e.reason), MSG_ART.escaped);
           jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
         }
       }
@@ -418,9 +418,9 @@ async function start() {
     ctl.update(dt, fight);
     // dica da fase (fallback) e aviso de enrosco: entram na fila como mensagens de baixa prioridade
     const snagging = !fight && jig.snagEnabled && jig.snagMeter > 0.35;
-    if (snagging) say('action', TEXT.snagWarn(), { sec: 0.6, key: 'snag' });
+    if (snagging) say('action', TEXT.snagWarn(), { sec: 0.6, key: 'snag', ...MSG_ART.snagWarn });
     const msg = messages.update(dt);
-    if (msg) ui.setMessage(msg.text, msg.type);
+    if (msg) ui.setMessage(msg.text, msg.type, msg);
     else if (fight) ui.setMessage(`${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`, 'hint');
     else ui.setMessage(HINTS[jig.state], 'hint');
   });
