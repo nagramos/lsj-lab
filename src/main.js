@@ -27,46 +27,24 @@ const SPECIES_LABEL = {
   sardinha: 'Sardinha',
 };
 
-const SPECIES_STYLE = {
-  xareu: { color: 0x94a3b8, belly: 0xe2e8f0, len: 64, h: 24 },
-  robalo_flecha: { color: 0x64748b, belly: 0xf1f5f9, len: 68, h: 20, stripe: 0x0f172a },
-  sororoca: { color: 0x38bdf8, belly: 0xe0f2fe, len: 74, h: 15 },
-  olho_de_boi: { color: 0xd97706, belly: 0xfef3c7, len: 72, h: 28 },
-  sardinha: { color: 0xcbd5e1, belly: 0xf8fafc, len: 42, h: 11 },
+const SPECIES_LEN = {
+  xareu: 64,
+  robalo_flecha: 68,
+  sororoca: 74,
+  olho_de_boi: 72,
+  sardinha: 42,
 };
 
-function createFishView(species) {
-  const st = SPECIES_STYLE[species] || SPECIES_STYLE.xareu;
-  const g = new Graphics();
-  const hl = st.len / 2;
-  const hh = st.h / 2;
-
-  // Corpo (olhando para a direita)
-  g.moveTo(hl, 0)
-    .quadraticCurveTo(hl * 0.25, -hh, -hl * 0.65, -hh * 0.45)
-    .lineTo(-hl, -hh * 0.75)
-    .lineTo(-hl * 0.78, 0)
-    .lineTo(-hl, hh * 0.75)
-    .lineTo(-hl * 0.65, hh * 0.45)
-    .quadraticCurveTo(hl * 0.25, hh, hl, 0)
-    .fill({ color: st.color, alpha: 0.92 });
-
-  // Barriga
-  g.moveTo(hl * 0.85, 0)
-    .quadraticCurveTo(hl * 0.15, hh * 0.85, -hl * 0.55, hh * 0.3)
-    .lineTo(hl * 0.85, 0)
-    .fill({ color: st.belly, alpha: 0.55 });
-
-  // Listra lateral do robalo
-  if (st.stripe) {
-    g.moveTo(hl * 0.65, -1)
-      .lineTo(-hl * 0.65, -1)
-      .stroke({ width: 2, color: st.stripe, alpha: 0.85 });
-  }
-
-  // Olho
-  g.circle(hl * 0.62, -hh * 0.2, Math.max(1.8, hh * 0.16)).fill(0x0f172a);
-  return g;
+function createFishView(species, fishTextures) {
+  const container = new Container();
+  const tex = fishTextures[species] || fishTextures.xareu;
+  const sprite = new Sprite(tex);
+  sprite.anchor.set(0.5, 0.5);
+  const targetLen = SPECIES_LEN[species] || 64;
+  const baseScale = targetLen / sprite.width;
+  sprite.scale.set(baseScale);
+  container.addChild(sprite);
+  return container;
 }
 
 function createJigView(texture) {
@@ -94,11 +72,23 @@ async function start() {
   app.ticker.maxFPS = 60;
   host.appendChild(app.canvas);
 
-  const [shoreTex, beachTex, jigTex] = await Promise.all([
+  const [shoreTex, beachTex, jigTex, xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex] = await Promise.all([
     Assets.load('./assets/cenarios/costao-rochoso.png'),
     Assets.load('./assets/cenarios/praia-arrebentacao.png'),
     Assets.load('./assets/jigs/jig-1.png'),
+    Assets.load('./assets/peixes/xareu.png'),
+    Assets.load('./assets/peixes/robalo_flecha.png'),
+    Assets.load('./assets/peixes/sororoca.png'),
+    Assets.load('./assets/peixes/olho_de_boi.png'),
+    Assets.load('./assets/peixes/sardinha.png'),
   ]);
+  const fishTextures = {
+    xareu: xareuTex,
+    robalo_flecha: robaloTex,
+    sororoca: sororocaTex,
+    olho_de_boi: olhoTex,
+    sardinha: sardinhaTex,
+  };
 
   const water = new WaterScene();
   const jig = new JigPhysics({
@@ -145,6 +135,21 @@ async function start() {
   scenarioBg.height = 460;
   scenarioBg.alpha = 0.9;
 
+  const fadeCanvas = document.createElement('canvas');
+  fadeCanvas.width = 1;
+  fadeCanvas.height = 460;
+  const fctx = fadeCanvas.getContext('2d');
+  const grad = fctx.createLinearGradient(0, 0, 0, 460);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.74, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  fctx.fillStyle = grad;
+  fctx.fillRect(0, 0, 1, 460);
+  const scenarioMask = Sprite.from(fadeCanvas);
+  scenarioMask.width = 1920;
+  scenarioMask.height = 460;
+  scenarioBg.mask = scenarioMask;
+
   // Permite alternar cenário via console (?debug) se necessário
   const scenarios = { costao: shoreTex, praia: beachTex };
 
@@ -153,7 +158,7 @@ async function start() {
   const fishViews = new Map();
   const line = new Graphics();
   const jigView = createJigView(jigTex);
-  world.addChild(water.back, scenarioBg, fishLayer, line, jigView, water.front);
+  world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, jigView, water.front);
 
   const hud = new Text({
     text: '',
@@ -189,7 +194,7 @@ async function start() {
     fishManager.update(dt, jig, waterBounds);
     water.update(dt);
 
-    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer);
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures);
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
@@ -217,14 +222,14 @@ async function start() {
   }
 }
 
-function syncFishViews(renderables, fishViews, fishLayer) {
+function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
   const alive = new Set();
   for (const f of renderables) {
     if (f.state === FishState.CAUGHT) continue;
     alive.add(f.id);
     let view = fishViews.get(f.id);
     if (!view) {
-      view = createFishView(f.species);
+      view = createFishView(f.species, fishTextures);
       fishViews.set(f.id, view);
       fishLayer.addChild(view);
     }
