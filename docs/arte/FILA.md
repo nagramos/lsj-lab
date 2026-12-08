@@ -329,7 +329,7 @@ Same art style, colors and light. Side view, facing right. Whole fish visible, c
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E7 · Robalo-flecha — salto  `[ ]`
+### E7 · Robalo-flecha — salto  `[x]`
 - **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_jump.png` · **Final:** 1024×512, sem recorte
 ```text
