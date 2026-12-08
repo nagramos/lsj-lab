@@ -13,6 +13,7 @@ import { MessageQueue, TEXT } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
+import { rodBend, rodCurve } from './rod.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -330,10 +331,12 @@ async function start() {
   const fishLayer = new Container();
   const fishViews = new Map();
   const line = new Graphics();
+  const rod = new Graphics(); // A13b: caniço vergando (só visual)
+  let bendNow = rodBend();
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
-  world.addChild(water.back, fishLayer, line, glow, jigView, water.front);
+  world.addChild(water.back, fishLayer, rod, line, glow, jigView, water.front);
   // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
   const fishMask = new Graphics();
   let maskBottom = -1;
@@ -383,6 +386,10 @@ async function start() {
       glow.circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
     }
     drawLine(line, jig, Boolean(fight));
+    const jerkLoad = jig.state === JigState.JERK ? Math.max(0, 1 - jig.stateTime / 0.4) : 0;
+    const bendWant = rodBend({ power: ctl.power, tension: fight ? fight.tension : 0, jerk: jerkLoad });
+    bendNow += (bendWant - bendNow) * Math.min(1, dt * 12 || 1); // mola curta: o blank não teleporta
+    drawRod(rod, rodCurve(bendNow, fight ? { x: fight.hookX, y: fight.hookY } : jig));
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
@@ -446,6 +453,20 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
       fishViews.delete(id);
     }
   }
+}
+
+function drawRod(g, { base, ctrl, tip }) {
+  // cabo grosso + blank afinando (duas passadas) + ponteira clara
+  const gx = base.x + (ctrl.x - base.x) * 0.22;
+  const gy = base.y + (ctrl.y - base.y) * 0.22;
+  g.clear()
+    .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
+    .stroke({ width: 3.4, color: 0x1d2329, cap: 'round' })
+    .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
+    .stroke({ width: 1.1, color: 0x9aa7b3, alpha: 0.7, cap: 'round' })
+    .moveTo(base.x, base.y).lineTo(gx, gy)
+    .stroke({ width: 6, color: 0x2a2a2a, cap: 'round' })
+    .circle(tip.x, tip.y, 1.8).fill({ color: 0xffffff, alpha: 0.85 });
 }
 
 function drawLine(line, jig, tautFight = false) {
