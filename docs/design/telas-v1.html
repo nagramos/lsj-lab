@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSJ Lab — Desenho de telas v1 (celular vertical)</title>
+<style>
+:root{
+  --abyss:#041a2e; --deep:#073b50; --teal:#067a83; --teal2:#0d5b73;
+  --cream:#fff1cd; --ink:#074456; --accent:#ef593f; --accent-d:#b84334;
+  --gold:#ffd75e; --ok:#259957; --warn:#efb72d; --danger:#e74935; --glow:#6dffe0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b1b26;color:#e8f4f2;font-family:"Trebuchet MS",Arial,sans-serif;padding:28px 20px 60px}
+h1{font-size:26px;margin-bottom:4px} h1 small{font-size:13px;color:#8fbfc0;font-weight:normal;display:block;margin-top:4px}
+.sheet{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center;margin-top:26px}
+.item{width:390px}
+.cap{margin-top:12px;font-size:13px;line-height:1.45;color:#bcd9d8}
+.cap b{color:var(--gold);font-size:14px;display:block;margin-bottom:2px}
+.cap ul{padding-left:16px;margin-top:4px}
+
+/* ---------- moldura do celular (390×844 lógico) ---------- */
+.phone{position:relative;width:390px;height:844px;border-radius:38px;overflow:hidden;background:#000;
+  box-shadow:0 0 0 8px #16242d,0 0 0 9px #3a525c,0 18px 40px #000a;isolation:isolate}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#000;border-radius:0 0 16px 16px;z-index:50}
+.layer{position:absolute;left:0;right:0}
+
+/* ---------- cenário: céu (arte em proporção original) + água (shader) ---------- */
+.sky{top:0;height:var(--sky-h,300px);overflow:hidden}
+.sky i{position:absolute;inset:0;background:url(../../assets/cenarios/costao-ceu.jpg) 50% calc(var(--sky-h,300px) - 545px)/auto 700px no-repeat}
+.sky::before{content:"";position:absolute;left:0;bottom:-6px;width:340px;height:100%;z-index:1;background:url(../../assets/cenarios/costao-pedras.png) left bottom/auto 378px no-repeat;filter:drop-shadow(0 0 8px #0a5f7d88)}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(0deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.water{top:var(--sky-h,300px);bottom:0;
+  background:linear-gradient(180deg,#19a7b4 0%,#0b8497 14%,#0a5f7d 40%,#073b5a 70%,#041a2e 100%)}
+/* linha d'água viva (onda senoidal) por cima da arte */
+.waveline{top:calc(var(--sky-h,300px) - 7px);height:16px;
+  background:
+    radial-gradient(12px 7px at 12px 8px,#baf3f0 0 55%,transparent 58%) 0 0/24px 16px repeat-x;
+  filter:drop-shadow(0 1px 2px #0a5f7d);opacity:.9}
+.rays{top:var(--sky-h,300px);bottom:30%;mix-blend-mode:screen;opacity:.5;
+  background:repeating-linear-gradient(104deg,transparent 0 34px,rgba(190,255,245,.28) 40px,transparent 62px 120px);
+  -webkit-mask:linear-gradient(180deg,#000,transparent);mask:linear-gradient(180deg,#000,transparent)}
+.motes{top:var(--sky-h,300px);bottom:0;opacity:.5;
+  background:radial-gradient(2px 2px at 20% 30%,#fff8 50%,transparent),radial-gradient(2px 2px at 70% 55%,#fff8 50%,transparent),
+  radial-gradient(1.5px 1.5px at 45% 75%,#fff7 50%,transparent),radial-gradient(1.5px 1.5px at 85% 20%,#fff7 50%,transparent)}
+.floor{bottom:0;height:90px;background:linear-gradient(0deg,#1c2b22 0%,#233a33 40%,transparent)}
+
+/* ---------- sprites ---------- */
+.spr{position:absolute;display:block;filter:drop-shadow(0 6px 8px #0007)}
+.jig{position:absolute;width:var(--w,50px);filter:drop-shadow(0 0 10px rgba(255,255,255,.7))}
+.fish{position:absolute;transform:scaleX(-1)}
+.line{position:absolute;overflow:visible;pointer-events:none}
+
+/* ---------- HUD base (estilo Ajing Lab: creme + borda branca + sombra “botão”) ---------- */
+.hud{position:absolute;left:0;right:0;top:34px;padding:0 12px;display:flex;justify-content:space-between;align-items:center;z-index:20}
+.pill{background:var(--cream);color:var(--ink);border:1px solid #fff6de;border-radius:12px;box-shadow:0 2px 0 #355d65aa;
+  padding:7px 10px;font-weight:900;font-size:12px;line-height:1.1;display:flex;align-items:center;gap:6px}
+.pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.pill small{font-size:10px;font-weight:700;opacity:.75;display:block}
+.badge-n{background:var(--accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
+.status{position:absolute;left:50%;transform:translateX(-50%);top:84px;z-index:20;white-space:nowrap;
+  background:#021c2ccc;border:1px solid #7dd3fc44;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;
+  text-shadow:0 1px 3px #000;backdrop-filter:blur(4px)}
+.status.hot{background:#e84335;border-color:#fff3d6;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.06)}}
+
+/* ---------- controles inferiores (zona do polegar) ---------- */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px 26px;z-index:30;
+  background:linear-gradient(180deg,transparent,#021423e6 38%)}
+.btn{border:2px solid #fff8e4;background:var(--cream);color:var(--ink);border-radius:18px;box-shadow:0 4px 0 #245869;
+  font:900 15px "Trebuchet MS",Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px}
+.btn small{font-size:10px;font-weight:700;opacity:.8}
+.btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn.accent{background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--accent-d)}
+.btn.pressed{transform:translateY(3px);box-shadow:0 1px 0 #245869;background:#d3e9cd}
+.btn.accent.pressed{background:#d94a31;box-shadow:0 1px 0 var(--accent-d),0 0 18px #ff9a7a}
+.btn.big{min-height:92px;font-size:20px}
+.row2{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end}
+
+/* indicador de ritmo: faixa horizontal com alvo (sweet spot) + marcador */
+.rhythm{margin:0 4px 12px;position:relative;height:38px}
+.rhythm .lbl{position:absolute;left:0;top:-14px;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#bfe8e4}
+.rhythm .lbl2{position:absolute;right:0;top:-14px;font-size:10px;font-weight:900;color:var(--gold)}
+.rhythm .track{position:absolute;left:0;right:0;top:12px;height:18px;border-radius:10px;background:#02111dcc;border:1px solid #7dd3fc55;overflow:hidden}
+.rhythm .sweet{position:absolute;top:0;bottom:0;left:58%;width:20%;background:linear-gradient(90deg,#3ddc97aa,#3ddc97ff,#3ddc97aa);
+  box-shadow:0 0 14px #3ddc97;border-left:1px solid #c9ffe6;border-right:1px solid #c9ffe6}
+.rhythm .tick{position:absolute;top:3px;bottom:3px;width:2px;background:#ffffff33}
+.rhythm .mark{position:absolute;top:6px;width:6px;height:30px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff}
+.rhythm .hist{position:absolute;top:19px;width:8px;height:8px;border-radius:50%;opacity:.8}
+
+/* barra de tensão (briga) */
+.tension{margin:0 4px 12px}
+.tension .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px;color:#e8fff6}
+.tension .bar{position:relative;height:20px;border-radius:11px;background:#02111dcc;border:1px solid #7dd3fc55;overflow:hidden}
+.tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
+.tension .fill{position:absolute;left:0;top:0;bottom:0;width:var(--t,60%);background:var(--tc,#3ddc97);border-radius:11px 4px 4px 11px;box-shadow:0 0 12px var(--tc,#3ddc97)}
+.tension .lim{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff9}
+.tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid #7dd3fc33}
+.tension .stam i{display:block;height:100%;width:var(--s,55%);background:#38bdf8}
+
+/* ---------- tela da caixa de pesca ---------- */
+.box-bg{position:absolute;inset:0;background:linear-gradient(180deg,#0b6f86 0%,#073b50 55%,#041a2e 100%)}
+.box-wrap{position:absolute;inset:0;padding:42px 14px 18px;display:flex;flex-direction:column;gap:10px;z-index:5}
+.box-top{display:flex;justify-content:space-between;align-items:flex-end}
+.box-top h2{font-size:24px;font-style:italic;letter-spacing:.5px;text-shadow:0 2px 4px #003a52}
+.box-top span{font-size:11px;color:#bfe8e4}
+.sec{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#bfe8e4;margin:2px 2px -2px;display:flex;justify-content:space-between}
+.sec b{color:var(--gold)}
+.scn{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.scn .c{position:relative;border:2px solid #fff;border-radius:14px;overflow:hidden;height:96px;background:#087789}
+.scn .c i{position:absolute;inset:0;background-size:cover;background-position:center 30%}
+.scn .c span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;background:linear-gradient(0deg,#021423ee,transparent);font-size:12px;font-weight:900;line-height:1.15}
+.scn .c span small{display:block;font-weight:700;font-size:10px;color:#ffd75e}
+.scn .c.sel{outline:3px solid var(--accent);outline-offset:-3px;box-shadow:0 0 0 2px #fff4d7,0 0 12px #ff7641}
+.scn .c.sel::after,.slot.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#c93720;border:2px solid #fff5d8;display:grid;place-items:center;font:900 12px Arial;z-index:3}
+.tray{background:linear-gradient(135deg,#b4d5cd,#d9e2cc 42%,#8abbb4);border:4px solid #d7e8de;outline:2px solid #276878;border-radius:18px;padding:10px;
+  box-shadow:0 6px 18px #003b4d85}
+.tray-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.slot{position:relative;height:74px;border-radius:10px;border:2px solid transparent;background:#5f8f8a33;overflow:hidden;color:#12323a}
+.slot img{position:absolute;left:8px;right:8px;top:6px;width:calc(100% - 16px);height:38px;object-fit:contain;filter:drop-shadow(0 3px 3px #0005)}
+.slot .n{position:absolute;left:7px;bottom:5px;font:800 11px/1.05 "Comic Sans MS","Segoe Print",cursive;color:#12323a}
+.slot .g{position:absolute;right:7px;bottom:4px;font:900 13px "Comic Sans MS",cursive;color:#bd2626}
+.slot.sel{outline:3px solid #ff5a35;outline-offset:-4px;background:#ffb96226}
+.slot.empty{border:2px dashed #3d6d7766;display:grid;place-items:center;font-size:11px;font-weight:800;color:#3d6d77}
+.slot.used{opacity:.45;filter:grayscale(.7)}
+.tray-foot{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#164a52;margin-top:7px;padding:0 2px}
+.info-card{background:#06384ae8;border:2px solid #ffffff44;border-radius:14px;padding:9px 11px;font-size:12px;line-height:1.4}
+.info-card b{color:var(--gold)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin-top:5px;font-size:10px;font-weight:800;color:#9fd8e8}
+.bars i{display:block;height:7px;border-radius:4px;background:#ffffff25;overflow:hidden;align-self:center}
+.bars i u{display:block;height:100%;background:#ffd34d}
+.cta{border:0;background:var(--accent);color:#fff;border-radius:14px;padding:15px;font:900 17px "Trebuchet MS";box-shadow:0 4px 0 var(--accent-d);width:100%;margin-top:auto}
+
+/* ---------- arremesso: barra de força ---------- */
+.power{margin:0 4px 12px}
+.power .bar{height:22px;border-radius:12px;background:#02111dcc;border:1px solid #7dd3fc55;overflow:hidden;position:relative}
+.power .bar i{position:absolute;left:0;top:0;bottom:0;width:72%;background:linear-gradient(90deg,#3ddc97,#efb72d 70%,#ef593f);border-radius:12px}
+.power .bar b{position:absolute;left:78%;top:-3px;bottom:-3px;width:3px;background:#fff;box-shadow:0 0 8px #fff}
+.power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
+
+/* ---------- resultado ---------- */
+.result{position:absolute;left:14px;right:14px;top:170px;z-index:25;background:#fff7ddf5;color:var(--ink);border:2px solid #fff;border-radius:20px;padding:14px;box-shadow:0 10px 30px #0008;text-align:center}
+.result h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#33717b}
+.result .nm{font-size:26px;font-weight:900;margin:2px 0}
+.result img{width:100%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 8px #0004)}
+.selo{display:inline-block;margin:6px 0 2px;padding:6px 12px;border:2px solid #d4182a;border-radius:12px;background:linear-gradient(180deg,#fff7c9,#ffe378);color:#5a3b00;font-weight:900;font-size:13px;transform:rotate(-1.5deg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.stats div{background:#0c5a6a;color:#fff;border-radius:10px;padding:6px 2px;font-size:11px;font-weight:800}
+.stats small{display:block;color:#9fd8e8;font-size:9.5px;text-transform:uppercase}
+.next{display:grid;grid-template-columns:1fr 1.3fr;gap:9px;margin-top:12px}
+.next .btn{min-height:50px;font-size:14px;flex-direction:row;border-radius:14px}
+
+/* ---------- painéis de especificação ---------- */
+.spec{width:100%;max-width:1220px;background:#0e2a36;border:1px solid #2a5566;border-radius:18px;padding:22px 24px;margin-top:34px}
+.spec h2{font-size:19px;color:var(--gold);margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+.spec h3{font-size:14px;margin:0 0 8px;color:#fff}
+.spec p,.spec li{font-size:13px;line-height:1.5;color:#c3dcda}
+.spec ul{padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 8px;border-bottom:1px solid #2a5566;text-align:left}
+th{color:#8fd1d0;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+td.new{color:#6dffa8;font-weight:800} td.old{color:#ff9b8c}
+.scale-demo{position:relative;height:170px;border-radius:12px;background:linear-gradient(180deg,#0a6f89,#073b5a);overflow:hidden;margin:10px 0}
+.scale-demo img{position:absolute}
+.scale-demo span{position:absolute;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;margin-right:4px}
+.tag.a{background:#2d6cdf;color:#fff}.tag.c{background:#c06bff;color:#fff}.tag.g{background:#2fb67c;color:#05281a}
+/* ---- decisão aprovada: vidro escuro ---- */
+.pill,.btn{background:rgba(3,18,32,.62);color:#e8f4f2;border:1px solid rgba(125,211,252,.38);box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pill small{opacity:.8}
+.btn{border-width:1.5px;border-radius:18px}
+.btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
+.btn.pressed{background:rgba(125,211,252,.28);transform:translateY(2px);box-shadow:0 1px 6px #0008}
+.btn.accent.pressed{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
+.status{background:rgba(3,18,32,.62)}
+.result{background:rgba(4,26,46,.84);color:#e8f4f2;border:1px solid rgba(125,211,252,.4);backdrop-filter:blur(10px)}
+.result h3{color:#8fd1d0}
+</style>
+</head>
+<body>
+
+<h1>LSJ Lab — Desenho de telas v1
+  <small>Formato vertical (390×844 lógico). Referência visual: Ajing Lab (botões creme com “sombra de botão”, caixa de pesca em bandeja, laranja de ação). Só desenho — nada programado. Aprovar / ajustar antes do pacote de código.</small>
+</h1>
+
+<div class="sheet">
+
+<!-- ============ TELA 1 · CAIXA DE PESCA ============ -->
+<div class="item">
+ <div class="phone">
+  <div class="notch"></div>
+  <div class="box-bg"></div>
+  <div class="box-wrap">
+    <div class="box-top"><h2>Caixa de pesca</h2><span>Expedição #1</span></div>
+
+    <div class="sec">Ponto de pesca</div>
+    <div class="scn">
+      <div class="c sel"><i style="background-image:url(../../assets/cenarios/costao-rochoso.png)"></i><span>Costão Rochoso<small>Amanhecer • risco: enrosco</small></span></div>
+      <div class="c"><i style="background-image:url(../../assets/cenarios/praia-arrebentacao.png)"></i><span>Praia de Arrebentação<small>Entardecer • risco: correnteza</small></span></div>
+    </div>
+
+    <div class="sec">Iscas da caixa <b>5 / 5</b></div>
+    <div class="tray">
+      <div class="tray-grid">
+        <div class="slot sel"><img src="../../assets/jigs/jig-1.png" alt=""><span class="n">Micro Dart</span><span class="g">7 g</span></div>
+        <div class="slot"><img src="../../assets/jigs/jig-2.png" alt=""><span class="n">Compact Bullet</span><span class="g">15 g</span></div>
+        <div class="slot"><img src="../../assets/jigs/jig-3.png" alt=""><span class="n">Slow Flutter</span><span class="g">20 g</span></div>
+        <div class="slot"><img src="../../assets/jigs/jig-4.png" alt=""><span class="n">Sardine Long</span><span class="g">28 g</span></div>
+        <div class="slot"><img src="../../assets/jigs/jig-5.png" alt=""><span class="n">Skipper Pencil</span><span class="g">18 g</span></div>
+        <div class="slot empty">+ iscas extras<br>(fase 2)</div>
+      </div>
+      <div class="tray-foot"><span>Toque na isca para ver detalhes</span><span>Perdeu 1 = −1 isca</span></div>
+    </div>
+
+    <div class="info-card">
+      <b>Micro Dart 7 g</b> — alcance curto, canal raso, peixes ariscos.
+      <div class="bars"><span>Queda</span><i><u style="width:35%"></u></i><span>Alcance</span><i><u style="width:30%"></u></i><span>Vibração</span><i><u style="width:55%"></u></i></div>
+    </div>
+    <div class="info-card" style="padding:7px 11px">🎯 <b>Contrato:</b> 1 Xaréu &gt; 2 kg <i style="opacity:.7">ou</i> 3 espécies do costão</div>
+
+    <button class="cta">Ir para o ponto ▸</button>
+  </div>
+ </div>
+ <div class="cap"><b>1 · Caixa de pesca (antes do arremesso)</b>
+  Resolve: seletores de jig e cenário no topo.
+  <ul><li>Cenário e jig saem do topo e viram tela própria, uma vez por expedição.</li>
+  <li>Bandeja de 5 iscas (regra “Caixa Limitada” do GDD), contrato visível, botão laranja único.</li>
+  <li>No jogo, só um atalho “Caixa” mostra a isca em uso (tela 2).</li></ul></div>
+</div>
+
+<!-- ============ TELA 2 · PRONTO PARA ARREMESSAR ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:330px">
+  <div class="notch"></div>
+  <div class="layer sky"><i style="--x:0"></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays"></div>
+  <div class="layer waveline"></div>
+  <div class="layer motes"></div>
+  <!-- pescador / ponta da vara -->
+  <svg class="line" style="left:24px;top:170px" width="190" height="170" viewBox="0 0 190 170">
+    <path d="M10 160 L70 70 L150 22" stroke="#2a1d14" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M150 22 Q160 60 154 118" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none"/>
+  </svg>
+  <img class="jig" src="../../assets/jigs/jig-1.png" style="--w:44px;left:150px;top:292px" alt="">
+
+  <div class="hud">
+    <div class="pill"><span>🧰</span><span>Caixa<small>Micro Dart 7 g</small></span><span class="badge-n">5</span></div>
+    <div class="pill round">🔊</div>
+  </div>
+  <div class="status">Segure para dar força • solte para lançar</div>
+
+  <div class="dock">
+    <div class="power"><div class="hd"><span>FORÇA DO ARREMESSO</span><span style="color:var(--gold)">≈ 62 m</span></div>
+      <div class="bar"><i></i><b></b></div></div>
+    <button class="btn accent big" style="width:100%"><span>ARREMESSAR</span><small>segure e solte</small></button>
+  </div>
+ </div>
+ <div class="cap"><b>2 · Pronto para arremessar</b>
+  Resolve: só um toque na tela.
+  <ul><li>Botão grande “Arremessar” (segurar = força, soltar = lança). A tela inteira deixa de ser botão.</li>
+  <li>HUD mínimo: atalho da caixa (isca atual + iscas restantes) e som.</li>
+  <li>Enquadramento amplo: costão/céu, linha d’água viva e vara.</li></ul></div>
+</div>
+
+<!-- ============ TELA 3 · QUEDA (ZOOM NO JIG) ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:90px">
+  <div class="notch"></div>
+  <div class="layer sky"><i style="--x:0"></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays"></div>
+  <div class="layer waveline"></div>
+  <div class="layer motes"></div>
+  <div class="layer floor"></div>
+
+  <!-- peixes em escala nova -->
+  <img class="spr fish" src="../../assets/peixes/sororoca.png" style="width:200px;left:128px;top:470px;opacity:.9" alt="">
+  <img class="spr fish" src="../../assets/peixes/sardinha.png" style="width:70px;left:20px;top:330px;opacity:.75" alt="">
+  <img class="spr fish" src="../../assets/peixes/sardinha.png" style="width:60px;left:62px;top:372px;opacity:.6" alt="">
+  <svg class="line" style="left:0;top:0" width="390" height="844"><path d="M200 -20 Q214 140 196 312" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" fill="none"/></svg>
+  <img class="jig" src="../../assets/jigs/jig-1.png" style="--w:50px;left:172px;top:308px;transform:rotate(14deg)" alt="">
+
+  <div class="hud">
+    <div class="pill"><span>🧰</span><span>Micro Dart<small>7 g • 5 iscas</small></span></div>
+    <div class="pill"><span>⬇ 6,2 m<small>fundo: 11 m</small></span></div>
+  </div>
+  <div class="status">Queda… quase todo ataque vem agora</div>
+
+  <div class="dock">
+    <div class="rhythm"><span class="lbl">Ritmo</span><span class="lbl2">aguardando jerk</span>
+      <div class="track"><div class="sweet"></div><i class="tick" style="left:20%"></i><i class="tick" style="left:40%"></i><i class="tick" style="left:60%"></i><i class="tick" style="left:80%"></i></div>
+      <i class="mark" style="left:31%"></i></div>
+    <div class="row2">
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>RECOLHER<small>segure</small></button>
+      <button class="btn accent big"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>JERK<small>no ritmo verde</small></button>
+    </div>
+  </div>
+ </div>
+ <div class="cap"><b>3 · Queda — zoom no jig (mantido)</b>
+  Resolve: botões, ritmo e escala.
+  <ul><li>Câmera continua em zoom no jig depois do arremesso.</li>
+  <li><b style="display:inline;font-size:13px">Jerk</b> (direita, polegar) e <b style="display:inline;font-size:13px">Recolher</b> (esquerda, segurar) são botões separados.</li>
+  <li>Indicador de ritmo: marcador corre pela faixa; acertar o trecho verde = jerk forte.</li>
+  <li>Peixes em escala nova (sororoca ≈ 4× o jig).</li></ul></div>
+</div>
+
+<!-- ============ TELA 4 · JERK NO RITMO ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:60px">
+  <div class="notch"></div>
+  <div class="layer sky"><i></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays" style="opacity:.8"></div>
+  <div class="layer waveline"></div>
+  <div class="layer motes"></div>
+  <div class="layer floor"></div>
+
+  <img class="spr fish" src="../../assets/peixes/xareu.png" style="width:230px;left:150px;top:330px" alt="">
+  <svg class="line" style="left:0;top:0" width="390" height="844"><path d="M120 -20 Q130 120 150 200" stroke="#fff" stroke-opacity=".75" stroke-width="1.8" fill="none"/></svg>
+  <div style="position:absolute;left:96px;top:130px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#fff9 0,#6dffe055 35%,transparent 68%);z-index:3"></div>
+  <img class="jig" src="../../assets/jigs/jig-1.png" style="--w:50px;left:122px;top:190px;transform:rotate(-38deg);filter:drop-shadow(0 0 16px #fff)" alt="">
+
+  <div class="hud">
+    <div class="pill"><span>🧰</span><span>Micro Dart<small>7 g • 5 iscas</small></span></div>
+    <div class="pill"><span>⬇ 3,1 m<small>fundo: 11 m</small></span></div>
+  </div>
+  <div class="status" style="background:#259957cc;border-color:#c9ffe6">★ Jerk no ritmo! Xaréu seguindo…</div>
+
+  <div class="dock">
+    <div class="rhythm"><span class="lbl">Ritmo</span><span class="lbl2">ÓTIMO ×3</span>
+      <div class="track"><div class="sweet"></div><i class="tick" style="left:20%"></i><i class="tick" style="left:40%"></i><i class="tick" style="left:60%"></i><i class="tick" style="left:80%"></i></div>
+      <i class="mark" style="left:66%;background:#6dff96;box-shadow:0 0 14px #6dff96"></i>
+      <i class="hist" style="left:20%;background:#efb72d"></i><i class="hist" style="left:42%;background:#6dff96"></i><i class="hist" style="left:60%;background:#6dff96"></i></div>
+    <div class="row2">
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>RECOLHER<small>segure</small></button>
+      <button class="btn accent big pressed"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>JERK<small>no ritmo verde</small></button>
+    </div>
+  </div>
+ </div>
+ <div class="cap"><b>4 · Jerk no ritmo (sweet spot)</b>
+  <ul><li>Toque dentro da faixa verde: flash metálico + impulso maior; bolinhas mostram os últimos acertos (verde/amarelo/vermelho).</li>
+  <li>Sequência de acertos aumenta atração (“ÓTIMO ×3”). Errar só perde o bônus — sem punição de fadiga.</li>
+  <li>Jerk com ritmo calmo: ~1 batida a cada 1,2 s (proposta).</li></ul></div>
+</div>
+
+<!-- ============ TELA 5 · BRIGA (TENSÃO) ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:120px">
+  <div class="notch"></div>
+  <div class="layer sky"><i></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays"></div>
+  <div class="layer waveline"></div>
+  <div class="layer motes"></div>
+
+  <svg class="line" style="left:0;top:0" width="390" height="844"><path d="M60 -20 L120 300 L232 470" stroke="#fff" stroke-opacity=".85" stroke-width="2.2" fill="none"/></svg>
+  <img class="spr fish" src="../../assets/peixes/xareu.png" style="width:230px;left:130px;top:430px;transform:scaleX(-1) rotate(-8deg)" alt="">
+
+  <div class="hud">
+    <div class="pill"><span>🐟</span><span>Xaréu<small>≈ 4,6 kg</small></span></div>
+    <div class="pill"><span>↔ 22 m<small>da vara</small></span></div>
+  </div>
+  <div class="status hot">PEIXE FISGADO! Segure para recolher</div>
+
+  <div class="dock">
+    <div class="tension">
+      <div class="hd"><span>TENSÃO DA LINHA</span><span style="color:var(--gold)">ideal: zona verde</span></div>
+      <div class="bar"><div class="zones"></div><div class="fill" style="--t:72%"></div><i class="lim" style="left:20%"></i><i class="lim" style="left:85%"></i></div>
+      <div class="stam" style="--s:62%"><i></i></div>
+      <div class="hd" style="margin:3px 0 0;font-size:9.5px;color:#9fd8e8"><span>⚡ energia do peixe</span><span>62%</span></div>
+    </div>
+    <div class="row2" style="grid-template-columns:1fr 1.5fr">
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M11 6l-6 6 6 6"/></svg>CEDER<small>solte p/ dar linha</small></button>
+      <button class="btn accent big pressed"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>RECOLHER<small>segure</small></button>
+    </div>
+  </div>
+ </div>
+ <div class="cap"><b>5 · Briga — barra de tensão</b>
+  <ul><li>Barra com 3 zonas: amarelo (frouxa, &lt;20%), verde (seguro), vermelho (&gt;85%, linha estoura). Salto com linha frouxa = risco de soltar.</li>
+  <li>Energia do peixe logo abaixo; cai enquanto ele corre e você mantém tensão verde.</li>
+  <li>Na briga os botões viram Recolher (grande) + Ceder; Jerk some.</li></ul></div>
+</div>
+
+<!-- ============ TELA 6 · SALTO / ALERTA ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:380px">
+  <div class="notch"></div>
+  <div class="layer sky"><i style="--x:0"></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays"></div>
+  <div class="layer waveline"></div>
+  <div class="layer motes"></div>
+  <!-- salto -->
+  <img class="spr fish" src="../../assets/peixes/xareu.png" style="width:230px;left:90px;top:170px;transform:scaleX(-1) rotate(-52deg)" alt="">
+  <div style="position:absolute;left:95px;top:330px;width:200px;height:34px;border-radius:50%;background:radial-gradient(#fffd,#fff0 70%);opacity:.9"></div>
+  <svg class="line" style="left:0;top:0" width="390" height="844"><path d="M40 70 Q150 200 180 250" stroke="#fff" stroke-opacity=".85" stroke-width="2" fill="none"/></svg>
+
+  <div class="hud">
+    <div class="pill"><span>🐟</span><span>Xaréu<small>≈ 4,6 kg</small></span></div>
+    <div class="pill"><span>↔ 9 m<small>da vara</small></span></div>
+  </div>
+  <div class="status hot" style="background:#e74935">SALTO! Mantenha a linha tensa — não solte!</div>
+
+  <div class="dock">
+    <div class="tension">
+      <div class="hd"><span>TENSÃO DA LINHA</span><span style="color:#ffb4a8">⚠ risco de soltar</span></div>
+      <div class="bar"><div class="zones"></div><div class="fill" style="--t:14%;--tc:#efb72d"></div><i class="lim" style="left:20%"></i><i class="lim" style="left:85%"></i></div>
+      <div class="stam" style="--s:28%"><i></i></div>
+    </div>
+    <div class="row2" style="grid-template-columns:1fr 1.5fr">
+      <button class="btn"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M11 6l-6 6 6 6"/></svg>CEDER<small>solte p/ dar linha</small></button>
+      <button class="btn accent big"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>RECOLHER<small>segure p/ firmar</small></button>
+    </div>
+  </div>
+  <div style="position:absolute;inset:0;box-shadow:inset 0 0 0 4px #ffd75e99,inset 0 0 44px 12px #ffc83a55;z-index:40;pointer-events:none"></div>
+ </div>
+ <div class="cap"><b>6 · Salto / linha frouxa</b>
+  <ul><li>Câmera acompanha a explosão na água; moldura dourada pulsa.</li>
+  <li>Barra de tensão cai pro amarelo e o texto avisa: ação clara = segurar Recolher.</li></ul></div>
+</div>
+
+<!-- ============ TELA 7 · CAPTURA ============ -->
+<div class="item">
+ <div class="phone" style="--sky-h:330px">
+  <div class="notch"></div>
+  <div class="layer sky"><i style="--x:0"></i></div>
+  <div class="layer water"></div>
+  <div class="layer rays"></div>
+  <div class="layer waveline"></div>
+  <div class="hud">
+    <div class="pill"><span>🧰</span><span>Micro Dart<small>7 g • 5 iscas</small></span></div>
+    <div class="pill round">🔊</div>
+  </div>
+  <div class="result">
+    <h3>Capturado!</h3>
+    <div class="nm">Xaréu</div>
+    <img src="../../assets/peixes/xareu.png" alt="">
+    <div class="selo">★ Contrato cumprido: Xaréu &gt; 2 kg</div>
+    <div class="stats"><div><small>Peso</small>4,6 kg</div><div><small>Comprimento</small>68 cm</div><div><small>Pontos</small>+420</div></div>
+    <div class="next">
+      <button class="btn"><span>🧰 Caixa</span></button>
+      <button class="btn accent"><span>Arremessar de novo ▸</span></button>
+    </div>
+  </div>
+  <div class="dock" style="background:none"></div>
+ </div>
+ <div class="cap"><b>7 · Captura → próximo arremesso</b>
+  <ul><li>Cartela da espécie (selo de contrato como no Ajing Lab) e duas saídas: abrir a caixa ou arremessar de novo.</li>
+  <li>Aqui entra o <code>jig.reset()</code> do bug (pacote seguinte): o novo arremesso sempre parte da vara, com a física zerada.</li></ul></div>
+</div>
+
+</div><!-- /sheet -->
+
+<!-- ============ ESPECIFICAÇÕES ============ -->
+<div class="sheet" style="margin-top:0">
+<div class="spec">
+  <h2>Resumo das decisões de desenho (para aprovar)</h2>
+  <div class="cols">
+    <div>
+      <h3>1 · Escala peixe × jig</h3>
+      <p>Hoje: jig 32 px e peixes de 46–108 px. Proposta: <b>jig 40 px</b> e peixes em escala de uma razão realista (~1 px ≈ 0,25 cm), mantendo a identidade ilustrada.</p>
+      <table>
+        <tr><th>Espécie</th><th>Hoje (px)</th><th>Proposta (px)</th></tr>
+        <tr><td>Sardinha</td><td class="old">46</td><td class="new">70</td></tr>
+        <tr><td>Sororoca</td><td class="old">92</td><td class="new">180</td></tr>
+        <tr><td>Robalo-flecha</td><td class="old">100</td><td class="new">170</td></tr>
+        <tr><td>Xaréu</td><td class="old">90</td><td class="new">230</td></tr>
+        <tr><td>Olho-de-boi</td><td class="old">108</td><td class="new">280</td></tr>
+        <tr><td>Jig</td><td class="old">32</td><td class="new">40</td></tr>
+      </table>
+      <div class="scale-demo">
+        <img src="../../assets/peixes/xareu.png" style="width:230px;left:14px;top:18px" alt="">
+        <img src="../../assets/peixes/sororoca.png" style="width:180px;left:14px;top:110px" alt="">
+        <img src="../../assets/jigs/jig-1.png" style="width:40px;left:262px;top:68px;filter:drop-shadow(0 0 8px #fff9)" alt="">
+        <img src="../../assets/peixes/sardinha.png" style="width:70px;left:262px;top:110px" alt="">
+        <span style="left:262px;top:52px">jig 40 px</span><span style="left:262px;top:136px">sardinha</span>
+      </div>
+      <p style="font-size:11.5px;color:#9fbfbe">Valores a calibrar no pacote de código (hitboxes e raio de percepção em <code>fish-ai.js</code> acompanham a escala).</p>
+    </div>
+    <div>
+      <h3>2 · Subida e descida mais lentas (proposta)</h3>
+      <table>
+        <tr><th>Parâmetro (physics-lsj.js)</th><th>Hoje</th><th>Proposta</th></tr>
+        <tr><td>sinkSpeed (queda)</td><td class="old">125 px/s</td><td class="new">70 px/s</td></tr>
+        <tr><td>flutterSpeed</td><td class="old">5 rad/s</td><td class="new">3,2 rad/s</td></tr>
+        <tr><td>jerkVy (subida do jerk)</td><td class="old">−240</td><td class="new">−130</td></tr>
+        <tr><td>jerkTime</td><td class="old">0,38 s</td><td class="new">0,55 s</td></tr>
+        <tr><td>retrieveSpeed</td><td class="old">360</td><td class="new">220 px/s</td></tr>
+        <tr><td>Câmera: lookAhead</td><td class="old">0,15 s</td><td class="new">0,08 s</td></tr>
+      </table>
+      <p style="margin-top:8px">No celular vertical a câmera ampliada multiplica cada px/s por ~1,25; por isso a diferença percebida é grande. Jigs pesados (Compact/Sardine) caem proporcionalmente mais rápido que o Slow Flutter, como no GDD.</p>
+      <h3 style="margin-top:14px">3 · Cenário sem esticar e sem tampar a água</h3>
+      <ul>
+        <li>Hoje: imagem 1024×576 esticada para 1920×460 (~4,2:1) com 90% de opacidade até y=460 — cobre a linha d’água e o shader.</li>
+        <li>Proposta: arte em <b>proporção original (16:9)</b>, só <b>acima da linha d’água</b> (y ≤ 360). Abaixo dela vale apenas o shader (gradiente, raios de luz, partículas, onda na superfície).</li>
+        <li>Costão em camada própria (PNG com transparência) à esquerda, com parallax; céu em outra camada.</li>
+        <li>Mundo continua 1920×1080; no celular vertical a janela mostra ~500×1080 e a câmera passeia pelo panorama (ver pergunta 2 abaixo).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Divisão de trabalho (AGENTS.md)</h3>
+      <p><span class="tag a">Antigravity</span> Aprovar este desenho; HUD/UI em HTML+CSS sobre o canvas (caixa, botões, barras); estado da caixa limitada e contratos; retocar camada de cenário já existente (corte na linha d’água); testes e PR.</p>
+      <p style="margin-top:6px"><span class="tag c">Claude</span> Ritmo (sweet spot) e novas velocidades em <code>physics-lsj.js</code>; câmera vertical em <code>camera.js</code>; shader de água/raios em <code>scene-water.js</code>; correção do bug <code>jig.reset()</code> no pacote seguinte.</p>
+      <p style="margin-top:6px"><span class="tag g">ChatGPT</span> Só se aprovarem a camada de costão sem fundo: <i>prompt abaixo</i>.</p>
+      <h3 style="margin-top:14px">Prompt pronto para o ChatGPT (opcional)</h3>
+      <p style="background:#06222e;border:1px solid #2a5566;border-radius:10px;padding:10px;font-size:12px">“Create a transparent-background PNG (2048×1024) of ONLY the dark wet volcanic rocky shore with a few green shrubs on top, seen from the sea side, in 'Tinta &amp; Glow' style: sumi-e ink outlines blended with painterly watercolor and soft rim glow. Rocks on the left third, fully transparent everywhere else, bottom edge flat and straight so it can sit on a waterline. No sky, no water, no text.”</p>
+      <h3 style="margin-top:14px">Decisões aprovadas</h3>
+      <ul>
+        <li><b>1.</b> ✔ Botões em <b>vidro escuro</b> translúcido (laranja só nas ações principais).</li>
+        <li><b>2.</b> ✔ No arremesso a câmera abre (zoom out, mostra o panorama); ao cair na água fecha de novo no jig.</li>
+        <li><b>3.</b> ✔ Ritmo em <b>faixa</b> horizontal.</li>
+        <li><b>4.</b> ✔ Trocar de isca só pela Caixa.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</div>
+
+</body>
+</html>

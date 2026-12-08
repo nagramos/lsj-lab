@@ -6,19 +6,25 @@ import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
+import { createUI, CONTRACT } from './ui.js';
+import { Rhythm, RHYTHM } from './rhythm.js';
 
-const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
+const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
-const HOLD_MS = 450; // segurar por esse tempo = recolher
-const NOSE = 16;     // distância do centro do jig até a argola da linha
+const HOLD_MS = 450; // Espaço: segurar por esse tempo = recolher
+const JIG_LEN = 40;  // comprimento do jig em px
+const NOSE = JIG_LEN / 2; // distância do centro do jig até a argola da linha
 
 const HINTS = {
-  [JigState.IDLE]: 'Toque ou Espaço para arremessar',
+  [JigState.IDLE]: 'Segure para dar força • solte para lançar',
   [JigState.CAST]: 'Arremesso…',
-  [JigState.FALL]: 'Toque = jerk  •  Segure = recolher',
+  [JigState.FALL]: 'Queda… quase todo ataque vem agora',
   [JigState.JERK]: 'Jerk!',
   [JigState.RETRIEVE]: 'Recolhendo…',
 };
+
+const CHARGE_TIME = 1.3; // s para a barra de força ir de 0 a 100%
+const castMeters = (p) => Math.round(40 + 40 * p);
 
 const SPECIES_LABEL = {
   xareu: 'Xaréu',
@@ -28,20 +34,12 @@ const SPECIES_LABEL = {
   sardinha: 'Sardinha',
 };
 
-const SPECIES_LEN = {
-  xareu: 90,
-  robalo_flecha: 100,
-  sororoca: 92,
-  olho_de_boi: 108,
-  sardinha: 46,
-};
-
 function createFishView(species, fishTextures) {
   const container = new Container();
   const tex = fishTextures[species] || fishTextures.xareu;
   const sprite = new Sprite(tex);
   sprite.anchor.set(0.5, 0.5);
-  const targetLen = SPECIES_LEN[species] || 64;
+  const targetLen = SPECIES[species]?.len || 64; // comprimento em px (fish-ai.js)
   const baseScale = targetLen / sprite.width;
   sprite.scale.set(baseScale);
   container.addChild(sprite);
@@ -82,12 +80,35 @@ async function start() {
   };
   unlockEvents.forEach((e) => window.addEventListener(e, unlock));
 
+  let paused = true; // a Caixa abre antes do primeiro arremesso
+  const ui = createUI({
+    onMuteToggle: (m) => { sound.setMuted(m); },
+    onOpenBox: () => { paused = true; },
+    onStart: ({ scenario, jig: pick }) => {
+      water.setScenario(scenario);
+      jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
+      applyJig(pick);
+      paused = false;
+    },
+  });
+  const applyJig = (pick) => {
+    const tex = jigTextures[pick.id];
+    jigView.texture = tex;
+    jigView.scale.set((NOSE * 2) / tex.width);
+    jig.setProfile(pick.id);
+  };
+  const caughtSpecies = new Set();
+  let catches = [];
+  const rhythm = new Rhythm();
+  const fx = { flash: 0 }; // brilho metálico do jerk certo
+
   const [
-    shoreTex, beachTex,
+    skyTex, rocksTex, beachTex,
     jig1Tex, jig2Tex, jig3Tex, jig4Tex, jig5Tex,
     xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex,
   ] = await Promise.all([
-    Assets.load('./assets/cenarios/costao-rochoso.png'),
+    Assets.load('./assets/cenarios/costao-ceu.jpg'),
+    Assets.load('./assets/cenarios/costao-pedras.png'),
     Assets.load('./assets/cenarios/praia-arrebentacao.png'),
     Assets.load('./assets/jigs/jig-1.png'),
     Assets.load('./assets/jigs/jig-2.png'),
@@ -115,16 +136,19 @@ async function start() {
     sardinha: sardinhaTex,
   };
 
-  const water = new WaterScene();
+  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
+        rhythm.restartClock();
         water.splash(x);
         sound.playSplash(0.6);
       } else if (name === 'cast') {
         sound.playCast();
       } else if (name === 'jerk') {
         sound.playJerk();
+      } else if (name === 'snag') {
+        loseLure('Enroscou no fundo!');
       }
     },
   });
@@ -138,10 +162,46 @@ async function start() {
 
   let bannerText = '';
   let bannerTimer = 0;
-  const setBanner = (msg, sec = 2.2) => {
+  let bannerTone = '';
+  const setBanner = (msg, sec = 2.2, tone = '') => {
+    bannerTone = tone;
     bannerText = msg;
     bannerTimer = sec;
   };
+
+  // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
+  function loseLure(why) {
+    const left = ui.loseCurrent();
+    jig.reset();
+    rhythm.reset();
+    if (left > 0) {
+      applyJig(ui.currentJig());
+      setBanner(`${why} Isca perdida — restam ${left}.`, 3, 'hot');
+      return;
+    }
+    paused = true;
+    ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
+      catches = [];
+      caughtSpecies.clear();
+      fishManager.reset();
+      applyJig(ui.currentJig());
+      paused = false;
+    });
+  }
+  function showCatchCard(e) {
+    const byWeight = e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg;
+    const done = contractDone();
+    const seal = byWeight ? `Contrato cumprido: ${SPECIES_LABEL[CONTRACT.species]} > ${CONTRACT.minKg} kg`
+      : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
+        : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
+    paused = true;
+    ui.showCatch({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
+      onBox: () => ui.openBox(),
+      onAgain: () => { paused = false; },
+    });
+  }
+  const contractDone = () => catches.some((c) => c.species === CONTRACT.species && c.weightKg > CONTRACT.minKg)
+    || caughtSpecies.size >= CONTRACT.distinct;
 
   const fishManager = new FishManager({
     rodTip: ROD_TIP,
@@ -150,89 +210,57 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        setBanner('FISGUE! Toque ou Espaço!', 0.9);
+        setBanner('FISGUE! Aperte o botão!', 0.9, 'hot');
         sound.playStrike();
       } else if (e.type === 'hooked') {
-        setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure para recolher`, 2.0);
+        setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
       } else if (e.type === 'jump') {
-        setBanner('Salto! Cuidado com a linha!', 1.2);
+        setBanner('SALTO! Mantenha a linha tensa!', 1.2, 'hot');
       } else if (e.type === 'caught') {
-        setBanner(`Capturado: ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)!`, 2.6);
         sound.playCaught();
-        jig.state = JigState.IDLE;
-        jig.x = ROD_TIP.x;
-        jig.y = ROD_TIP.y;
-        jig.vx = 0;
-        jig.vy = 0;
+        jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
+        rhythm.reset();
+        caughtSpecies.add(e.species);
+        catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
+        if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
+          || caughtSpecies.size >= CONTRACT.distinct) {
+          ui.setContractDone(true);
+        }
+        showCatchCard(e);
       } else if (e.type === 'escaped') {
-        const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
-        setBanner(`Escapou (${why})!`, 2.2);
+        if (e.reason === 'bite_off') {
+          loseLure('O dentuço cortou a linha (sem líder)!');
+        } else {
+          const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
+          setBanner(`Escapou (${why})!`, 2.2);
+          jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
+        }
       }
     },
   });
-
-  const scenarioBg = new Sprite(shoreTex);
-  scenarioBg.width = 1920;
-  scenarioBg.height = 460;
-  scenarioBg.alpha = 0.9;
-
-  const fadeCanvas = document.createElement('canvas');
-  fadeCanvas.width = 1;
-  fadeCanvas.height = 460;
-  const fctx = fadeCanvas.getContext('2d');
-  const grad = fctx.createLinearGradient(0, 0, 0, 460);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.74, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  fctx.fillStyle = grad;
-  fctx.fillRect(0, 0, 1, 460);
-  const scenarioMask = Sprite.from(fadeCanvas);
-  scenarioMask.width = 1920;
-  scenarioMask.height = 460;
-  scenarioBg.mask = scenarioMask;
-
-  // Permite alternar cenário via console (?debug) se necessário
-  const scenarios = { costao: shoreTex, praia: beachTex };
 
   const world = new Container();
   const fishLayer = new Container();
   const fishViews = new Map();
   const line = new Graphics();
   const jigView = createJigView(jigTextures['jig-1']);
-  world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, jigView, water.front);
+  const glow = new Graphics();
+  glow.blendMode = 'add';
+  world.addChild(water.back, fishLayer, line, glow, jigView, water.front);
 
-  const hud = new Text({
-    text: '',
-    style: {
-      fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '600',
-      fill: 0xffffff, align: 'center', stroke: { color: 0x04202f, width: 4 },
-    },
-  });
-  hud.anchor.set(0.5, 1);
-
-  const fightBar = new Graphics();
-  app.stage.addChild(world, fightBar, hud);
-
-  createTopHud({
-    onScenarioChange: (key) => { scenarioBg.texture = scenarios[key]; },
-    onJigChange: (id) => {
-      const tex = jigTextures[id];
-      if (!tex) return;
-      jigView.texture = tex;
-      jigView.scale.set((NOSE * 2) / tex.width);
-    },
-    onMuteToggle: (muted) => { sound.setMuted(muted); },
-  });
+  app.stage.addChild(world);
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
   camera.resize(app.screen.width, app.screen.height);
   camera.snap(jig);
 
-  bindInput(app.canvas, jig, fishManager);
+  const ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
+
+  ui.openBox();
 
   app.ticker.add((ticker) => {
-    const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
     const fight = fishManager.getFightInfo();
@@ -251,6 +279,11 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    fx.flash = Math.max(0, fx.flash - dt * 3);
+    glow.clear();
+    if (fx.flash > 0) {
+      glow.circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+    }
     drawLine(line, jig, Boolean(fight));
 
     const camTarget = fight ?? jig;
@@ -258,20 +291,25 @@ async function start() {
     camera.update(dt, camTarget);
     camera.apply(world);
 
-    drawFightBar(fightBar, fight, app.screen.width, app.screen.height);
+    if (fight) ui.setTension(fight);
 
-    const hint = bannerTimer > 0
-      ? bannerText
-      : (fight
-        ? `${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg) • Segure = recolher • Solte = ceder`
-        : HINTS[jig.state]);
-    if (hud.text !== hint) hud.text = hint;
-    hud.position.set(app.screen.width / 2, app.screen.height - 16);
+    ctl.update(dt, fight);
+    let tone = '';
+    let hint;
+    if (bannerTimer > 0) {
+      hint = bannerText;
+      tone = bannerTone;
+    } else if (fight) {
+      hint = `${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`;
+    } else {
+      hint = jig.snagEnabled && jig.snagMeter > 0.35 ? 'Preso no fundo! Dê um jerk para soltar' : HINTS[jig.state];
+    }
+    ui.setStatus(hint, tone);
   });
 
   // útil para ajustar parâmetros no console: abra com ?debug
   if (new URLSearchParams(location.search).has('debug')) {
-    globalThis.lsj = { app, camera, jig, water, fishManager, scenarios };
+    globalThis.lsj = { app, camera, jig, water, fishManager };
   }
 }
 
@@ -301,23 +339,6 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
   }
 }
 
-function drawFightBar(g, fight, w, h) {
-  g.clear();
-  if (!fight) return;
-  const bw = Math.min(260, w - 40);
-  const x = (w - bw) / 2;
-  const y = h - 56;
-
-  // Tensão da linha
-  g.roundRect(x, y, bw, 10, 5).fill({ color: 0x04202f, alpha: 0.75 });
-  const tColor = fight.tension > 0.85 ? 0xef4444 : (fight.tension < 0.2 ? 0xf59e0b : 0x22c55e);
-  g.roundRect(x, y, bw * fight.tension, 10, 5).fill(tColor);
-
-  // Energia do peixe
-  g.roundRect(x, y + 14, bw, 6, 3).fill({ color: 0x04202f, alpha: 0.65 });
-  g.roundRect(x, y + 14, bw * fight.stamina, 6, 3).fill(0x38bdf8);
-}
-
 function drawLine(line, jig, tautFight = false) {
   const noseX = jig.x - Math.cos(jig.angle) * NOSE;
   const noseY = jig.y - Math.sin(jig.angle) * NOSE;
@@ -330,95 +351,120 @@ function drawLine(line, jig, tautFight = false) {
     .stroke({ width: 1.6, color: 0xffffff, alpha: 0.7 });
 }
 
-function bindInput(canvas, jig, fishManager) {
-  let holdTimer = 0;
-  let pressed = false;
+const rhythmView = (r) => ({
+  phase: r.phase, combo: r.combo, history: r.history, sweet: RHYTHM.sweet, flash: false,
+  inSweet: r.isInSweet(),
+});
 
-  const press = () => {
-    if (pressed) return;
-    pressed = true;
+/**
+ * Liga os botões do dock (e o Espaço no desktop) à física e aos peixes.
+ * O toque na tela não é mais botão. Retorna update(dt, fight) para o ticker.
+ */
+function bindControls({ ui, jig, fishManager, rhythm, fx }) {
+  let charging = false;
+  let power = 0;
+  let spaceHold = 0;   // timer do Espaço (jerk curto / recolher longo)
+  let spaceDown = false;
+
+  const startCharge = () => {
+    if (jig.state !== JigState.IDLE || fishManager.getFightInfo()) return;
+    charging = true;
+    power = 0;
+  };
+  const releaseCast = () => {
+    if (!charging) return;
+    charging = false;
+    if (jig.state === JigState.IDLE) jig.cast(power);
+    power = 0;
+    ui.setPower(0, castMeters(0));
+  };
+  const reel = (held) => {
     if (fishManager.getFightInfo()) {
-      fishManager.setReeling(true);
+      fishManager.setReeling(held);
       return;
     }
+    if (held) jig.startRetrieve();
+    else jig.stopRetrieve();
+  };
+  const jerk = () => {
+    if (fishManager.getFightInfo()) return;
     if (fishManager.onHookAction()) {
       fishManager.setReeling(true);
       return;
     }
-    jig.action(); // responde na hora; segurar depois vira recolhimento
-    holdTimer = setTimeout(() => jig.startRetrieve(), HOLD_MS);
+    if (jig.state !== JigState.FALL && jig.state !== JigState.JERK) return;
+    const { hit, timing } = rhythm.press();
+    ui.rhythmFeedback(hit ? 'ÓTIMO!' : (timing === 'cedo' ? 'CEDO' : 'TARDE'), hit);
+    jig.jerk(hit);
+    jig.appeal = rhythm.appeal;
+    if (hit) fx.flash = 1;
+    ui.setRhythm({ ...rhythmView(rhythm), flash: hit });
   };
-  const release = () => {
-    if (!pressed) return;
-    pressed = false;
-    clearTimeout(holdTimer);
-    fishManager.setReeling(false);
-    jig.stopRetrieve();
+  const give = (held) => {
+    fishManager.setGiving(held);
+    if (held) fishManager.setReeling(false);
   };
 
-  canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0) press(); });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
-  window.addEventListener('blur', release);
+  Object.assign(ui.handlers, {
+    onCastDown: startCharge, onCastUp: releaseCast,
+    onReel: reel, onJerk: jerk, onGive: give,
+  });
+
+  // ----- desktop: Espaço = arremessar / jerk (toque curto) / recolher (segurar) -----
+  const spaceDownAction = () => {
+    if (ui.isOpen) return;
+    if (fishManager.getFightInfo()) { reel(true); return; }
+    if (jig.state === JigState.IDLE) { startCharge(); return; }
+    jerk();
+    spaceHold = setTimeout(() => reel(true), HOLD_MS);
+  };
+  const spaceUpAction = () => {
+    clearTimeout(spaceHold);
+    if (jig.state === JigState.IDLE || charging) releaseCast();
+    else reel(false);
+  };
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space') return;
     e.preventDefault();
-    if (!e.repeat) press();
+    if (e.repeat || spaceDown) return;
+    spaceDown = true;
+    spaceDownAction();
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
-}
-
-function createTopHud({ onScenarioChange, onJigChange, onMuteToggle }) {
-  const bar = document.createElement('div');
-  bar.style.cssText = [
-    'position:fixed', 'top:10px', 'left:50%', 'transform:translateX(-50%)',
-    'display:flex', 'align-items:center', 'gap:8px', 'z-index:20',
-    'padding:5px 10px', 'border-radius:999px',
-    'background:rgba(2,12,28,0.58)', 'backdrop-filter:blur(6px)',
-    'border:1px solid rgba(125,211,252,0.22)',
-    'font:600 12px/1 system-ui,sans-serif', 'color:#e2e8f0',
-    'user-select:none',
-  ].join(';');
-
-  const ctrlCss = [
-    'background:rgba(15,23,42,0.75)', 'color:#e2e8f0',
-    'border:1px solid rgba(148,163,184,0.28)', 'border-radius:999px',
-    'padding:4px 8px', 'font:inherit', 'cursor:pointer', 'outline:none',
-  ].join(';');
-
-  const scenarioSel = document.createElement('select');
-  scenarioSel.style.cssText = ctrlCss;
-  scenarioSel.setAttribute('aria-label', 'Cenário');
-  scenarioSel.innerHTML = '<option value="costao">Costão</option><option value="praia">Praia</option>';
-  scenarioSel.addEventListener('change', () => onScenarioChange(scenarioSel.value));
-
-  const jigSel = document.createElement('select');
-  jigSel.style.cssText = ctrlCss;
-  jigSel.setAttribute('aria-label', 'Jig');
-  for (let i = 1; i <= 5; i++) {
-    const opt = document.createElement('option');
-    opt.value = `jig-${i}`;
-    opt.textContent = `Jig ${i}`;
-    jigSel.appendChild(opt);
-  }
-  jigSel.addEventListener('change', () => onJigChange(jigSel.value));
-
-  let muted = false;
-  const muteBtn = document.createElement('button');
-  muteBtn.type = 'button';
-  muteBtn.style.cssText = ctrlCss;
-  muteBtn.textContent = '🔊';
-  muteBtn.title = 'Mutar / desmutar áudio';
-  muteBtn.addEventListener('click', () => {
-    muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
-    onMuteToggle(muted);
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== 'Space' || !spaceDown) return;
+    spaceDown = false;
+    spaceUpAction();
+  });
+  window.addEventListener('blur', () => {
+    if (spaceDown) { spaceDown = false; spaceUpAction(); }
+    releaseCast();
+    give(false);
+    reel(false);
   });
 
-  bar.append(scenarioSel, jigSel, muteBtn);
-  document.body.appendChild(bar);
+  return {
+    update(dt, fight) {
+      if (charging) {
+        power = Math.min(1, power + dt / CHARGE_TIME);
+        ui.setPower(power, castMeters(power));
+      }
+      let mode;
+      if (fight) mode = 'fight';
+      else if (jig.state === JigState.IDLE) mode = 'idle';
+      else if (jig.state === JigState.CAST) mode = 'cast';
+      else mode = fishManager.strikeActive ? 'strike' : 'water';
+      ui.setMode(mode);
+      if (mode === 'idle' || mode === 'cast') {
+        rhythm.reset();
+        jig.appeal = 1;
+      } else if (mode === 'water' || mode === 'strike') {
+        rhythm.update(dt);
+        ui.setRhythm(rhythmView(rhythm));
+      }
+      ui.setStrikeLabel(mode === 'strike');
+      ui.setBoxLocked(mode !== 'idle');
+    },
+  };
 }
 
 start().catch((error) => {

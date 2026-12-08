@@ -1,0 +1,584 @@
+// HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
+// principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
+
+export const JIGS = Object.freeze([
+  { id: 'jig-1', name: 'Micro Dart', grams: 7, note: 'alcance curto, canal raso, peixes ariscos', bars: [0.55, 0.3, 0.45] },
+  { id: 'jig-2', name: 'Compact Bullet', grams: 15, note: 'afunda rápido, corta vento e correnteza', bars: [0.9, 0.6, 0.35] },
+  { id: 'jig-3', name: 'Slow Flutter', grams: 20, note: 'queda lenta em folha seca, letal na descida', bars: [0.3, 0.7, 0.95] },
+  { id: 'jig-4', name: 'Sardine Long', grams: 28, note: 'arremesso máximo, atrai grandes predadores', bars: [0.7, 1.0, 0.6] },
+  { id: 'jig-5', name: 'Skipper Pencil', grams: 18, note: 'trabalho de superfície, explosões na flor d\'água', bars: [0.15, 0.65, 0.8] },
+]);
+
+export const SCENARIOS = Object.freeze([
+  { id: 'costao', name: 'Costão Rochoso', sub: 'Amanhecer • risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
+  { id: 'praia', name: 'Praia de Arrebentação', sub: 'Entardecer • risco: correnteza', img: './assets/cenarios/praia-arrebentacao.png' },
+]);
+
+export const CONTRACT = Object.freeze({
+  text: 'Capturar 1 Xaréu > 2 kg ou 3 espécies diferentes do costão',
+  species: 'xareu',
+  minKg: 2,
+  distinct: 3,
+});
+
+export const BOX_SIZE = 5;
+
+const CSS = `
+:root{
+  --ui-ink:#e8f4f2; --ui-dim:#9fd8e8; --ui-gold:#ffd75e; --ui-accent:#ef593f;
+  --ui-glass:rgba(3,18,32,.62); --ui-line:rgba(125,211,252,.38);
+}
+.lsj-ui,.lsj-ui *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:none}
+.lsj-ui{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink);
+  font-family:"Trebuchet MS",system-ui,Arial,sans-serif}
+.lsj-ui button{font-family:inherit;color:inherit;cursor:pointer;pointer-events:auto}
+.lsj-hud{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));padding:0 12px;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lsj-pill{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:14px;
+  box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:7px 10px;font-weight:900;font-size:12px;line-height:1.15;
+  display:flex;align-items:center;gap:7px;text-align:left}
+.lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.8}
+.lsj-pill img{width:30px;height:18px;object-fit:contain}
+.lsj-pill:disabled{opacity:.55}
+.lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
+.lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lsj-readout{text-align:right}
+
+/* ---------- cartela de captura ---------- */
+.lsj-catch{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(2,12,28,.45);pointer-events:auto}
+.lsj-catch.open{display:flex}
+.lsj-catch-in{width:100%;max-width:380px;background:rgba(4,26,46,.88);color:var(--ui-ink);text-align:center;
+  border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:14px;backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px #0008}
+.lsj-catch h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#8fd1d0}
+.lsj-catch .nm{font-size:26px;font-weight:900;margin:2px 0}
+.lsj-catch img{width:100%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 8px #0004)}
+.lsj-catch .selo{margin:8px 0;padding:6px 10px;border-radius:10px;font-weight:800;font-size:13px;
+  background:#ffffff14;color:#bfe8e4}
+.lsj-catch .selo.done{background:linear-gradient(180deg,#ffe88a,#ffc83d);color:#5b3b00}
+.lsj-catch .stats{display:flex;gap:6px;margin-bottom:10px}
+.lsj-catch .stats div{flex:1;background:#ffffff10;border-radius:10px;padding:6px 4px;font-weight:900;font-size:16px}
+.lsj-catch .stats small{display:block;font-size:10px;font-weight:700;opacity:.75}
+.lsj-catch .next{display:flex;gap:8px}
+.lsj-catch .next button{flex:1;padding:11px 8px;border-radius:14px;font-weight:900;font-size:14px;
+  background:var(--ui-glass);border:1px solid var(--ui-line)}
+.lsj-catch .next .go{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88}
+
+/* ---------- fim de expedição ---------- */
+.lsj-end{text-align:center;justify-content:center}
+.lsj-end h2{font-size:28px}
+.lsj-end ul{list-style:none;display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.lsj-end li{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:12px;
+  padding:8px 12px;display:flex;justify-content:space-between;font-weight:800;font-size:14px}
+.lsj-end li b{color:var(--ui-gold)}
+
+/* ---------- caixa de pesca ---------- */
+.lsj-box{position:absolute;inset:0;z-index:50;pointer-events:auto;overflow-y:auto;
+  background:linear-gradient(180deg,#0b6f86 0%,#073b50 55%,#041a2e 100%);
+  padding:max(26px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));
+  display:none;touch-action:pan-y}
+.lsj-box.open{display:block}
+.lsj-box *{touch-action:pan-y}
+.lsj-box-in{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px}
+.lsj-box h2{font-size:24px;font-style:italic;letter-spacing:.5px;text-shadow:0 2px 4px #003a52}
+.lsj-box-top{display:flex;justify-content:space-between;align-items:flex-end}
+.lsj-box-top span{font-size:11px;color:#bfe8e4}
+.lsj-sec{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#bfe8e4;
+  display:flex;justify-content:space-between;margin:2px 2px -2px}
+.lsj-sec b{color:var(--ui-gold)}
+.lsj-scn{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lsj-scn button{position:relative;border:2px solid #fff;border-radius:14px;overflow:hidden;height:96px;background:#087789 center 30%/cover}
+.lsj-scn span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;text-align:left;
+  background:linear-gradient(0deg,#021423ee,transparent);font-size:12px;font-weight:900;line-height:1.15}
+.lsj-scn small{display:block;font-weight:700;font-size:10px;color:var(--ui-gold)}
+.lsj-scn .sel,.lsj-slot.sel{outline:3px solid #ff5a35;outline-offset:-3px}
+.lsj-scn .sel::after,.lsj-slot.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;
+  border-radius:50%;background:#c93720;border:2px solid #fff5d8;display:grid;place-items:center;font:900 12px Arial;color:#fff}
+.lsj-tray{background:linear-gradient(135deg,#b4d5cd,#d9e2cc 42%,#8abbb4);border:4px solid #d7e8de;
+  outline:2px solid #276878;border-radius:18px;padding:10px;box-shadow:0 6px 18px #003b4d85}
+.lsj-tray-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.lsj-slot{position:relative;height:74px;border-radius:10px;border:2px solid transparent;background:#5f8f8a33;
+  overflow:hidden;color:#12323a}
+.lsj-slot img{position:absolute;left:8px;top:6px;width:calc(100% - 16px);height:38px;object-fit:contain;
+  filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
+.lsj-slot .n{position:absolute;left:7px;bottom:5px;font:800 11px/1.05 "Comic Sans MS","Segoe Print",cursive}
+.lsj-slot .g{position:absolute;right:7px;bottom:4px;font:900 13px "Comic Sans MS",cursive;color:#bd2626}
+.lsj-slot.lost{opacity:.4;filter:grayscale(1)}
+.lsj-slot.empty{border:2px dashed #3d6d7766;display:grid;place-items:center;font-size:11px;font-weight:800;color:#3d6d77}
+.lsj-slot:disabled{cursor:default}
+.lsj-tray-foot{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#164a52;margin-top:7px;padding:0 2px}
+.lsj-card{background:#06384ae8;border:2px solid #ffffff44;border-radius:14px;padding:9px 11px;font-size:12px;line-height:1.4}
+.lsj-card b{color:var(--ui-gold)}
+.lsj-bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin-top:5px;font-size:10px;font-weight:800;color:var(--ui-dim)}
+.lsj-bars i{display:block;height:7px;border-radius:4px;background:#ffffff25;overflow:hidden;align-self:center}
+.lsj-bars u{display:block;height:100%;background:#ffd34d}
+.lsj-contract{border:2px solid #ffffff44;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;
+  background:#06384ae8;text-align:center}
+.lsj-contract.done{border-color:var(--ui-gold);color:var(--ui-gold)}
+.lsj-cta{margin-top:auto;border:1.5px solid #ffd9cf88;border-radius:16px;padding:15px;font:900 17px "Trebuchet MS",Arial;
+  color:#fff;background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));
+  box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
+.lsj-cta:active{transform:translateY(2px)}
+
+/* ---------- status, dock e botões (zona do polegar) ---------- */
+.lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
+  max-width:calc(100% - 28px);text-align:center;background:var(--ui-glass);border:1px solid rgba(125,211,252,.27);
+  color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .2s;white-space:normal}
+.lsj-status:empty{opacity:0}
+.lsj-status.hot{background:#e84335;border-color:#fff3d6;animation:lsj-pulse .6s infinite alternate}
+.lsj-status.good{background:rgba(24,120,70,.85)}
+@keyframes lsj-pulse{to{transform:translateX(-50%) scale(1.06)}}
+.lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(24px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,transparent,#021423e6 38%);pointer-events:none}
+.lsj-dock-in{max-width:520px;margin:0 auto}
+.lsj-panel{margin:0 4px 12px}
+.lsj-panel:empty{display:none}
+.lsj-row{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:end}
+.lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
+  border-radius:18px;min-height:76px;font:900 15px "Trebuchet MS",Arial;
+  box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:auto;
+  touch-action:none}
+.lsj-btn small{font-size:10px;font-weight:700;opacity:.8}
+.lsj-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;
+  color:#fff;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
+.lsj-btn.big{min-height:92px;font-size:20px}
+.lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
+.lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
+.lsj-btn:disabled{opacity:.5}
+.lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
+.lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=water] .b-jerk,
+.lsj-dock[data-mode=strike] .b-reel,.lsj-dock[data-mode=strike] .b-jerk{display:flex}
+.lsj-dock[data-mode=fight] .b-give,.lsj-dock[data-mode=fight] .b-fightreel{display:flex}
+.lsj-dock[data-mode=strike] .b-jerk{animation:lsj-strike .35s infinite alternate}
+@keyframes lsj-strike{to{box-shadow:0 0 0 4px #ffd75e,0 0 26px #ffd75e}}
+.lsj-dock[data-mode=idle] .b-cast.is-charging{background:linear-gradient(180deg,#e04a32,#c23c28)}
+
+/* barra de tensão (briga) */
+.lsj-tension .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px;color:#e8fff6}
+.lsj-tension .hd b{color:var(--ui-gold)}
+.lsj-tension .hd b.bad{color:#ff8a78}
+.lsj-tension .bar{position:relative;height:20px;border-radius:11px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden}
+.lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
+.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px 4px 4px 11px;background:#3ddc97;box-shadow:0 0 12px currentColor}
+.lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+.lsj-tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
+.lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
+.lsj-frame{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
+  box-shadow:inset 0 0 0 5px #ffd75e,inset 0 0 60px #ffd75e99}
+.lsj-ui.jump .lsj-frame{opacity:1;animation:lsj-frame .45s infinite alternate}
+@keyframes lsj-frame{to{box-shadow:inset 0 0 0 8px #fff2a8,inset 0 0 90px #ffd75ecc}}
+
+/* faixa de ritmo */
+.lsj-rhythm{position:absolute;right:12px;top:50%;width:46px;height:250px;margin-top:-135px;pointer-events:none;display:none}
+.lsj-rhythm .l1{position:absolute;top:-17px;left:-10px;right:-10px;text-align:center;font-size:10px;font-weight:900;letter-spacing:1px;
+  color:#bfe8e4;text-shadow:0 1px 3px #000}
+.lsj-rhythm .track{position:absolute;left:12px;width:22px;top:0;bottom:0;border-radius:11px;background:#02111dcc;
+  border:1px solid rgba(125,211,252,.33);overflow:hidden}
+.lsj-rhythm .sweet{position:absolute;left:0;right:0;background:linear-gradient(180deg,#3ddc97aa,#3ddc97,#3ddc97aa);
+  box-shadow:0 0 14px #3ddc97;border-top:1px solid #c9ffe6;border-bottom:1px solid #c9ffe6}
+.lsj-rhythm .sweet.flash{background:#c9ffe6;box-shadow:0 0 26px #fff}
+.lsj-rhythm .mark{position:absolute;left:5px;width:36px;height:6px;margin-top:-3px;border-radius:3px;
+  background:#fff;box-shadow:0 0 10px #fff}
+.lsj-rhythm .trail{position:absolute;left:12px;width:22px;height:70px;border-radius:0 0 11px 11px;
+  background:linear-gradient(180deg,rgba(255,255,255,.3),transparent)}
+.lsj-rhythm .hist{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:center;gap:4px}
+.lsj-rhythm .hist i{width:7px;height:7px;border-radius:50%;background:#3ddc97;opacity:.9}
+.lsj-rhythm .hist i.miss{background:#efb72d}
+.lsj-rhythm .l2{position:absolute;right:0;bottom:-36px;white-space:nowrap;font-size:11px;font-weight:900;color:var(--ui-gold);
+  text-shadow:0 1px 3px #000}
+.lsj-rhythm .fb{position:absolute;right:52px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
+  letter-spacing:1px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s}
+.lsj-rhythm .fb.show{opacity:1}
+.lsj-rhythm .fb.ok{color:#c9ffe6}
+.lsj-rhythm .fb.bad{color:#ffd75e}
+.lsj-btn.go{box-shadow:0 0 0 4px #3ddc97,0 0 28px #3ddc97;background:linear-gradient(180deg,#3ddc97,#1f9d66);border-color:#c9ffe6}
+.lsj-btn.go small{font-weight:900;font-size:12px}
+
+/* barra de força */
+.lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
+.lsj-power .hd b{color:var(--ui-gold)}
+.lsj-power .bar{height:22px;border-radius:12px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;position:relative}
+.lsj-power .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3ddc97,#efb72d 70%,#ef593f);border-radius:12px}
+`;
+
+const el = (tag, cls, html) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (html !== undefined) node.innerHTML = html;
+  return node;
+};
+
+export function createUI({ onStart, onMuteToggle, onOpenBox }) {
+  const style = el('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+
+  const root = el('div', 'lsj-ui');
+  document.body.appendChild(root);
+
+  // ---------- estado da caixa ----------
+  const box = {
+    scenario: 'costao',
+    jig: 0,                          // índice em JIGS
+    lost: new Array(BOX_SIZE).fill(false),
+    locked: false,                   // true = só consulta (jig em campo)
+  };
+  const remaining = () => box.lost.filter((l) => !l).length;
+
+  // ---------- HUD ----------
+  const hud = el('div', 'lsj-hud');
+  const boxBtn = el('button', 'lsj-pill');
+  boxBtn.type = 'button';
+  boxBtn.setAttribute('aria-label', 'Abrir caixa de pesca');
+  const muteBtn = el('button', 'lsj-pill round', '🔊');
+  muteBtn.type = 'button';
+  muteBtn.setAttribute('aria-label', 'Mutar / desmutar áudio');
+  const right = el('div', 'lsj-hud-right');
+  right.appendChild(muteBtn);
+  hud.append(boxBtn, right);
+  root.appendChild(hud);
+
+  let muted = false;
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    onMuteToggle(muted);
+  });
+
+  function renderBoxBtn() {
+    const j = JIGS[box.jig];
+    boxBtn.innerHTML = `<img src="./assets/jigs/${j.id}.png" alt="">`
+      + `<span>Caixa<small>${j.name} ${j.grams} g</small></span>`
+      + `<span class="n">${remaining()}</span>`;
+  }
+
+  // ---------- tela da Caixa ----------
+  const overlay = el('div', 'lsj-box');
+  const inner = el('div', 'lsj-box-in');
+  overlay.appendChild(inner);
+  root.appendChild(overlay);
+  const endBox = el('div', 'lsj-box');
+  const catchBox = el('div', 'lsj-catch');
+  root.appendChild(catchBox);
+  root.appendChild(endBox);
+
+  function renderBox() {
+    const j = JIGS[box.jig];
+    inner.innerHTML = '';
+    inner.appendChild(el('div', 'lsj-box-top', '<h2>Caixa de pesca</h2><span>Expedição #1</span>'));
+
+    inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
+    const scn = el('div', 'lsj-scn');
+    for (const s of SCENARIOS) {
+      const b = el('button', box.scenario === s.id ? 'sel' : '', `<span>${s.name}<small>${s.sub}</small></span>`);
+      b.type = 'button';
+      b.style.backgroundImage = `url(${s.img})`;
+      b.disabled = box.locked;
+      b.addEventListener('click', () => { box.scenario = s.id; renderBox(); });
+      scn.appendChild(b);
+    }
+    inner.appendChild(scn);
+
+    inner.appendChild(el('div', 'lsj-sec', `Iscas da caixa<b>${remaining()} / ${BOX_SIZE}</b>`));
+    const tray = el('div', 'lsj-tray');
+    const grid = el('div', 'lsj-tray-grid');
+    JIGS.forEach((jg, i) => {
+      const s = el('button', `lsj-slot${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
+        `<img src="./assets/jigs/${jg.id}.png" alt=""><span class="n">${jg.name}</span><span class="g">${jg.grams} g</span>`);
+      s.type = 'button';
+      s.disabled = box.locked || box.lost[i];
+      s.addEventListener('click', () => { box.jig = i; renderBox(); });
+      grid.appendChild(s);
+    });
+    grid.appendChild(el('div', 'lsj-slot empty', '+ iscas extras<br>(fase 2)'));
+    tray.appendChild(grid);
+    tray.appendChild(el('div', 'lsj-tray-foot',
+      `<span>${box.locked ? 'Jig em campo: troca só depois de recolher' : 'Toque na isca para ver os detalhes'}</span>`
+      + `<span>Perdeu 1 = −1 isca</span>`));
+    inner.appendChild(tray);
+
+    const [fall, reach, vib] = j.bars;
+    inner.appendChild(el('div', 'lsj-card',
+      `<b>${j.name} ${j.grams} g</b> — ${j.note}.`
+      + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
+      + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
+      + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
+
+    inner.appendChild(el('div', `lsj-contract${box.contractDone ? ' done' : ''}`,
+      `${box.contractDone ? '★ Contrato cumprido' : '🎯 Contrato'}: ${CONTRACT.text}`));
+
+    const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Ir para o ponto ▸');
+    cta.type = 'button';
+    cta.addEventListener('click', () => api.closeBox(true));
+    inner.appendChild(cta);
+  }
+
+
+  // ---------- status + dock ----------
+  const status = el('div', 'lsj-status');
+  root.appendChild(status);
+
+  const dock = el('div', 'lsj-dock');
+  dock.dataset.mode = 'idle';
+  const dockIn = el('div', 'lsj-dock-in');
+  const panel = el('div', 'lsj-panel');
+  const row = el('div', 'lsj-row');
+  dockIn.append(panel, row);
+  dock.appendChild(dockIn);
+  root.appendChild(dock);
+
+  const ICON = {
+    reel: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  };
+  const active = new Map(); // botão -> up()
+  function hold(cls, html, { down, up }) {
+    const b = el('button', `lsj-btn ${cls}`, html);
+    b.type = 'button';
+    const release = () => {
+      if (!active.has(b)) return;
+      active.delete(b);
+      b.classList.remove('on');
+      up?.();
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      if (active.has(b) || b.disabled) return;
+      try { b.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+      active.set(b, up);
+      b.classList.add('on');
+      down?.();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, release);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    row.appendChild(b);
+    return b;
+  }
+  const label = (icon, text, sub) => `${icon}<span>${text}</span><small>${sub}</small>`;
+
+  const btnReel = hold('b-reel', label(ICON.reel, 'RECOLHER', 'segure'), {
+    down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
+  });
+  const btnJerk = hold('accent b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
+    down: () => handlers.onJerk?.(),
+  });
+  const btnGive = hold('b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
+    down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
+  });
+  const btnFightReel = hold('accent big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
+    down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
+  });
+  const btnCast = hold('accent big b-cast', label('', 'ARREMESSAR', 'segure e solte'), {
+    down: () => handlers.onCastDown?.(), up: () => handlers.onCastUp?.(),
+  });
+
+  const power = el('div', 'lsj-power',
+    '<div class="hd"><span>FORÇA DO ARREMESSO</span><b>≈ 40 m</b></div><div class="bar"><i></i></div>');
+  const powerFill = power.querySelector('i');
+  const powerLabel = power.querySelector('b');
+
+  const rhythmEl = el('div', 'lsj-rhythm',
+    '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
+    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
+  const rhythmSweet = rhythmEl.querySelector('.sweet');
+  const rhythmMark = rhythmEl.querySelector('.mark');
+  const rhythmHist = rhythmEl.querySelector('.hist');
+  const rhythmTag = rhythmEl.querySelector('.l2');
+  const rhythmTrail = rhythmEl.querySelector('.trail');
+  const rhythmFb = rhythmEl.querySelector('.fb');
+  let fbTimer = 0;
+  let sweetFlash = 0;
+
+  const tensionEl = el('div', 'lsj-tension',
+    '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
+    + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
+    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span></div>'
+    + '<div class="stam"><i></i></div>');
+  const tFill = tensionEl.querySelector('.fill');
+  const tTag = tensionEl.querySelector('.hd b');
+  const tStam = tensionEl.querySelector('.stam i');
+  root.appendChild(rhythmEl); // ao lado do jig: dá para ver o jig e o ritmo juntos
+  const frame = el('div', 'lsj-frame');
+  root.appendChild(frame);
+
+  const handlers = {};
+  let mode = 'idle';
+  panel.appendChild(power);
+  const PANELS = {};
+  PANELS.idle = [power];
+  PANELS.fight = [tensionEl];
+  function setMode(next) {
+    if (next === mode) return;
+    // solta tudo o que estava preso: o botão pode ter sumido da tela
+    for (const [b, up] of [...active]) { active.delete(b); b.classList.remove('on'); up?.(); }
+    mode = next;
+    dock.dataset.mode = next;
+    if (next !== 'fight') root.classList.remove('jump');
+    btnCast.disabled = next === 'cast';
+    panel.replaceChildren(...(PANELS[next] ?? []));
+    rhythmEl.style.display = next === 'water' || next === 'strike' ? 'block' : 'none';
+    api.onModeChange?.(next, panel);
+  }
+
+  const api = {
+    root,
+    box,
+    get isOpen() { return overlay.classList.contains('open') || catchBox.classList.contains('open') || endBox.classList.contains('open'); },
+
+    openBox({ locked = false } = {}) {
+      box.locked = locked;
+      renderBox();
+      overlay.classList.add('open');
+      overlay.scrollTop = 0;
+      onOpenBox?.();
+    },
+    closeBox(confirm = false) {
+      overlay.classList.remove('open');
+      renderBoxBtn();
+      if (confirm) onStart({ scenario: box.scenario, jig: JIGS[box.jig], locked: box.locked });
+    },
+    /** Isca perdida (enrosco / dentuço sem líder): sai da bandeja. */
+    loseCurrent() {
+      box.lost[box.jig] = true;
+      const next = box.lost.findIndex((l) => !l);
+      if (next >= 0) box.jig = next;
+      renderBoxBtn();
+      return remaining();
+    },
+    remaining,
+    /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
+    showCatch({ species, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
+      const cm = Math.round(41 * Math.cbrt(weightKg));
+      const points = Math.round(weightKg * 80 + 50) + (sealDone ? 100 : 0);
+      const kg = String(weightKg).replace('.', ',');
+      catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
+        + `<img src="./assets/peixes/${species}.png" alt="">`
+        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? '★ ' : '🎯 '}${seal}</div>`
+        + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
+        + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
+      const next = catchBox.querySelector('.next');
+      const mk = (text, cls, fn) => {
+        const b = el('button', cls, text);
+        b.type = 'button';
+        b.addEventListener('click', () => { catchBox.classList.remove('open'); fn(); });
+        next.appendChild(b);
+      };
+      mk('🧰 Caixa', '', onBox);
+      mk('Arremessar de novo ▸', 'go', onAgain);
+      catchBox.classList.add('open');
+      return points;
+    },
+    currentJig() { return JIGS[box.jig]; },
+    /** Bandeja vazia: encerra a expedição e conta os troféus (anti soft-lock). */
+    showExpeditionEnd({ catches, contractDone, reason }, onAgain) {
+      const total = catches.reduce((a, c) => a + c.weightKg, 0);
+      endBox.innerHTML = '';
+      const inner = el('div', 'lsj-box-in lsj-end');
+      inner.appendChild(el('h2', '', 'Expedição encerrada'));
+      inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
+      inner.appendChild(el('div', `lsj-contract${contractDone ? ' done' : ''}`,
+        `${contractDone ? '★ Contrato cumprido' : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
+      const list = el('ul');
+      if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
+      for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));
+      inner.appendChild(list);
+      inner.appendChild(el('div', 'lsj-card', `<b>${catches.length}</b> peixes • <b>${total.toFixed(1)} kg</b> no total`));
+      const again = el('button', 'lsj-cta', 'Nova expedição ▸');
+      again.type = 'button';
+      again.addEventListener('click', () => {
+        endBox.classList.remove('open');
+        box.lost.fill(false);
+        box.jig = 0;
+        box.contractDone = false;
+        renderBoxBtn();
+        onAgain();
+      });
+      inner.appendChild(again);
+      endBox.appendChild(inner);
+      endBox.classList.add('open');
+    },
+    setContractDone(done) { box.contractDone = done; },
+    setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
+    refresh() { renderBoxBtn(); },
+
+    handlers,
+    get mode() { return mode; },
+    setMode,
+    panel,
+    setStatus(text, tone = '') {
+      if (status.textContent !== text) status.textContent = text;
+      status.className = `lsj-status${tone ? ` ${tone}` : ''}`;
+    },
+    setPower(p, meters) {
+      powerFill.style.width = `${Math.round(p * 100)}%`;
+      powerLabel.textContent = `≈ ${meters} m`;
+      btnCast.classList.toggle('is-charging', p > 0);
+    },
+    /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
+    setRhythm({ phase, combo, history, sweet, flash, inSweet }) {
+      // o marcador sobe como o jig: da base (0) ao topo (1)
+      rhythmSweet.style.top = `${(1 - sweet[1]) * 100}%`;
+      rhythmSweet.style.height = `${(sweet[1] - sweet[0]) * 100}%`;
+      rhythmMark.style.top = `${(1 - phase) * 100}%`;
+      rhythmTrail.style.top = `${(1 - phase) * 100}%`;
+      // o botão acende e avisa quando é a hora de apertar
+      const go = Boolean(inSweet) && mode === 'water';
+      btnJerk.classList.toggle('go', go);
+      const sub = btnJerk.querySelector('small');
+      const want = go ? 'AGORA!' : 'no ritmo verde';
+      if (sub.textContent !== want) sub.textContent = want;
+      if (flash) sweetFlash = 0.18;
+      else sweetFlash = Math.max(0, sweetFlash - 0.016);
+      rhythmSweet.classList.toggle('flash', sweetFlash > 0);
+      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : '');
+      if (rhythmTag.textContent !== tag) rhythmTag.textContent = tag;
+      const key = history.map((h) => (h ? 1 : 0)).join('');
+      if (rhythmHist.dataset.k !== key) {
+        rhythmHist.dataset.k = key;
+        rhythmHist.innerHTML = history.map((h) => `<i class="${h ? '' : 'miss'}"></i>`).join('');
+      }
+    },
+    /** Briga: zonas frouxa (<20%), segura e risco (>85%) + energia do peixe. */
+    setTension({ tension, stamina, jumping }) {
+      tFill.style.width = `${Math.round(tension * 100)}%`;
+      const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
+      tFill.style.background = color;
+      tFill.style.color = color;
+      tStam.style.width = `${Math.round(stamina * 100)}%`;
+      let tag = 'ideal: zona verde';
+      let bad = false;
+      if (jumping) { tag = '⚠ risco de soltar: linha tensa!'; bad = true; }
+      else if (tension > 0.85) { tag = 'risco de estourar: ceda'; bad = true; }
+      else if (tension < 0.2) { tag = 'frouxa: recolha'; bad = true; }
+      if (tTag.textContent !== tag) tTag.textContent = tag;
+      tTag.classList.toggle('bad', bad);
+      root.classList.toggle('jump', Boolean(jumping));
+    },
+    clearJumpFrame() { root.classList.remove('jump'); },
+    rhythmFeedback(text, good) {
+      rhythmFb.textContent = text;
+      rhythmFb.className = `fb show ${good ? 'ok' : 'bad'}`;
+      clearTimeout(fbTimer);
+      fbTimer = setTimeout(() => rhythmFb.classList.remove('show'), 600);
+    },
+    setStrikeLabel(on) {
+      btnJerk.querySelector('span').textContent = on ? 'FISGAR!' : 'JERK';
+    },
+  };
+
+  boxBtn.addEventListener('click', () => api.openBox({ locked: boxBtn.dataset.locked === '1' }));
+  api.setBoxLocked = (locked) => { boxBtn.dataset.locked = locked ? '1' : '0'; };
+
+  renderBoxBtn();
+  return api;
+}

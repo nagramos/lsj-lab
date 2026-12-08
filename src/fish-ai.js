@@ -9,33 +9,35 @@ export const FishState = Object.freeze({
 });
 
 // zone/home: profundidade normalizada (0 = superfície, 1 = fundo).
+// Cada predador vive em uma faixa própria da coluna d'água (superfície: sororoca;
+// meia-água: xaréu; fundo médio: robalo; fundo: olho-de-boi), com pouca sobreposição.
 // Distâncias e velocidades valem para uma lâmina d'água de 500 px (escala automática).
 export const SPECIES = Object.freeze({
   xareu: {
-    scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 280,
-    zone: [0, 0.6], home: [0.1, 0.5], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
+    len: 180, scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
+    zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.6, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 190,
-    zone: [0.55, 1], home: [0.78, 0.95], triggers: { FALL: 1.0, JERK: 0.75 },
+    len: 135, scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
+    zone: [0.45, 0.9], home: [0.55, 0.75], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 0.7, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
-    scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 300,
-    zone: [0, 0.8], home: [0.15, 0.65], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
+    len: 140, scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
+    zone: [0, 0.5], home: [0.08, 0.3], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
     window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
   },
   olho_de_boi: {
-    scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 240,
-    zone: [0.6, 1], home: [0.7, 0.92], triggers: { FALL: 0.85, JERK: 1.0 },
+    len: 215, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
+    zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.85, JERK: 1.0 },
     window: 0.8, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
-  sardinha: { scale: 0.35, speed: 60, fleeSpeed: 220 },
+  sardinha: { len: 55, scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
@@ -45,7 +47,7 @@ const FIGHT = {
   breakGrace: 0.35, // s com tensão em 1.0 até romper
   slackGrace: 2.0,  // s com tensão em 0 até soltar o anzol
   reelSpeed: 120,
-  captureRadius: 80,
+  captureRadius: 120, // peixes maiores: o corpo não atravessa o pesqueiro
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,16 +66,19 @@ export class FishManager {
     this.rodTip = rodTip;
     this.onEvent = onEvent;
     this.rng = rng;
-    this.counts = { xareu: 2, robalo_flecha: 1, sororoca: 2, olho_de_boi: 1, sardinha: 18, ...counts };
+    this.leader = false; // líder reforçado: espécies com `toothy` cortam a linha sem ele
+    this.counts = { xareu: 3, robalo_flecha: 3, sororoca: 3, olho_de_boi: 2, sardinha: 21, ...counts };
     this.reset();
   }
 
   reset() {
     this.fish = [];
     this.sardines = [];
-    this.school = null;
+    this.school = null;  // primeiro cardume (marca que o mundo já foi criado)
+    this.schools = [];   // cardumes em faixas de profundidade diferentes
     this.hooked = null;
     this.reeling = false;
+    this.giving = false;
     this.respawns = [];
     this.events = [];
     this.bounds = null;
@@ -85,6 +90,16 @@ export class FishManager {
   /** true enquanto o jogador segura o toque/espaço durante a briga. */
   setReeling(held) {
     this.reeling = Boolean(held);
+  }
+
+  /** true enquanto o jogador segura "Ceder": a linha folga, a tensão cai. */
+  setGiving(held) {
+    this.giving = Boolean(held);
+  }
+
+  /** true durante a janela em que o peixe está mordendo (toque = fisgar). */
+  get strikeActive() {
+    return !this.hooked && this.fish.some((p) => p.state === FishState.STRIKE);
   }
 
   /** Toque/clique na janela de fisgada. Retorna true se fisgou. */
@@ -166,15 +181,28 @@ export class FishManager {
     for (const species of PREDATORS) {
       for (let i = 0; i < this.counts[species]; i++) this.fish.push(this._createPredator(species));
     }
-    this.school = { x: this._rand(b.left, b.right), y: this._depthY(0.3), tx: 0, ty: 0, timer: 0 };
-    for (let i = 0; i < this.counts.sardinha; i++) {
+    // 3 cardumes pequenos, cada um em sua faixa de profundidade e em terços diferentes
+    // da largura, para a água não ficar vazia nem poluída por um bolo de sardinhas.
+    const bands = [[0.07, 0.22], [0.3, 0.48], [0.56, 0.74]];
+    const third = (b.right - b.left) / 3;
+    const order = [0, 1, 2].sort(() => this.rng() - 0.5);
+    this.schools = bands.map((band, i) => ({
+      band,
+      x: b.left + third * (order[i] + this._rand(0.2, 0.8)),
+      y: this._depthY(this._rand(...band)),
+      tx: 0, ty: 0, timer: 0, span: [b.left + third * order[i], b.left + third * (order[i] + 1)],
+    }));
+    this.school = this.schools[0];
+    const per = Math.ceil(this.counts.sardinha / this.schools.length);
+    for (let n = 0; n < this.counts.sardinha; n++) {
+      const c = this.schools[Math.floor(n / per)] || this.schools[this.schools.length - 1];
       this.sardines.push({
-        id: this.nextId++, species: 'sardinha', state: FishState.SCHOOL,
-        x: this.school.x + this._rand(-50, 50) * this.u,
-        y: this.school.y + this._rand(-30, 30) * this.u,
+        id: this.nextId++, species: 'sardinha', state: FishState.SCHOOL, school: c,
+        x: c.x + this._rand(-50, 50) * this.u,
+        y: c.y + this._rand(-30, 30) * this.u,
         vx: 0, vy: 0, angle: 0, flipX: false, shakeTime: 0,
         scale: SPECIES.sardinha.scale * this._rand(0.85, 1.15),
-        ox: this._rand(-60, 60), oy: this._rand(-30, 30),
+        ox: this._rand(-70, 70), oy: this._rand(-22, 22),
       });
     }
   }
@@ -187,7 +215,7 @@ export class FishManager {
       id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
       x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
       vx: 0, vy: 0, angle: 0, flipX: false,
-      scale: s.scale * lerp(0.85, 1.2, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
+      scale: s.scale * lerp(0.7, 1.3, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
@@ -285,7 +313,7 @@ export class FishManager {
       (o) => o.state === FishState.INVESTIGATE || o.state === FishState.STRIKE);
     if (busy || f.cooldown > 0 || !this._jigInWater(jig)) return;
 
-    const appeal = s.triggers[jig.state] || 0;
+    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     const depth = this._depthOf(jig.y);
     if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
     if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
@@ -301,12 +329,12 @@ export class FishManager {
     const s = SPECIES[f.species];
     if (!this._jigInWater(jig)) return this._giveUp(f);
 
-    const appeal = s.triggers[jig.state] || 0;
+    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
     // Segue o jig mantendo um pequeno recuo antes do bote.
     const side = f.x < jig.x ? -1 : 1;
-    const gap = 45 * this.u;
+    const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
     this._steer(f, jig.x + side * gap, jig.y, s.speed * 1.8 * this.u, dt, 4);
     this._contain(f);
     this._orient(f, jig.x - f.x, jig.y - f.y, dt);
@@ -414,7 +442,7 @@ export class FishManager {
     const s = SPECIES[f.species];
     const u = this.u;
     const p = this._landingPoint();
-    const reeling = this.reeling;
+    const reeling = this.reeling && !this.giving;
 
     this._updateRun(f, s, dt);
 
@@ -431,6 +459,7 @@ export class FishManager {
 
     // Tensão da linha
     let rate = reeling ? 0.2 + 0.42 * pull : -0.55 + 0.28 * pull;
+    if (this.giving) rate -= 0.45;
     if (f.shakeTime > 0) rate += Math.sin(this.time * 38) * 0.9 + (reeling ? 0.15 : 0);
     if (f.jump) rate += reeling ? 0.5 : -0.1;
     f.tension = clamp(f.tension + rate * dt, 0, 1);
@@ -484,6 +513,12 @@ export class FishManager {
     const facing = (Math.sign(f.x - p.x) || 1) * f.runSide;
     this._orient(f, facing * 100 * u, f.vy, dt);
 
+    // Dentuço (Sawara/Barracuda) sem líder reforçado corta a linha em poucos segundos
+    if (s.toothy && !this.leader) {
+      f.biteT = (f.biteT ?? this._rand(1.4, 2.8)) - dt;
+      if (f.biteT <= 0) { f.biteT = undefined; return this._escape(f, 'bite_off'); }
+    }
+
     // Desfechos
     if (f.stamina === 0 && dist <= radius) return this._land(f);
     f.highTime = f.tension >= 1 ? f.highTime + dt : 0;
@@ -516,19 +551,21 @@ export class FishManager {
   _updateSardines(dt, jig) {
     const b = this.bounds;
     const u = this.u;
-    const c = this.school;
-    c.timer -= dt;
-    if (c.timer <= 0) {
-      c.tx = this._rand(b.left, b.right);
-      c.ty = this._depthY(this._rand(0.08, 0.6));
-      c.timer = this._rand(4, 9);
+    for (const c of this.schools) {
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        // cada cardume vaga só dentro do seu terço da largura e da sua faixa
+        c.tx = this._rand(Math.max(b.left, c.span[0] - 80), Math.min(b.right, c.span[1] + 80));
+        c.ty = this._depthY(this._rand(...c.band));
+        c.timer = this._rand(5, 10);
+      }
+      const dx = c.tx - c.x;
+      const dy = c.ty - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const step = Math.min(d, 28 * u * dt);
+      c.x += (dx / d) * step;
+      c.y += (dy / d) * step;
     }
-    const dx = c.tx - c.x;
-    const dy = c.ty - c.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const step = Math.min(d, 35 * u * dt);
-    c.x += (dx / d) * step;
-    c.y += (dy / d) * step;
 
     const threats = this.fish
       .filter((f) => f.state !== FishState.CAUGHT)
@@ -536,6 +573,7 @@ export class FishManager {
     if (this._jigInWater(jig)) threats.push({ x: jig.x, y: jig.y, r: 80 * u });
 
     for (const f of this.sardines) {
+      const c = f.school;
       let fx = 0;
       let fy = 0;
       for (const t of threats) {

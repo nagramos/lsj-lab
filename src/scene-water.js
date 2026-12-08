@@ -1,14 +1,21 @@
 // Cenário: céu, costa distante, coluna d'água, god rays, partículas,
 // superfície com shader (um único quad, sem render-to-texture) e respingo.
 
-import { WORLD } from './camera.js';
+import { WORLD, WORLD_EXT } from './camera.js';
 
-const { Container, Sprite, Texture, Graphics, Mesh, MeshGeometry, Shader } = globalThis.PIXI;
+const { Container, Sprite, Texture, Graphics, Mesh, MeshGeometry, Shader, Rectangle } = globalThis.PIXI;
 
 const { width: W, height: H, waterY: WATER } = WORLD;
 const SURFACE_TOP = WATER - 24;
 const SURFACE_BOTTOM = WATER + 100;
 const COLUMN_TOP = WATER + 12;
+const { left: XL, right: XR, top: YT, bottom: YB } = WORLD_EXT;
+
+// Costão em camadas (arte em proporção original, sem esticar)
+const SKY_HORIZON = 1197;   // linha do horizonte na arte (2048×1536)
+const SKY_SCALE = 0.7;
+const SKY_TOP_COLOR = '#0d3cb9';
+const ROCK_SCALE = 0.5;     // 712×840 -> 356×420, base reta apoiada na água
 
 const VERTEX = `
 in vec2 aPosition;
@@ -38,7 +45,7 @@ void main() {
 
   float inside = smoothstep(-1.2, 1.2, depth);           // borda suave
   float body = 1.0 - smoothstep(COLUMN, BOTTOM, vPos.y); // funde com o gradiente
-  vec3 color = vec3(0.063, 0.455, 0.565);                // = topo da coluna
+  vec3 color = vec3(0.098, 0.655, 0.706);                // = topo da coluna (#19a7b4)
 
   // reflexo: faixas horizontais cintilantes logo abaixo da superfície
   float band = sin(x * 0.055 + sin(depth * 0.21 - uTime * 2.0) * 2.4 + uTime)
@@ -70,17 +77,19 @@ function verticalGradient(stops) {
   });
 }
 
-function band(texture, y, height) {
+function band(texture, y, height, x = 0, width = W) {
   const sprite = new Sprite(texture);
-  sprite.position.set(0, y);
-  sprite.setSize(W, height);
+  sprite.position.set(x, y);
+  sprite.setSize(width, height);
   return sprite;
 }
 
 const rand = (min, max) => min + Math.random() * (max - min);
 
 export class WaterScene {
-  constructor() {
+  /** textures: { sky, rocks, beach } (cenários carregados em main.js). */
+  constructor(textures = {}) {
+    this.textures = textures;
     this.time = 0;
     this.back = new Container();  // desenhado atrás do jig
     this.front = new Container(); // desenhado na frente do jig
@@ -107,29 +116,77 @@ export class WaterScene {
   }
 
   #buildSky() {
-    const sky = verticalGradient([[0, '#2f6fb4'], [0.65, '#86c5e8'], [1, '#ffd9a8']]);
-    this.back.addChild(band(sky, 0, WATER + 20));
+    // --- Costão: céu (parallax lento) + pedras (andam com o mundo) ---
+    this.shore = new Container();
+    const { sky, rocks, beach } = this.textures;
+    if (sky) {
+      // acima do topo da arte: cor sólida igual à primeira linha do céu
+      const solid = new Graphics()
+        .rect(XL - 600, YT - 600, XR - XL + 1200, WATER - SKY_HORIZON * SKY_SCALE - (YT - 600) + 2)
+        .fill(SKY_TOP_COLOR);
+      this.shore.addChild(solid);
+      const frame = new Rectangle(0, 0, sky.width, SKY_HORIZON); // só acima do horizonte
+      const cropped = new Texture({ source: sky.source, frame });
+      const layer = this.#parallax(this.shore, 0.55);
+      const tileW = sky.width * SKY_SCALE;
+      for (let i = -1; i <= 3; i++) {
+        const tile = new Sprite(cropped);
+        tile.scale.set(i % 2 === 0 ? SKY_SCALE : -SKY_SCALE, SKY_SCALE); // espelha: sem emenda
+        tile.position.set(i % 2 === 0 ? i * tileW : (i + 1) * tileW, WATER - SKY_HORIZON * SKY_SCALE);
+        layer.addChild(tile);
+      }
+    }
+    if (rocks) {
+      const rock = new Sprite(rocks);
+      rock.scale.set(ROCK_SCALE);
+      rock.anchor.set(0, 1);
+      rock.position.set(0, WATER + 14); // a água cobre a base reta
+      this.shore.addChild(rock);
+    }
+    this.back.addChild(this.shore);
 
-    const sun = this.#parallax(this.back, 0.2);
-    sun.addChild(new Graphics()
-      .circle(1380, 190, 90).fill({ color: 0xfff1c2, alpha: 0.18 })
-      .circle(1380, 190, 46).fill(0xfff4cf));
+    // --- Praia: arte inteira (ainda sem camadas), esticada só acima da água ---
+    this.beach = new Container();
+    if (beach) {
+      const flat = verticalGradient([[0, '#2f6fb4'], [1, '#2f6fb4']]);
+      this.beach.addChild(band(flat, YT - 600, 462 - (YT - 600), XL - 600, XR - XL + 1200));
+      const bg = new Sprite(beach);
+      bg.width = W;
+      bg.height = 460;
+      bg.alpha = 0.9;
+      const fade = canvasTexture(1, 460, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.74, 'rgba(255,255,255,1)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+      const mask = new Sprite(fade);
+      mask.setSize(W, 460);
+      bg.mask = mask;
+      this.beach.addChild(bg, mask);
+    }
+    this.back.addChild(this.beach);
+    this.setScenario('costao');
+  }
 
-    const coast = this.#parallax(this.back, 0.45);
-    coast.addChild(new Graphics()
-      .poly([620, 380, 780, 318, 900, 340, 1040, 292, 1210, 352, 1330, 380]).fill(0x5d8fa8)
-      .poly([1420, 380, 1560, 326, 1700, 300, 1830, 334, 1920, 320, 1920, 380]).fill(0x45758f));
+  setScenario(key) {
+    this.scenario = key;
+    this.shore.visible = key === 'costao';
+    this.beach.visible = key === 'praia';
   }
 
   #buildColumn() {
+    // Mesmo degradê do mockup (#19a7b4 -> #041a2e); estende além do mundo.
     const water = verticalGradient([
-      [0, '#107490'], [0.3, '#0a4a6b'], [0.7, '#052340'], [1, '#020c1c'],
+      [0, '#19a7b4'], [0.1, '#0b8497'], [0.32, '#0a5f7d'], [0.62, '#073b5a'], [1, '#041a2e'],
     ]);
-    this.back.addChild(band(water, COLUMN_TOP, H - COLUMN_TOP));
+    this.back.addChild(band(water, WATER, YB - WATER, XL - 600, XR - XL + 1200));
 
-    const bottom = new Graphics().moveTo(0, H).lineTo(0, 1050);
-    for (let x = 0; x <= W; x += 160) bottom.lineTo(x, 1048 + Math.sin(x * 0.011) * 12);
-    this.back.addChild(bottom.lineTo(W, H).closePath().fill(0x14202b));
+    const bottom = new Graphics().moveTo(XL - 600, YB).lineTo(XL - 600, 1050);
+    for (let x = XL - 600; x <= XR + 600; x += 160) bottom.lineTo(x, 1048 + Math.sin(x * 0.011) * 12);
+    this.back.addChild(bottom.lineTo(XR + 600, YB).closePath().fill(0x14202b));
   }
 
   #buildRays() {
@@ -175,7 +232,7 @@ export class WaterScene {
     for (let i = 0; i < count; i++) {
       const p = new Sprite(dot);
       p.anchor.set(0.5);
-      p.position.set(rand(0, W), rand(WATER + 30, H - 20));
+      p.position.set(rand(XL, XR), rand(WATER + 30, H - 20));
       p.setSize(rand(...size) * 2);
       p.alpha = rand(...alpha);
       p.tint = 0xcdeeff;
@@ -186,7 +243,7 @@ export class WaterScene {
 
   #buildSurface() {
     const geometry = new MeshGeometry({
-      positions: new Float32Array([0, SURFACE_TOP, W, SURFACE_TOP, W, SURFACE_BOTTOM, 0, SURFACE_BOTTOM]),
+      positions: new Float32Array([XL - 600, SURFACE_TOP, XR + 600, SURFACE_TOP, XR + 600, SURFACE_BOTTOM, XL - 600, SURFACE_BOTTOM]),
       uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
       indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
     });
@@ -219,7 +276,7 @@ export class WaterScene {
       const s = p.sprite;
       s.x += p.vx * dt;
       s.y += Math.sin(this.time * 0.9 + p.phase) * 7 * dt;
-      if (s.x > W) s.x -= W;
+      if (s.x > XR) s.x -= XR - XL;
     }
 
     this.splashes.clear();
