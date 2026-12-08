@@ -44,11 +44,11 @@ const CSS = `
 .lsj-pill:disabled{opacity:.55}
 .lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:220px}
 .lsj-pill small.ct.done{color:#3ddc97}
-.lsj-pill .cap{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:800;color:var(--ui-dim);white-space:nowrap;text-shadow:0 1px 2px #000}
-.lsj-pill.round{position:relative}
+.lsj-pill svg.vib{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-pill svg.vib.off{stroke:#9fb3bd}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
 .lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
-.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .lsj-readout{text-align:right}
 
 /* ---------- cartela de captura ---------- */
@@ -331,7 +331,9 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     const vibBtn = el('button', 'lsj-pill round');
     vibBtn.type = 'button';
     const paint = () => {
-      vibBtn.innerHTML = `${vibrate.enabled ? '📳' : '📴'}<span class="cap">vibrar</span>`;
+      // Pacote 9: ícone em traço branco (o emoji laranja sumia no fundo); riscado = desligada
+      vibBtn.innerHTML = `<svg class="vib${vibrate.enabled ? '' : ' off'}" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/>`
+        + `<path d="M4.5 9v6M2 10.5v3M19.5 9v6M22 10.5v3"/>${vibrate.enabled ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
       vibBtn.setAttribute('aria-pressed', String(vibrate.enabled));
       vibBtn.setAttribute('aria-label', vibrate.enabled ? 'Vibração ligada' : 'Vibração desligada');
     };
