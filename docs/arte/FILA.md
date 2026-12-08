@@ -261,7 +261,7 @@ No text. Transparent background. 1024x1024.
 ```
 
 ## Bloco E — Poses dos peixes (Pacote 7)
-Uma conversa por espécie. Sempre 2 anexos: o peixe da espécie (imagem 1) e a pose da sororoca (imagem 2).
+Uma conversa por espécie. Xaréu: 2 anexos (o peixe e a pose da sororoca). Robalo e olho-de-boi: só o peixe, com a pose em palavras, porque com a sororoca anexada o ChatGPT copiou a sororoca.
 
 ### E1 · Xaréu — bote  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_strike.png`
@@ -318,113 +318,113 @@ Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E6 · Robalo-flecha — bote  `[ ]`
-- **Anexar:** `assets/peixes/robalo_flecha.png` + `assets/peixes/sororoca_strike.png`
+### E6 · Robalo-flecha — bote  `[x]`
+- **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_strike.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: mouth open, lunging forward.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a common snook (robalo-flecha). Draw this exact same fish:
+same olive-gold back, silver sides, thin black lateral line, yellow fins, same head and jaw.
+New pose: mouth wide open, lunging forward, body almost straight.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E7 · Robalo-flecha — salto  `[ ]`
-- **Anexar:** `assets/peixes/robalo_flecha.png` + `assets/peixes/sororoca_jump.png`
+- **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_jump.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: body arched in the air, water drops falling.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a common snook (robalo-flecha). Draw this exact same fish:
+same olive-gold back, silver sides, thin black lateral line, yellow fins, same head and jaw.
+New pose: jumping out of the water, body arched like a banana, tail bent down, a few water drops falling.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E8 · Robalo-flecha — sacudida  `[ ]`
-- **Anexar:** `assets/peixes/robalo_flecha.png` + `assets/peixes/sororoca_shake.png`
+- **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_shake.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: head shaking, mouth open, gills flared.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a common snook (robalo-flecha). Draw this exact same fish:
+same olive-gold back, silver sides, thin black lateral line, yellow fins, same head and jaw.
+New pose: head shaking to the side, head tilted up, mouth open, gills flared.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E9 · Robalo-flecha — cansado  `[ ]`
-- **Anexar:** `assets/peixes/robalo_flecha.png` + `assets/peixes/sororoca_tired.png`
+- **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_tired.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: body straight and limp, fins down.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a common snook (robalo-flecha). Draw this exact same fish:
+same olive-gold back, silver sides, thin black lateral line, yellow fins, same head and jaw.
+New pose: tired and limp, body straight, fins folded down, eye half closed, mouth slightly open.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E10 · Robalo-flecha — captura  `[ ]`
-- **Anexar:** `assets/peixes/robalo_flecha.png` + `assets/peixes/sororoca_catch.png`
+- **Anexar:** só `assets/peixes/robalo_flecha.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/robalo_flecha_catch.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: calm, slightly curved, fins open, like a trophy photo.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a common snook (robalo-flecha). Draw this exact same fish:
+same olive-gold back, silver sides, thin black lateral line, yellow fins, same head and jaw.
+New pose: calm, slightly curved, all fins open, like a trophy photo.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E11 · Olho-de-boi — bote  `[ ]`
-- **Anexar:** `assets/peixes/olho_de_boi.png` + `assets/peixes/sororoca_strike.png`
+- **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_strike.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: mouth open, lunging forward.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a greater amberjack (olho-de-boi). Draw this exact same fish:
+same olive-teal back, gold stripe from eye to tail, silver-white belly, yellow-olive fins, same head.
+New pose: mouth wide open, lunging forward, body almost straight.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E12 · Olho-de-boi — salto  `[ ]`
-- **Anexar:** `assets/peixes/olho_de_boi.png` + `assets/peixes/sororoca_jump.png`
+- **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_jump.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: body arched in the air, water drops falling.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a greater amberjack (olho-de-boi). Draw this exact same fish:
+same olive-teal back, gold stripe from eye to tail, silver-white belly, yellow-olive fins, same head.
+New pose: jumping out of the water, body arched like a banana, tail bent down, a few water drops falling.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E13 · Olho-de-boi — sacudida  `[ ]`
-- **Anexar:** `assets/peixes/olho_de_boi.png` + `assets/peixes/sororoca_shake.png`
+- **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_shake.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: head shaking, mouth open, gills flared.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a greater amberjack (olho-de-boi). Draw this exact same fish:
+same olive-teal back, gold stripe from eye to tail, silver-white belly, yellow-olive fins, same head.
+New pose: head shaking to the side, head tilted up, mouth open, gills flared.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E14 · Olho-de-boi — cansado  `[ ]`
-- **Anexar:** `assets/peixes/olho_de_boi.png` + `assets/peixes/sororoca_tired.png`
+- **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_tired.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: body straight and limp, fins down.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a greater amberjack (olho-de-boi). Draw this exact same fish:
+same olive-teal back, gold stripe from eye to tail, silver-white belly, yellow-olive fins, same head.
+New pose: tired and limp, body straight, fins folded down, eye half closed, mouth slightly open.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
 ### E15 · Olho-de-boi — captura  `[ ]`
-- **Anexar:** `assets/peixes/olho_de_boi.png` + `assets/peixes/sororoca_catch.png`
+- **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_catch.png` · **Final:** 1024×512, sem recorte
 ```text
-Image 1 is the fish. Image 2 is the pose.
-Draw the fish from image 1 in the pose of image 2: calm, slightly curved, fins open, like a trophy photo.
-Keep the same fish, same art style, colors and light.
-Side view, facing right. Whole fish visible, centered.
+This is a greater amberjack (olho-de-boi). Draw this exact same fish:
+same olive-teal back, gold stripe from eye to tail, silver-white belly, yellow-olive fins, same head.
+New pose: calm, slightly curved, all fins open, like a trophy photo.
+Same art style, colors and light. Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
