@@ -117,6 +117,7 @@ export const LURES = Object.freeze(Object.values(MODELS).flatMap((m) => m.colors
 }))));
 
 const BY_ID = Object.fromEntries(LURES.map((l) => [l.id, l]));
+const LURES_KIND = Object.fromEntries(Object.values(MODELS).flatMap((m) => m.colors.map((c) => [`${m.art}-${c.n}`, c.kind])));
 
 /** Aceita id de modelo ('slow') ou de isca ('isca2-3'); desconhecido → modelo padrão. */
 export function modelOf(id) {
@@ -134,4 +135,23 @@ export function colorAppeal(id, light = DEFAULT_LIGHT) {
   const l = BY_ID[id];
   if (!l) return 1;
   return l.light[light] ?? 1;
+}
+
+// Glow como efeito no motor (Pacote 8, sem arte nova): halo suave em volta das cores com tinta glow.
+// Mais forte à noite/nublado (LIGHT_LOOK.glow) e no fundo (a água filtra a luz de cima).
+const GLOW_GREEN = 0xc4ffb0;
+const GLOW_BLUE = 0x9fdcff;
+
+/** Cor do halo da isca, ou null se a cor não tem glow. */
+export function glowColor(id) {
+  const l = BY_ID[id];
+  if (!l || !LURES_KIND[id].includes('glow')) return null;
+  return /azul/i.test(l.color) ? GLOW_BLUE : GLOW_GREEN;
+}
+
+/** Força do halo 0..1: luz × profundidade (depth 0 = superfície, 1 = fundo). 0 se a cor não tem glow. */
+export function glowStrength(id, light = DEFAULT_LIGHT, depth = 0) {
+  if (!glowColor(id)) return 0;
+  const d = Math.max(0, Math.min(1, depth));
+  return Math.min(1, (LIGHT_LOOK[light]?.glow ?? LIGHT_LOOK[DEFAULT_LIGHT].glow) * (0.5 + 0.5 * d));
 }

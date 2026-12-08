@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, glowColor, glowStrength } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
@@ -18,7 +18,7 @@ import { rodBend, rodCurve } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
-const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
+const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
 
 const HOLD_MS = 450; // Espaço: segurar por esse tempo = recolher
 const JIG_LEN = 40;  // comprimento do jig em px
@@ -114,6 +114,27 @@ function createJigView(texture) {
   sprite.scale.set(scale);
   return sprite;
 }
+
+/** Halo das cores glow: um sprite com degradê radial, somado (blend add). Uma textura, nenhum filtro. */
+function createGlowView() {
+  const size = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const sprite = new Sprite(Texture.from(cv));
+  sprite.anchor.set(0.5);
+  sprite.blendMode = 'add';
+  sprite.visible = false;
+  return sprite;
+}
+const GLOW_SIZE = 92; // px de diâmetro do halo (a isca tem 40)
 
 async function start() {
   const host = document.getElementById('game-container');
@@ -267,6 +288,7 @@ async function start() {
     bottom: WORLD.height - 30,
   };
 
+  let glowT = 0;
   let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   const messages = new MessageQueue(); // uma mensagem por vez, com prioridade (ver src/messages.js)
   const say = (type, text, opts) => messages.push(type, text, opts);
@@ -372,7 +394,8 @@ async function start() {
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
-  world.addChild(water.back, fishLayer, rod, line, glow, jigView, water.front);
+  const lureGlow = createGlowView(); // Pacote 8: halo das cores glow (atrás da isca)
+  world.addChild(water.back, fishLayer, rod, line, glow, lureGlow, jigView, water.front);
   const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
   // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
   const fishMask = new Graphics();
@@ -418,6 +441,18 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
+    const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
+    const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
+    lureGlow.visible = gs > 0.01;
+    if (lureGlow.visible) {
+      glowT += dt;
+      const pulse = 1 + 0.08 * Math.sin(glowT * 2.4);
+      lureGlow.tint = glowColor(jig.lureId);
+      lureGlow.position.set(jig.x, jig.y);
+      lureGlow.scale.set((GLOW_SIZE * pulse) / 128);
+      lureGlow.alpha = 0.85 * gs;
+    }
     fx.flash = Math.max(0, fx.flash - dt * 3);
     // A14: o brilho só é redesenhado enquanto pisca
     if (fx.flash > 0) {

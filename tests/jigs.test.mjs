@@ -67,3 +67,16 @@ test('Pacote 8: luz por expedição (sorteio, contrato garante a luz pedida, apa
   assert.equal(softTint(0xffffff), 0xffffff);
   assert.equal(softTint(0x000000), 0x7f7f7f);
 });
+
+test('Pacote 8: glow só nas cores glow, mais forte à noite e no fundo', async () => {
+  const { glowColor, glowStrength } = await import('../src/jigs.js');
+  const glows = LURES.filter((l) => glowColor(l.id));
+  assert.ok(glows.length >= 3 && glows.some((l) => l.model === 'short') && glows.some((l) => l.model === 'slow'));
+  for (const l of LURES) {
+    if (!glowColor(l.id)) { assert.equal(glowStrength(l.id, 'noite', 1), 0, l.id); continue; }
+    assert.ok(glowStrength(l.id, 'noite', 0.5) > glowStrength(l.id, 'sol', 0.5), l.id);
+    assert.ok(glowStrength(l.id, 'nublado', 1) > glowStrength(l.id, 'nublado', 0), l.id);
+    for (const li of LIGHTS) for (const d of [0, 1, 2]) { const v = glowStrength(l.id, li, d); assert.ok(v >= 0 && v <= 1); }
+  }
+  assert.equal(glowColor('short'), null);
+});
