@@ -70,7 +70,7 @@ Rocks only in the bottom half. Top half empty and transparent.
 Left and right edges should match so it can repeat. No fish, no text. 1536x1024.
 ```
 
-### B2 · Leito da praia  `[ ]`
+### B2 · Leito da praia  `[x]`
 - **Anexar:** `assets/cenarios/leito-costao.png` (B1 aprovado)
 - **Arquivo:** `assets/cenarios/leito-praia.png` · **Final:** 1536×512, emendável
 ```text
