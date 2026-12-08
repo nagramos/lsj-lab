@@ -61,6 +61,7 @@ Arquivos: `src/ui.js`, `src/main.js`, `src/physics-lsj.js`, `src/camera.js` (qua
 ---
 
 ## Pacote 7 — Fauna completa e troca dos jigs
+> **Status (08/12):** A6 (cardume + rasante) e a animação do A7 (chicotada de cauda na fuga/rasante, bote que estica e inclina) feitos na branch `claude/project-thread-710vvs`. Jigs: Short × Slow Jig já feitos (ver `docs/PLANO_JIGS.md`). Falta o teste no celular e o PR.
 Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, novo `src/jigs.js`, `src/physics-lsj.js`, `src/rhythm.js`, `src/ui.js`, `tools/sim-balance.mjs`.
 
 | # | Item | Dono | Esforço | Risco | Observação |

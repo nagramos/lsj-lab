@@ -44,7 +44,7 @@ export function poseFor(r) {
   if (r.jumping) return 'jump';
   if (r.shaking) return 'shake';
   if (r.hooked && r.stamina !== undefined && r.stamina < 0.25) return 'tired';
-  if (r.state === 'STRIKE') return 'strike'; // ataque à isca
+  if (r.state === 'STRIKE' || r.raiding) return 'strike'; // ataque à isca ou rasante no cardume
   return 'swim';
 }
 
@@ -60,6 +60,13 @@ const MODES = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// A7: arrancada e bote.
+//  KICK: chicotada de cauda (C-start) no início da fuga ou do rasante: o corpo dobra em C
+//        e a cauda estala para o outro lado, amortecendo em `time` s.
+//  STRIKE_FX: no bote o corpo estica (sx) e afina (sy), e a cabeça inclina para onde o peixe mergulha/sobe.
+export const KICK = Object.freeze({ time: 0.5, amp: 0.13, bend: 0.06, cycles: 1.6 });
+export const STRIKE_FX = Object.freeze({ sx: 0.12, sy: 0.08, lean: 0.05, rate: 10 });
+
 export class FishAnim {
   constructor(seed = 0) {
     this.phase = seed * 2.399; // peixes não ondulam em uníssono
@@ -67,16 +74,42 @@ export class FishAnim {
     this.cur = { ...MODES.swim };
     this.pose = 'swim';
     this.artScale = 1; // 1 = só imagem de nado; <1 quando a pose desenhada já traz a curvatura
+    this.kick = 0;     // 1 → 0 durante a chicotada de arrancada
+    this.kickSide = 1;
+    this.strikeK = 0;  // 0 → 1 enquanto está no bote (estica e inclina)
+    this.lean = 0;
+    this.prevBurst = false;
+  }
+
+  /** Dispara a chicotada de cauda (também chamada sozinha pelo update na troca de estado). */
+  startKick(side = 1) {
+    this.kick = 1;
+    this.kickSide = side >= 0 ? 1 : -1;
+  }
+
+  /** Escala do corpo no frame: sx ao longo do corpo, sy na altura (estiramento do bote). */
+  stretch() {
+    return { sx: 1 + STRIKE_FX.sx * this.strikeK, sy: 1 - STRIKE_FX.sy * this.strikeK };
   }
 
   /**
    * @param {number} dt
    * @param {string} pose  swim | shake | jump | tired
-   * @param {{hooked?:boolean, speed?:number, hasArt?:boolean}} [opts]
+   * @param {{hooked?:boolean, speed?:number, hasArt?:boolean, state?:string, raiding?:boolean, vy?:number}} [opts]
    */
-  update(dt, pose, { hooked = false, speed = 0, hasArt = false } = {}) {
+  update(dt, pose, { hooked = false, speed = 0, hasArt = false, state = '', raiding = false, vy = 0 } = {}) {
     dt = clamp(dt || 0, 0, 0.05);
     this.pose = pose;
+    // arrancada: entrou em fuga ou começou um rasante
+    const burst = state === 'FLEE' || raiding;
+    if (burst && !this.prevBurst) this.startKick(Math.sin(2 * Math.PI * (this.t + this.phase)) >= 0 ? -1 : 1);
+    this.prevBurst = burst;
+    this.kick = Math.max(0, this.kick - dt / KICK.time);
+    const ks = Math.min(1, STRIKE_FX.rate * dt);
+    const striking = pose === 'strike' && !hooked;
+    this.strikeK += ((striking ? 1 : 0) - this.strikeK) * ks;
+    const leanT = striking ? clamp(vy / (Math.abs(speed) + 1), -1, 1) * STRIKE_FX.lean : 0;
+    this.lean += (leanT - this.lean) * ks;
     const base = pose === 'swim' && hooked ? MODES.fight : MODES[pose] || MODES.swim;
     const target = { ...base };
     if (pose === 'swim' && !hooked) target.freq = 1.0 + clamp(speed, 0, 400) / 120; // mais rápido, mais batida
@@ -96,7 +129,17 @@ export class FishAnim {
     const wave = c.amp * tail ** 1.6 * Math.sin(2 * Math.PI * (this.t + this.phase) - tail * 5.5);
     const arch = c.arch * 4 * u * u;                              // extremidades caem, centro sobe
     const head = c.whip * Math.sin(2 * Math.PI * (this.t + this.phase) * 1.2) * clamp(u + 0.5, 0, 1) ** 2;
-    return (wave + arch + head) * this.artScale;
+    // chicotada: começa dobrado em C (cabeça e cauda do mesmo lado) e a cauda estala para o outro lado
+    let kick = 0;
+    if (this.kick > 0) {
+      const e = this.kick * this.kick;
+      const ph = (1 - this.kick) * KICK.cycles;
+      kick = this.kickSide * e * (KICK.amp * tail ** 1.5 * Math.cos(2 * Math.PI * ph - tail * 3)
+        + KICK.bend * (u + 0.5) ** 2 * (this.kick > 0.6 ? 1 : 0));
+    }
+    // bote: cabeça inclina para onde o peixe vai (y para baixo = mergulho)
+    const lean = this.lean * clamp(u + 0.5, 0, 1) ** 2;
+    return (wave + arch + head + kick) * this.artScale + lean;
   }
 }
 

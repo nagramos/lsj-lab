@@ -185,3 +185,15 @@ Pendência no celular: a queda do Slow Jig (~15 s até o fundo) é longa demais 
 - Ataques por 1000 arremessos: xaréu 386, robalo 346, olho-de-boi 354, sororoca 239. A ordem agora é xaréu ≈ robalo ≈ olho-de-boi > sororoca; o xaréu deixou de dominar.
 - Pendência de teste no celular: conferir se o robalo aparece com a frequência desejada na queda e se o grupo de xaréus ainda incomoda.
 - Depois do Pacote 5: a ordem é xaréu (408) > robalo (331) ≈ olho-de-boi (314) > sororoca (246). Pendência no celular: os peixes parecem vivos sem ficar lentos? O robalo aparece na queda? Alguma fuga voa para fora da tela?
+
+## Pacote 7: A6 cardume + rasante (08/12)
+Rasante de predador nos cardumes (raro: cada predador a ~40 s quando perto de cardume, recarga 18–30 s) e boids nas sardinhas. Ataques por espécie, soma dos 2 modelos, 200 arremessos por modelo:
+
+| Espécie | antes (seed 7) | depois (seed 7) | antes (seeds 7+11+23) | depois (7+11+23, 1ª versão do rasante) |
+|---|---|---|---|---|
+| xareu | 147 | 142 (−3%) | 466 | 460 |
+| robalo_flecha | 164 | 151 (−8%) | 464 | 484 |
+| sororoca | 84 | 87 (+4%) | 222 | 218 |
+| olho_de_boi | 117 | 127 (+9%) | 354 | 351 |
+
+Dentro de ±15%. A variação entre seeds (sororoca 58–84 com o mesmo código) é maior que o efeito do rasante. A7 (animação) não mexe na simulação.
