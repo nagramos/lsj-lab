@@ -185,6 +185,13 @@ const CSS = `
 .lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
 .lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px 4px 4px 11px;background:#3ddc97;box-shadow:0 0 12px currentColor}
 .lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+/* A10: perigo não só por cor — hachura nas pontas, ícone e padrão no preenchimento */
+.lsj-tension .hz{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:11px;font-weight:900;
+  color:#fff;text-shadow:0 0 3px #000;z-index:2;pointer-events:none}
+.lsj-tension .hz.lo{left:0;width:20%;background:repeating-linear-gradient(90deg,#0000 0 5px,#ffffff2e 5px 7px)}
+.lsj-tension .hz.hi{right:0;width:15%;background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff47 4px 7px)}
+.lsj-tension .fill.slack{background-image:repeating-linear-gradient(90deg,#0000 0 5px,#0006 5px 7px)!important}
+.lsj-tension .fill.danger{background-image:repeating-linear-gradient(135deg,#0000 0 4px,#0007 4px 7px)!important}
 .lsj-tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
 .lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
 .lsj-frame{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
@@ -199,7 +206,7 @@ const CSS = `
 .lsj-rhythm .track{position:absolute;left:12px;width:22px;top:0;bottom:0;border-radius:11px;background:#02111dcc;
   border:1px solid rgba(125,211,252,.33);overflow:hidden}
 .lsj-rhythm .sweet{position:absolute;left:0;right:0;background:linear-gradient(180deg,#3ddc97aa,#3ddc97,#3ddc97aa);
-  box-shadow:0 0 14px #3ddc97;border-top:1px solid #c9ffe6;border-bottom:1px solid #c9ffe6}
+  box-shadow:0 0 14px #3ddc97;border-top:2px dashed #fff;border-bottom:2px dashed #fff}
 .lsj-rhythm .sweet{transition:top .3s ease,height .3s ease}
 .lsj-rhythm .sweet.pop{animation:lsj-sweetpop .5s ease-out}
 @keyframes lsj-sweetpop{0%{filter:brightness(2.4);transform:scaleX(1.5)}100%{filter:none;transform:none}}
@@ -213,7 +220,7 @@ const CSS = `
   background:linear-gradient(180deg,rgba(255,255,255,.3),transparent)}
 .lsj-rhythm .hist{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:center;gap:4px}
 .lsj-rhythm .hist i{width:7px;height:7px;border-radius:50%;background:#3ddc97;opacity:.9}
-.lsj-rhythm .hist i.miss{background:#efb72d}
+.lsj-rhythm .hist i.miss{background:#efb72d;border-radius:1px;transform:rotate(45deg) scale(.85)}
 .lsj-rhythm .l2{position:absolute;right:0;bottom:-36px;white-space:nowrap;font-size:11px;font-weight:900;color:var(--ui-gold);
   text-shadow:0 1px 3px #000}
 .lsj-rhythm .fb{position:absolute;right:52px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
@@ -238,7 +245,7 @@ const el = (tag, cls, html) => {
   return node;
 };
 
-export function createUI({ onStart, onMuteToggle, onOpenBox }) {
+export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -267,6 +274,19 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   muteBtn.setAttribute('aria-label', 'Mutar / desmutar áudio');
   const right = el('div', 'lsj-hud-right');
   right.appendChild(muteBtn);
+  // A10: vibração opcional (só aparece onde o aparelho vibra)
+  if (vibrate?.supported) {
+    const vibBtn = el('button', 'lsj-pill round');
+    vibBtn.type = 'button';
+    const paint = () => {
+      vibBtn.textContent = vibrate.enabled ? '📳' : '📴';
+      vibBtn.setAttribute('aria-pressed', String(vibrate.enabled));
+      vibBtn.setAttribute('aria-label', vibrate.enabled ? 'Vibração ligada' : 'Vibração desligada');
+    };
+    vibBtn.addEventListener('click', () => { vibrate.setEnabled(!vibrate.enabled); paint(); });
+    paint();
+    right.appendChild(vibBtn);
+  }
   hud.append(boxBtn, right);
   root.appendChild(hud);
 
@@ -436,7 +456,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const tensionEl = el('div', 'lsj-tension',
     '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
     + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
-    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span></div>'
+    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span>'
+    + '<span class="hz lo" aria-hidden="true">≈</span><span class="hz hi" aria-hidden="true">⚠</span></div>'
     + '<div class="stam"><i></i></div>');
   const tFill = tensionEl.querySelector('.fill');
   const tTag = tensionEl.querySelector('.hd b');
@@ -608,6 +629,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
       tFill.style.background = color;
       tFill.style.color = color;
+      tFill.classList.toggle('danger', tension > 0.85);
+      tFill.classList.toggle('slack', tension < 0.2);
       tStam.style.width = `${Math.round(stamina * 100)}%`;
       let tag = 'ideal: zona verde';
       let bad = false;

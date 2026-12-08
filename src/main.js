@@ -11,6 +11,7 @@ import { Rhythm } from './rhythm.js';
 import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
 import { MessageQueue, TEXT } from './messages.js';
 import { SpaceKey } from './space-key.js';
+import { Haptics } from './haptics.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -137,7 +138,9 @@ async function start() {
 
   let paused = true; // a Caixa abre antes do primeiro arremesso
   let ctl = null; // controles (ligados depois da cena); cancelInput() ao abrir qualquer tela
+  const haptics = new Haptics();
   const ui = createUI({
+    vibrate: haptics,
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; ctl?.cancelInput(); },
     onStart: ({ scenario, jig: pick, leader }) => {
@@ -274,12 +277,15 @@ async function start() {
       } else if (e.type === 'strike') {
         say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike' });
         sound.playStrike();
+        haptics.play('strike');
       } else if (e.type === 'hooked') {
         hookEase = 0.25;
+        haptics.play('hooked');
         messages.clear('action'); // a janela do FISGUE! acabou
         say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0 });
       } else if (e.type === 'jump') {
         say('action', TEXT.jump(), { sec: 1.2, key: 'jump' });
+        haptics.play('jump');
       } else if (e.type === 'caught') {
         sound.playCaught();
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
