@@ -307,7 +307,7 @@ Side view, facing right. Whole fish visible, centered.
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E5 · Xaréu — captura  `[ ]`
+### E5 · Xaréu — captura  `[x]`
 - **Anexar:** `assets/peixes/xareu.png` + `assets/peixes/sororoca_catch.png`
 - **Arquivo:** `assets/peixes/xareu_catch.png` · **Final:** 1024×512, sem recorte
 ```text
