@@ -73,6 +73,12 @@ export function bodyPoint(f, type = 'mouth') {
 
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
 
+const ATTACK = {
+  pause: [3, 4],    // s de pausa global depois que um ataque termina (erro, escape, captura)
+  nearRadius: 300,  // raio (px de uma lâmina de 500) que conta como "perto do jig"
+  nearMax: 1,       // predadores ativos perto do jig além do que já está lá
+};
+
 const FIGHT = {
   startTension: 0.45,
   breakGrace: 0.35, // s com tensão em 1.0 até romper
@@ -119,6 +125,7 @@ export class FishManager {
     this.u = 1;
     this.time = 0;
     this.nextId = 1;
+    this.attackPause = 0; // pausa global: nenhum predador começa a investigar enquanto > 0
   }
 
   /** true enquanto o jogador segura o toque/espaço durante a briga. */
@@ -165,6 +172,7 @@ export class FishManager {
     this.bounds = waterBounds;
     this.u = (waterBounds.bottom - waterBounds.top) / 500;
     this.time += dt;
+    this.attackPause = Math.max(0, this.attackPause - dt);
     if (!this.school) this._spawnAll();
 
     for (const f of this.fish) {
@@ -349,7 +357,9 @@ export class FishManager {
     // Apenas um predador disputa o jig por vez.
     const busy = this.hooked || this.fish.some(
       (o) => o.state === FishState.INVESTIGATE || o.state === FishState.STRIKE);
-    if (busy || f.cooldown > 0 || !this._jigInWater(jig)) return;
+    if (!this._jigInWater(jig)) return;
+    this._avoidCrowd(f, jig);
+    if (busy || f.cooldown > 0 || this.attackPause > 0) return;
 
     const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     const depth = this._depthOf(jig.y);
@@ -361,6 +371,22 @@ export class FishManager {
       this._setState(f, FishState.INVESTIGATE);
       this._emit('investigate', f);
     }
+  }
+
+  /**
+   * No máximo ATTACK.nearMax predadores rondam o jig: quem sobra é empurrado para longe
+   * (o primeiro a chegar fica; evita 2–3 peixes disputando a isca ao mesmo tempo).
+   */
+  _avoidCrowd(f, jig) {
+    const r = ATTACK.nearRadius * this.u;
+    const dist = (o) => Math.hypot(jig.x - o.x, jig.y - o.y);
+    if (dist(f) > r) return;
+    const closer = this.fish.filter((o) => o !== f && o.state !== FishState.CAUGHT
+      && dist(o) < dist(f) && dist(o) <= r).length;
+    if (closer < ATTACK.nearMax) return;
+    const away = Math.sign(f.x - jig.x) || 1;
+    f.tx = clamp(jig.x + away * r * 2.2, this.bounds.left, this.bounds.right);
+    f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
   }
 
   _investigate(f, dt, jig) {
@@ -410,6 +436,7 @@ export class FishManager {
     f.tx = away > 0 ? this.bounds.right : this.bounds.left;
     f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
     f.cooldown = this._rand(6, 10);
+    this.attackPause = this._rand(...ATTACK.pause);
     f.jump = null;
     f.shakeTime = 0;
     f.running = false;
@@ -604,6 +631,7 @@ export class FishManager {
     f.shakeTime = 0;
     f.running = false;
     this._setState(f, FishState.CAUGHT);
+    this.attackPause = this._rand(...ATTACK.pause);
     this.respawns.push({ id: f.id, species: f.species, t: 2.0 });
     this._emit('caught', f, { weightKg: f.weightKg });
   }

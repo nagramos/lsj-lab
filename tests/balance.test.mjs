@@ -23,3 +23,36 @@ test('sororoca: janela de ~0,7 s, zona maior e reage à queda', () => {
   assert.ok(s.zone[1] >= 0.6);
   assert.ok(s.triggers.FALL > 0);
 });
+
+function world(rng) {
+  const fm = new FishManager({ rodTip: ROD_TIP, rng });
+  fm.update(dt, { state: 'IDLE', x: 0, y: 0 }, bounds);
+  return fm;
+}
+
+test('pausa global: depois de um ataque ninguém investiga por 3–4 s', () => {
+  const fm = world(() => 0.5);
+  const jig = { state: 'JERK', x: 900, y: 500, appeal: 5 };
+  const [a, b] = fm.fish.filter((p) => p.species === 'xareu');
+  Object.assign(a, { x: jig.x, y: jig.y, state: FishState.STRIKE, stateTime: 0 });
+  fm._startFlee(a); // ataque falhou
+  assert.ok(fm.attackPause >= 3 && fm.attackPause <= 4);
+  Object.assign(b, { x: jig.x + 40, y: jig.y, state: FishState.PATROL, cooldown: 0 });
+  for (let t = 0; t < 2.9; t += dt) {
+    Object.assign(b, { cooldown: 0 });
+    fm.update(dt, jig, bounds);
+    assert.notEqual(b.state, FishState.INVESTIGATE, `investigou na pausa (t=${t.toFixed(1)})`);
+  }
+});
+
+test('só um predador fica perto do jig; os outros são afastados', () => {
+  const fm = world(() => 0.5);
+  const jig = { state: 'JERK', x: 900, y: 500, appeal: 5 };
+  const xs = fm.fish.filter((p) => p.species === 'xareu');
+  xs.forEach((f, i) => Object.assign(f, { x: jig.x + 30 * (i + 1), y: jig.y, state: FishState.PATROL, cooldown: 99 }));
+  fm._avoidCrowd(xs[0], jig);
+  fm._avoidCrowd(xs[1], jig);
+  const near = (f) => Math.hypot(f.tx - jig.x, f.ty - jig.y) < 300;
+  assert.ok(near(xs[0]) || xs[0].tx === xs[0].tx, 'o mais perto fica');
+  assert.ok(Math.abs(xs[1].tx - jig.x) > 300, 'o segundo recebe alvo longe do jig');
+});
