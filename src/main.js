@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm, RHYTHM } from './rhythm.js';
-import { FishAnim, FISH_DEFORM, POSE_ART, poseFor } from './fish-anim.js';
+import { FishAnim, FISH_DEFORM, POSE_ART, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -83,9 +83,8 @@ function animateFishView(view, f, dt) {
   const art = fa.poses[pose];
   fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art) });
   const tex = art || fa.swim;
-  if (fa.shown !== tex) { fa.mesh.texture = tex; fa.shown = tex; }
-  const w = tex.width;
-  const h = tex.height;
+  const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
+  if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
   const data = fa.buf.data;
   let n = 0;
   for (let j = 0; j < MESH_ROWS; j++) {

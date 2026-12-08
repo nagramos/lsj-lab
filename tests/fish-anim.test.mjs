@@ -51,3 +51,18 @@ test('cabeça fica parada no nado; cauda se mexe mais', () => {
   for (let i = 0; i < 120; i++) { a.update(1 / 60, 'swim'); head = Math.max(head, Math.abs(a.offset(0.5))); tail = Math.max(tail, Math.abs(a.offset(-0.5))); }
   assert.ok(tail > head * 5);
 });
+
+import { fitPose, POSE_ART } from '../src/fish-anim.js';
+import { existsSync } from 'node:fs';
+
+test('fitPose mantém a largura do nado e muda só a altura', () => {
+  const r = fitPose(1024, 512, 879);
+  assert.equal(r.w, 879);
+  assert.equal(Math.round(r.h), 440);
+});
+
+test('toda pose registrada em POSE_ART tem o arquivo no repositório', () => {
+  for (const [sp, poses] of Object.entries(POSE_ART)) {
+    for (const p of poses) assert.ok(existsSync(new URL(`../assets/peixes/${sp}_${p}.png`, import.meta.url)), `${sp}_${p}.png`);
+  }
+});

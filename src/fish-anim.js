@@ -13,11 +13,19 @@ export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired']);
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
 export const POSE_ART = {
-  // sororoca: ['jump', 'shake', 'tired'],
+  sororoca: ['jump', 'shake'], // 'tired' (e 'strike'/'catch') quando a arte chegar
 };
 
 /** Desliga a deformação (volta a só imagem): ?flat na URL ou FISH_DEFORM = false. */
 export const FISH_DEFORM = true;
+
+/**
+ * Poses podem ter proporção de tela diferente da imagem de nado (ex.: 2:1 contra 3,9:1).
+ * Ajusta pela LARGURA do sprite de nado: o corpo mantém o comprimento e só a altura muda.
+ */
+export function fitPose(texW, texH, swimW) {
+  return { w: swimW, h: swimW * (texH / texW) };
+}
 
 /** Pose a partir do que o FishManager informa em getRenderables(). */
 export function poseFor(r) {
