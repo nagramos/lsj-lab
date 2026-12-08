@@ -12,30 +12,30 @@ export const FishState = Object.freeze({
 // Distâncias e velocidades valem para uma lâmina d'água de 500 px (escala automática).
 export const SPECIES = Object.freeze({
   xareu: {
-    len: 230, scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
+    len: 180, scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
     zone: [0, 0.6], home: [0.1, 0.5], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.6, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: 170, scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
+    len: 135, scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
     zone: [0.55, 1], home: [0.78, 0.95], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 0.7, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
-    len: 180, scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
+    len: 140, scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
     zone: [0, 0.8], home: [0.15, 0.65], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
     window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
   },
   olho_de_boi: {
-    len: 280, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
+    len: 215, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
     zone: [0.6, 1], home: [0.7, 0.92], triggers: { FALL: 0.85, JERK: 1.0 },
     window: 0.8, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
-  sardinha: { len: 70, scale: 0.35, speed: 60, fleeSpeed: 220 },
+  sardinha: { len: 55, scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];

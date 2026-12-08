@@ -163,6 +163,16 @@ const CSS = `
 .lsj-rhythm .hist i{width:8px;height:8px;border-radius:50%;background:#3ddc97;opacity:.85}
 .lsj-rhythm .hist i.miss{background:#efb72d}
 
+.lsj-rhythm .fb{position:absolute;left:0;right:0;top:19px;text-align:center;font-size:13px;font-weight:900;
+  letter-spacing:1px;pointer-events:none;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .25s}
+.lsj-rhythm .fb.show{opacity:1}
+.lsj-rhythm .fb.ok{color:#c9ffe6}
+.lsj-rhythm .fb.bad{color:#ffd75e}
+.lsj-rhythm .trail{position:absolute;top:16px;height:20px;width:60px;margin-left:-60px;border-radius:10px 0 0 10px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28));pointer-events:none}
+.lsj-btn.go{box-shadow:0 0 0 4px #3ddc97,0 0 28px #3ddc97;background:linear-gradient(180deg,#3ddc97,#1f9d66);border-color:#c9ffe6}
+.lsj-btn.go small{font-weight:900;font-size:12px}
+
 /* barra de força */
 .lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
 .lsj-power .hd b{color:var(--ui-gold)}
@@ -345,12 +355,15 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const powerLabel = power.querySelector('b');
 
   const rhythmEl = el('div', 'lsj-rhythm',
-    '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
-    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="mark"></div>');
+    '<span class="l1">RITMO: aperte JERK quando entrar no verde</span><span class="l2">aguardando jerk</span>'
+    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="trail"></div><div class="mark"></div><div class="fb"></div>');
   const rhythmSweet = rhythmEl.querySelector('.sweet');
   const rhythmMark = rhythmEl.querySelector('.mark');
   const rhythmHist = rhythmEl.querySelector('.hist');
   const rhythmTag = rhythmEl.querySelector('.l2');
+  const rhythmTrail = rhythmEl.querySelector('.trail');
+  const rhythmFb = rhythmEl.querySelector('.fb');
+  let fbTimer = 0;
   let sweetFlash = 0;
 
   const tensionEl = el('div', 'lsj-tension',
@@ -428,11 +441,18 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       btnCast.classList.toggle('is-charging', p > 0);
     },
     /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
-    setRhythm({ phase, combo, history, sweet, flash }) {
+    setRhythm({ phase, combo, history, sweet, flash, inSweet }) {
       rhythmSweet.style.left = `${sweet[0] * 100}%`;
       rhythmSweet.style.width = `${(sweet[1] - sweet[0]) * 100}%`;
       rhythmMark.style.left = `${phase * 100}%`;
       rhythmMark.style.marginLeft = '-3px';
+      rhythmTrail.style.left = `${phase * 100}%`;
+      // o botão acende e avisa quando é a hora de apertar
+      const go = Boolean(inSweet) && mode === 'water';
+      btnJerk.classList.toggle('go', go);
+      const sub = btnJerk.querySelector('small');
+      const want = go ? 'AGORA!' : 'no ritmo verde';
+      if (sub.textContent !== want) sub.textContent = want;
       if (flash) sweetFlash = 0.18;
       else sweetFlash = Math.max(0, sweetFlash - 0.016);
       rhythmSweet.classList.toggle('flash', sweetFlash > 0);
@@ -461,6 +481,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       root.classList.toggle('jump', Boolean(jumping));
     },
     clearJumpFrame() { root.classList.remove('jump'); },
+    rhythmFeedback(text, good) {
+      rhythmFb.textContent = text;
+      rhythmFb.className = `fb show ${good ? 'ok' : 'bad'}`;
+      clearTimeout(fbTimer);
+      fbTimer = setTimeout(() => rhythmFb.classList.remove('show'), 600);
+    },
     setStrikeLabel(on) {
       btnJerk.querySelector('span').textContent = on ? 'FISGAR!' : 'JERK';
     },

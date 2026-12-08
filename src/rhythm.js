@@ -3,8 +3,8 @@
 // Errar só zera a sequência de acertos: não há fadiga nem punição no toque.
 
 export const RHYTHM = Object.freeze({
-  period: 1.2,          // ~1 batida a cada 1,2 s
-  sweet: [0.58, 0.78],  // faixa verde (fração da barra)
+  period: 1.5,          // 1 batida a cada 1,5 s (calmo, dá tempo de ler)
+  sweet: [0.6, 0.84],   // faixa verde, larga (fração da barra)
   maxCombo: 4,
   bonusPerHit: 0.25,    // cada acerto em sequência soma 25% de atração
   historySize: 6,
@@ -44,9 +44,11 @@ export class Rhythm {
   press() {
     const hit = this.isInSweet();
     this.combo = hit ? Math.min(this.cfg.maxCombo, this.combo + 1) : 0;
+    const phase = this.phase;
     this.history.push(hit);
     if (this.history.length > this.cfg.historySize) this.history.shift();
-    return { hit, combo: this.combo };
+    const timing = hit ? 'ok' : (phase < this.cfg.sweet[0] ? 'cedo' : 'tarde');
+    return { hit, combo: this.combo, timing };
   }
 
   /** Multiplicador de atração dos peixes (1 = sem bônus). */

@@ -306,6 +306,7 @@ function drawLine(line, jig, tautFight = false) {
 
 const rhythmView = (r) => ({
   phase: r.phase, combo: r.combo, history: r.history, sweet: RHYTHM.sweet, flash: false,
+  inSweet: r.isInSweet(),
 });
 
 /**
@@ -345,7 +346,8 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
       return;
     }
     if (jig.state !== JigState.FALL && jig.state !== JigState.JERK) return;
-    const { hit } = rhythm.press();
+    const { hit, timing } = rhythm.press();
+    ui.rhythmFeedback(hit ? 'ÓTIMO!' : (timing === 'cedo' ? 'CEDO' : 'TARDE'), hit);
     jig.jerk(hit);
     jig.appeal = rhythm.appeal;
     if (hit) fx.flash = 1;
