@@ -7,6 +7,7 @@ import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
+import { Rhythm, RHYTHM } from './rhythm.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -99,6 +100,8 @@ async function start() {
     },
   });
   const caughtSpecies = new Set();
+  const rhythm = new Rhythm();
+  const fx = { flash: 0 }; // brilho metálico do jerk certo
 
   const [
     shoreTex, beachTex,
@@ -137,6 +140,7 @@ async function start() {
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
+        rhythm.restartClock();
         water.splash(x);
         sound.playSplash(0.6);
       } else if (name === 'cast') {
@@ -224,7 +228,9 @@ async function start() {
   const fishViews = new Map();
   const line = new Graphics();
   const jigView = createJigView(jigTextures['jig-1']);
-  world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, jigView, water.front);
+  const glow = new Graphics();
+  glow.blendMode = 'add';
+  world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, glow, jigView, water.front);
 
   const fightBar = new Graphics();
   app.stage.addChild(world, fightBar);
@@ -234,7 +240,7 @@ async function start() {
   camera.resize(app.screen.width, app.screen.height);
   camera.snap(jig);
 
-  const ctl = bindControls({ ui, jig, fishManager });
+  const ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
 
@@ -258,6 +264,11 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    fx.flash = Math.max(0, fx.flash - dt * 3);
+    glow.clear();
+    if (fx.flash > 0) {
+      glow.circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+    }
     drawLine(line, jig, Boolean(fight));
 
     const camTarget = fight ?? jig;
@@ -342,11 +353,15 @@ function drawLine(line, jig, tautFight = false) {
     .stroke({ width: 1.6, color: 0xffffff, alpha: 0.7 });
 }
 
+const rhythmView = (r) => ({
+  phase: r.phase, combo: r.combo, history: r.history, sweet: RHYTHM.sweet, flash: false,
+});
+
 /**
  * Liga os botões do dock (e o Espaço no desktop) à física e aos peixes.
  * O toque na tela não é mais botão. Retorna update(dt, fight) para o ticker.
  */
-function bindControls({ ui, jig, fishManager }) {
+function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   let charging = false;
   let power = 0;
   let spaceHold = 0;   // timer do Espaço (jerk curto / recolher longo)
@@ -378,7 +393,12 @@ function bindControls({ ui, jig, fishManager }) {
       fishManager.setReeling(true);
       return;
     }
-    jig.jerk();
+    if (jig.state !== JigState.FALL && jig.state !== JigState.JERK) return;
+    const { hit } = rhythm.press();
+    jig.jerk(hit);
+    jig.appeal = rhythm.appeal;
+    if (hit) fx.flash = 1;
+    ui.setRhythm({ ...rhythmView(rhythm), flash: hit });
   };
   const give = (held) => {
     fishManager.setGiving(held);
@@ -434,6 +454,13 @@ function bindControls({ ui, jig, fishManager }) {
       else if (jig.state === JigState.CAST) mode = 'cast';
       else mode = fishManager.strikeActive ? 'strike' : 'water';
       ui.setMode(mode);
+      if (mode === 'idle' || mode === 'cast') {
+        rhythm.reset();
+        jig.appeal = 1;
+      } else if (mode === 'water' || mode === 'strike') {
+        rhythm.update(dt);
+        ui.setRhythm(rhythmView(rhythm));
+      }
       ui.setStrikeLabel(mode === 'strike');
       ui.setBoxLocked(mode !== 'idle');
     },

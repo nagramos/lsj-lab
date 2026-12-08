@@ -26,6 +26,7 @@ export const TUNING = {
   jerkVx: -200,
   jerkVy: -240,
   jerkDrag: 4,
+  strongJerk: 1.35,       // multiplicador do impulso quando acerta o ritmo
   retrieveSpeed: 360,
   autoRetrieveX: 560,     // chegou perto do costão: recolhe sozinho
   floorY: 1030,
@@ -38,6 +39,7 @@ export class JigPhysics {
   /** onEvent(nome, jig): 'cast', 'splash', 'jerk', 'bottom', 'landed' */
   constructor({ onEvent = () => {} } = {}) {
     this.onEvent = onEvent;
+    this.appeal = 1; // multiplicador de atração (ritmo do jerk), lido por fish-ai
     this.reset();
   }
 
@@ -74,17 +76,20 @@ export class JigPhysics {
     this.onEvent('cast', this);
   }
 
-  jerk() {
+  /** strong: jerk no ritmo certo (impulso maior + evento 'jerk' com strong). */
+  jerk(strong = false) {
     if (this.state === JigState.JERK) {
       // toque no fim do jerk fica na fila, para o ritmo não "engolir" comandos
       if (this.stateTime > TUNING.jerkTime * 0.5) this.queuedJerk = true;
       return;
     }
     if (this.state !== JigState.FALL) return;
-    this.vx = TUNING.jerkVx;
-    this.vy = TUNING.jerkVy;
+    const k = strong ? TUNING.strongJerk : 1;
+    this.vx = TUNING.jerkVx * k;
+    this.vy = TUNING.jerkVy * k;
     this.onBottom = false;
     this.#enter(JigState.JERK);
+    this.strong = strong;
     this.onEvent('jerk', this);
   }
 

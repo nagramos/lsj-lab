@@ -296,7 +296,7 @@ export class FishManager {
       (o) => o.state === FishState.INVESTIGATE || o.state === FishState.STRIKE);
     if (busy || f.cooldown > 0 || !this._jigInWater(jig)) return;
 
-    const appeal = s.triggers[jig.state] || 0;
+    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     const depth = this._depthOf(jig.y);
     if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
     if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u) return;
@@ -312,7 +312,7 @@ export class FishManager {
     const s = SPECIES[f.species];
     if (!this._jigInWater(jig)) return this._giveUp(f);
 
-    const appeal = s.triggers[jig.state] || 0;
+    const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     f.interest += (appeal ? appeal * 0.7 : -0.35) * dt;
 
     // Segue o jig mantendo um pequeno recuo antes do bote.

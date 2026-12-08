@@ -132,6 +132,22 @@ const CSS = `
 @keyframes lsj-strike{to{box-shadow:0 0 0 4px #ffd75e,0 0 26px #ffd75e}}
 .lsj-dock[data-mode=idle] .b-cast.is-charging{background:linear-gradient(180deg,#e04a32,#c23c28)}
 
+/* faixa de ritmo */
+.lsj-rhythm{position:relative;height:42px}
+.lsj-rhythm .l1,.lsj-rhythm .l2{position:absolute;top:0;font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.lsj-rhythm .l1{left:0;color:#bfe8e4}
+.lsj-rhythm .l2{right:0;color:var(--ui-gold)}
+.lsj-rhythm .track{position:absolute;left:0;right:0;top:16px;height:20px;border-radius:10px;background:#02111dcc;
+  border:1px solid rgba(125,211,252,.33);overflow:hidden}
+.lsj-rhythm .sweet{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#3ddc97aa,#3ddc97,#3ddc97aa);
+  box-shadow:0 0 14px #3ddc97;border-left:1px solid #c9ffe6;border-right:1px solid #c9ffe6}
+.lsj-rhythm .sweet.flash{background:#c9ffe6;box-shadow:0 0 26px #fff}
+.lsj-rhythm .mark{position:absolute;top:11px;width:6px;height:30px;margin-left:-3px;border-radius:3px;
+  background:#fff;box-shadow:0 0 10px #fff}
+.lsj-rhythm .hist{position:absolute;left:8px;top:21px;display:flex;gap:5px}
+.lsj-rhythm .hist i{width:8px;height:8px;border-radius:50%;background:#3ddc97;opacity:.85}
+.lsj-rhythm .hist i.miss{background:#efb72d}
+
 /* barra de força */
 .lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
 .lsj-power .hd b{color:var(--ui-gold)}
@@ -313,9 +329,22 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const powerFill = power.querySelector('i');
   const powerLabel = power.querySelector('b');
 
+  const rhythmEl = el('div', 'lsj-rhythm',
+    '<span class="l1">RITMO</span><span class="l2">aguardando jerk</span>'
+    + '<div class="track"><div class="sweet"></div><div class="hist"></div></div><div class="mark"></div>');
+  const rhythmSweet = rhythmEl.querySelector('.sweet');
+  const rhythmMark = rhythmEl.querySelector('.mark');
+  const rhythmHist = rhythmEl.querySelector('.hist');
+  const rhythmTag = rhythmEl.querySelector('.l2');
+  let sweetFlash = 0;
+
   const handlers = {};
   let mode = 'idle';
   panel.appendChild(power);
+  const PANELS = {};
+  PANELS.idle = [power];
+  PANELS.water = [rhythmEl];
+  PANELS.strike = [rhythmEl];
   function setMode(next) {
     if (next === mode) return;
     // solta tudo o que estava preso: o botão pode ter sumido da tela
@@ -323,7 +352,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     mode = next;
     dock.dataset.mode = next;
     btnCast.disabled = next === 'cast';
-    panel.replaceChildren(...(next === 'idle' ? [power] : []));
+    panel.replaceChildren(...(PANELS[next] ?? []));
     api.onModeChange?.(next, panel);
   }
 
@@ -369,6 +398,23 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       powerFill.style.width = `${Math.round(p * 100)}%`;
       powerLabel.textContent = `≈ ${meters} m`;
       btnCast.classList.toggle('is-charging', p > 0);
+    },
+    /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
+    setRhythm({ phase, combo, history, sweet, flash }) {
+      rhythmSweet.style.left = `${sweet[0] * 100}%`;
+      rhythmSweet.style.width = `${(sweet[1] - sweet[0]) * 100}%`;
+      rhythmMark.style.left = `${phase * 100}%`;
+      rhythmMark.style.marginLeft = '-3px';
+      if (flash) sweetFlash = 0.18;
+      else sweetFlash = Math.max(0, sweetFlash - 0.016);
+      rhythmSweet.classList.toggle('flash', sweetFlash > 0);
+      const tag = combo >= 3 ? `ÓTIMO ×${combo}` : (combo > 0 ? `BOM ×${combo}` : (history.length ? 'sem sequência' : 'aguardando jerk'));
+      if (rhythmTag.textContent !== tag) rhythmTag.textContent = tag;
+      const key = history.map((h) => (h ? 1 : 0)).join('');
+      if (rhythmHist.dataset.k !== key) {
+        rhythmHist.dataset.k = key;
+        rhythmHist.innerHTML = history.map((h) => `<i class="${h ? '' : 'miss'}"></i>`).join('');
+      }
     },
     setStrikeLabel(on) {
       btnJerk.querySelector('span').textContent = on ? 'FISGAR!' : 'JERK';
