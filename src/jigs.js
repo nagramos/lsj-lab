@@ -27,6 +27,23 @@ export const LIGHT_LOOK = Object.freeze({
   noite: Object.freeze({ name: 'Noite', tint: 0x4d6390, rays: 0, glow: 1.0, css: 'saturate(.55) brightness(.42) hue-rotate(15deg)', weight: 0.2 }),
 });
 
+// Pacote 9: céu (costão) e arte da praia pintados por luz. Só entram aqui os arquivos que já existem em
+// assets/cenarios; luz sem arte própria continua só com o tint. Com arte própria o tint vira ajuste fino (skyTint).
+export const SKY_ART = Object.freeze({
+  costao: Object.freeze({}),
+  praia: Object.freeze({}),
+});
+export const skyArtUrl = (scenario, light) => {
+  const f = SKY_ART[scenario]?.[light];
+  return f ? `./assets/cenarios/${f}` : null;
+};
+/** Tint do céu: arte própria da luz recebe só 25% do tint (a cor já vem pintada); sem arte, o tint inteiro. */
+export function skyTint(tint, hasArt) {
+  if (!hasArt) return tint;
+  const mix = (v) => Math.round(v + (255 - v) * 0.75);
+  return (mix((tint >> 16) & 255) << 16) | (mix((tint >> 8) & 255) << 8) | mix(tint & 255);
+}
+
 /** Meio caminho entre o tint e o branco: a isca fica legível mesmo à noite. */
 export const softTint = (c) => (((((c >> 16) & 255) + 255) >> 1) << 16) | (((((c >> 8) & 255) + 255) >> 1) << 8) | (((c & 255) + 255) >> 1);
 

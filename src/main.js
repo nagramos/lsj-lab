@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, glowColor, glowStrength } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, skyArtUrl, glowColor, glowStrength } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { loadProgress, saveProgress, recordCatch, recordContract, nextExpedition, progressSummary } from './progress.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
@@ -191,6 +191,7 @@ async function start() {
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
       jig.light = lights[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
       water.setLight(LIGHT_LOOK[jig.light]);
+      showSkyArt(scenario, jig.light);
       lightLayers.forEach((n) => { n.tint = LIGHT_LOOK[jig.light].tint; });
       jigView.tint = softTint(LIGHT_LOOK[jig.light].tint);
       applyJig(pick);
@@ -283,6 +284,14 @@ async function start() {
     ...PROP_NAMES.map((n) => opt(`./assets/cenarios/prop-${n}.png`)),
   ]);
   const props = Object.fromEntries(PROP_NAMES.map((n, i) => [n, propTex[i]]));
+  // Pacote 9: céu/praia pintados por luz (SKY_ART em jigs.js). Baixa só quando o ponto abre; até chegar, vale o tint.
+  const skyCache = {};
+  const showSkyArt = (scenario, light) => {
+    const url = skyArtUrl(scenario, light);
+    if (!url) { water.setSkyArt(scenario, null); return; }
+    skyCache[url] ??= opt(url);
+    skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t); });
+  };
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
