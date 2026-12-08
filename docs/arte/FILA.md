@@ -57,7 +57,7 @@ No text. Transparent background. 1536x1024.
 ## Bloco B — Fundo do mar (Pacote 6)
 B1 vira referência para B2 e B3.
 
-### B1 · Leito do costão  `[ ]`
+### B1 · Leito do costão  `[x]`
 - **Anexar:** `assets/cenarios/costao-rochoso.png` (estilo e cor)
 - **Arquivo:** `assets/cenarios/leito-costao.png` · **Final:** 1536×512, emendável
 - **Obs.:** Suposição: o ChatGPT raramente acerta a emenda; se não emendar, eu espelho as bordas no recorte.

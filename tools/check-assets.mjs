@@ -46,7 +46,11 @@ function bbox(img) {
 // Cores de fundo prováveis: pixels opacos dos quatro cantos (1 cor, ou 2 se for xadrez).
 function backgroundColors(img) {
   const s = Math.max(4, Math.round(Math.min(img.width, img.height) * 0.02)), cols = [];
-  for (const [cx, cy] of [[0, 0], [img.width - s, 0], [0, img.height - s], [img.width - s, img.height - s]])
+  const corners = [[0, 0], [img.width - s, 0], [0, img.height - s], [img.width - s, img.height - s]];
+  // Fundo só conta se pelo menos 3 cantos são opacos (o leito do mar é opaco só embaixo, e isso é desenho).
+  const opaque = corners.filter(([cx, cy]) => pixel(img, cx + (s >> 1), cy + (s >> 1))[3] >= 250).length;
+  if (opaque < 3) return [];
+  for (const [cx, cy] of corners)
     for (let y = cy; y < cy + s; y++) for (let x = cx; x < cx + s; x++) {
       const p = pixel(img, x, y); if (p[3] < 250) continue;
       const c = cols.find(c => dist(c.rgb, p) < 20); if (c) c.n++; else cols.push({ rgb: p, n: 1 });
