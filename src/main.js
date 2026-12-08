@@ -6,6 +6,7 @@ import { WaterScene } from './scene-water.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
+import { createUI, CONTRACT } from './ui.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Text } = globalThis.PIXI;
 
@@ -81,6 +82,20 @@ async function start() {
     }
   };
   unlockEvents.forEach((e) => window.addEventListener(e, unlock));
+
+  let paused = true; // a Caixa abre antes do primeiro arremesso
+  const ui = createUI({
+    onMuteToggle: (m) => { sound.setMuted(m); },
+    onOpenBox: () => { paused = true; },
+    onStart: ({ scenario, jig: pick }) => {
+      scenarioBg.texture = scenarios[scenario];
+      const tex = jigTextures[pick.id];
+      jigView.texture = tex;
+      jigView.scale.set((NOSE * 2) / tex.width);
+      paused = false;
+    },
+  });
+  const caughtSpecies = new Set();
 
   const [
     shoreTex, beachTex,
@@ -164,6 +179,11 @@ async function start() {
         jig.y = ROD_TIP.y;
         jig.vx = 0;
         jig.vy = 0;
+        caughtSpecies.add(e.species);
+        if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
+          || caughtSpecies.size >= CONTRACT.distinct) {
+          ui.setContractDone(true);
+        }
       } else if (e.type === 'escaped') {
         const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
         setBanner(`Escapou (${why})!`, 2.2);
@@ -213,17 +233,6 @@ async function start() {
   const fightBar = new Graphics();
   app.stage.addChild(world, fightBar, hud);
 
-  createTopHud({
-    onScenarioChange: (key) => { scenarioBg.texture = scenarios[key]; },
-    onJigChange: (id) => {
-      const tex = jigTextures[id];
-      if (!tex) return;
-      jigView.texture = tex;
-      jigView.scale.set((NOSE * 2) / tex.width);
-    },
-    onMuteToggle: (muted) => { sound.setMuted(muted); },
-  });
-
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
   camera.resize(app.screen.width, app.screen.height);
@@ -231,8 +240,10 @@ async function start() {
 
   bindInput(app.canvas, jig, fishManager);
 
+  ui.openBox();
+
   app.ticker.add((ticker) => {
-    const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+    const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
 
     const fight = fishManager.getFightInfo();
@@ -368,57 +379,6 @@ function bindInput(canvas, jig, fishManager) {
     if (!e.repeat) press();
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
-}
-
-function createTopHud({ onScenarioChange, onJigChange, onMuteToggle }) {
-  const bar = document.createElement('div');
-  bar.style.cssText = [
-    'position:fixed', 'top:10px', 'left:50%', 'transform:translateX(-50%)',
-    'display:flex', 'align-items:center', 'gap:8px', 'z-index:20',
-    'padding:5px 10px', 'border-radius:999px',
-    'background:rgba(2,12,28,0.58)', 'backdrop-filter:blur(6px)',
-    'border:1px solid rgba(125,211,252,0.22)',
-    'font:600 12px/1 system-ui,sans-serif', 'color:#e2e8f0',
-    'user-select:none',
-  ].join(';');
-
-  const ctrlCss = [
-    'background:rgba(15,23,42,0.75)', 'color:#e2e8f0',
-    'border:1px solid rgba(148,163,184,0.28)', 'border-radius:999px',
-    'padding:4px 8px', 'font:inherit', 'cursor:pointer', 'outline:none',
-  ].join(';');
-
-  const scenarioSel = document.createElement('select');
-  scenarioSel.style.cssText = ctrlCss;
-  scenarioSel.setAttribute('aria-label', 'Cenário');
-  scenarioSel.innerHTML = '<option value="costao">Costão</option><option value="praia">Praia</option>';
-  scenarioSel.addEventListener('change', () => onScenarioChange(scenarioSel.value));
-
-  const jigSel = document.createElement('select');
-  jigSel.style.cssText = ctrlCss;
-  jigSel.setAttribute('aria-label', 'Jig');
-  for (let i = 1; i <= 5; i++) {
-    const opt = document.createElement('option');
-    opt.value = `jig-${i}`;
-    opt.textContent = `Jig ${i}`;
-    jigSel.appendChild(opt);
-  }
-  jigSel.addEventListener('change', () => onJigChange(jigSel.value));
-
-  let muted = false;
-  const muteBtn = document.createElement('button');
-  muteBtn.type = 'button';
-  muteBtn.style.cssText = ctrlCss;
-  muteBtn.textContent = '🔊';
-  muteBtn.title = 'Mutar / desmutar áudio';
-  muteBtn.addEventListener('click', () => {
-    muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
-    onMuteToggle(muted);
-  });
-
-  bar.append(scenarioSel, jigSel, muteBtn);
-  document.body.appendChild(bar);
 }
 
 start().catch((error) => {
