@@ -95,7 +95,7 @@ Side view. Transparent background. No text. 1536x1024.
 ## Bloco C — Letras de pincel (Pacote 6)
 C1 vira referência para C2–C8. Confira os acentos antes de enviar.
 
-### C1 · FISGUE!  `[ ]`
+### C1 · FISGUE!  `[x]`
 - **Anexar:** `docs/design/telas-v1.png` (paleta)
 - **Arquivo:** `assets/ui/word-fisgue.png` · **Final:** altura ~200 px
 ```text
