@@ -20,6 +20,8 @@ const SHOTS = {
   FIGHT:    { zoom: 1.3,  horizon: 0.2 },
 };
 
+const IDLE_CLOSE = 1.5; // zoom no jig/vara antes de carregar a força
+
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const finite = (v, fallback) => (Number.isFinite(v) ? v : fallback);
 // Dentro do mundo enquanto a janela cabe nele; quando não cabe (zoom aberto),
@@ -54,6 +56,8 @@ export class Camera25D {
     this.viewWidth = WORLD.width;
     this.viewHeight = WORLD.height;
     this.layers = [];
+    this.power = 0;       // força do arremesso (0..1): começa no jig e abre até o panorama
+    this.insetBottom = 0; // px da base da tela reservados aos botões
     this.horizon = SHOTS.IDLE.horizon;
     this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
   }
@@ -66,6 +70,19 @@ export class Camera25D {
   resize(width, height) {
     this.viewWidth = width;
     this.viewHeight = height;
+  }
+
+  /** Altura útil da tela (acima dos botões). */
+  get usableHeight() {
+    return Math.max(1, this.viewHeight - this.insetBottom);
+  }
+
+  /** Enquadramento do estado; em IDLE o zoom abre com a força do arremesso. */
+  shotFor(target) {
+    const shot = SHOTS[target.state] ?? SHOTS.IDLE;
+    if ((target.state ?? 'IDLE') !== 'IDLE') return shot;
+    const p = clamp(this.power, 0, 1);
+    return { ...shot, zoom: IDLE_CLOSE + (shot.zoom - IDLE_CLOSE) * p };
   }
 
   /** Menor zoom que ainda cabe dentro do mundo + faixas extras. */
@@ -86,7 +103,7 @@ export class Camera25D {
 
   /** target: { x, y, vx, vy, state } (o próprio JigPhysics serve). */
   update(dt, target) {
-    const shot = SHOTS[target.state] ?? SHOTS.IDLE;
+    const shot = this.shotFor(target);
     dt = Math.min(dt, 0.05);
     // zoom e enquadramento seguem molas: transições longas e sem quebra
     smooth(this, 'zoom', shot.zoom, this.zoomTime, dt);
@@ -102,7 +119,7 @@ export class Camera25D {
 
   /** Salta direto para o alvo (início do jogo). */
   snap(target) {
-    const shot = SHOTS[target.state] ?? SHOTS.IDLE;
+    const shot = this.shotFor(target);
     this.zoom = Math.max(this.minZoom, shot.zoom);
     this.horizon = shot.horizon;
     this.vel = { zoom: 0, x: 0, y: 0, horizon: 0 };
@@ -114,7 +131,7 @@ export class Camera25D {
   apply(world) {
     const s = this.scale;
     world.scale.set(s);
-    world.position.set(this.viewWidth / 2 - this.x * s, this.viewHeight / 2 - this.y * s);
+    world.position.set(this.viewWidth / 2 - this.x * s, this.usableHeight / 2 - this.y * s);
 
     // Parallax só no eixo X, para o horizonte continuar alinhado à água.
     // Como o deslocamento é uma fração do da câmera, não abre bordas.
@@ -129,7 +146,7 @@ export class Camera25D {
     this.y = finite(this.y, WORLD.height / 2);
     if (!(this.scale > 0)) return; // canvas ainda sem tamanho
     const halfW = this.viewWidth / (2 * this.scale);
-    const halfH = this.viewHeight / (2 * this.scale);
+    const halfH = this.usableHeight / (2 * this.scale);
     this.x = clampAxis(this.x, halfW, 0, WORLD.width, WORLD_EXT.left, WORLD_EXT.right);
     this.y = clampAxis(this.y, halfH, 0, WORLD.height, WORLD_EXT.top, WORLD_EXT.bottom);
   }

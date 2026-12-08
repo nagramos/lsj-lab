@@ -44,3 +44,25 @@ test('zoom abre no arremesso e fecha no jig ao cair na água', () => {
   assert.ok(open < 0.8, `zoom aberto no arremesso (${open})`);
   assert.ok(cam.zoom > 1.4, `fecha no jig (${cam.zoom})`);
 });
+
+test('zoom inicial no jig abre com a força do arremesso', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.power = 0;
+  cam.snap({ x: 300, y: 280, state: 'IDLE' });
+  const close = cam.zoom;
+  cam.power = 1;
+  for (let i = 0; i < 300; i++) cam.update(1 / 60, { x: 300, y: 280, state: 'IDLE' });
+  assert.ok(close >= 1.4, `fechado sem força (${close})`);
+  assert.ok(cam.zoom < close - 0.5, `abre com força (${cam.zoom})`);
+});
+
+test('base reservada: o alvo fica acima dos botões', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.insetBottom = 844 * 0.27;
+  cam.snap({ x: 1000, y: 1000, state: 'FIGHT' });
+  for (let i = 0; i < 300; i++) cam.update(1 / 60, { x: 1000, y: 1000, state: 'FIGHT' });
+  const screenY = (1000 - cam.y) * cam.scale + cam.usableHeight / 2;
+  assert.ok(screenY <= cam.usableHeight, `alvo em ${screenY.toFixed(0)} dentro de ${cam.usableHeight}`);
+});

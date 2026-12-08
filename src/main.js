@@ -7,7 +7,7 @@ import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
-import { Rhythm, RHYTHM } from './rhythm.js';
+import { Rhythm } from './rhythm.js';
 import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
@@ -24,6 +24,7 @@ const HINTS = {
   [JigState.RETRIEVE]: 'Recolhendo…',
 };
 
+const DOCK_RESERVE = 0.27; // fração da altura da tela reservada à base (botões e barras)
 const CHARGE_TIME = 1.3; // s para a barra de força ir de 0 a 100%
 const castMeters = (p) => Math.round(40 + 40 * p);
 
@@ -148,6 +149,7 @@ async function start() {
     jigView.texture = tex;
     jigView.scale.set((NOSE * 2) / tex.width);
     jig.setProfile(pick.id);
+    rhythm.setProfile(pick.id);
   };
   const caughtSpecies = new Set();
   let catches = [];
@@ -197,6 +199,9 @@ async function start() {
     }
   }
 
+  // cartela de captura: baixa as imagens antes (a primeira captura não abre com o espaço da foto vazio)
+  for (const sp of Object.keys(SPECIES)) { const im = new Image(); im.src = catchImage(sp); }
+
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
@@ -221,6 +226,7 @@ async function start() {
     bottom: WORLD.height - 30,
   };
 
+  let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   let bannerText = '';
   let bannerTimer = 0;
   let bannerTone = '';
@@ -271,10 +277,12 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        setBanner('FISGUE! Aperte o botão!', 0.9, 'hot');
+        setBanner('FISGUE! Aperte o botão!', e.window || 0.9, 'hot');
         sound.playStrike();
       } else if (e.type === 'hooked') {
-        setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
+        hookEase = 0.25;
+        const where = e.hookType === 'foul' ? ' de lado (pode soltar)' : e.hookType === 'corner' ? ' no canto da boca' : '';
+        setBanner(`Fisgou${where} ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
       } else if (e.type === 'jump') {
         setBanner('SALTO! Mantenha a linha tensa!', 1.2, 'hot');
       } else if (e.type === 'caught') {
@@ -292,7 +300,7 @@ async function start() {
         if (e.reason === 'bite_off') {
           loseLure('Os dentes da sororoca cortaram a linha!');
         } else {
-          const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
+          const why = e.reason === 'line_break' ? 'linha estourou' : e.reason === 'unhooked' ? 'anzol soltou' : 'linha frouxa';
           setBanner(`Escapou (${why})!`, 2.2);
           jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
         }
@@ -327,9 +335,16 @@ async function start() {
     const fight = fishManager.getFightInfo();
     if (!fight) {
       jig.update(dt);
+      if (jig.state === JigState.IDLE) { // caniço: ao carregar, o jig é puxado para trás
+        jig.x = ROD_TIP.x - 70 * ctl.power;
+        jig.y = ROD_TIP.y + 40 + 25 * ctl.power;
+      }
     } else {
-      jig.x = fight.x;
-      jig.y = fight.y;
+      // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
+      const k = hookEase > 0 ? Math.min(1, dt * 25) : 1;
+      jig.x += (fight.hookX - jig.x) * k;
+      jig.y += (fight.hookY - jig.y) * k;
+      hookEase = Math.max(0, hookEase - dt);
       sound.updateDrag(fight.tension, fight.running);
     }
 
@@ -349,6 +364,8 @@ async function start() {
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
+    camera.insetBottom = app.screen.height * DOCK_RESERVE; // o peixe nunca fica atrás dos botões
+    camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);
 
@@ -414,7 +431,7 @@ function drawLine(line, jig, tautFight = false) {
 }
 
 const rhythmView = (r) => ({
-  phase: r.phase, combo: r.combo, history: r.history, sweet: RHYTHM.sweet, flash: false,
+  phase: r.phase, combo: r.combo, history: r.history, sweet: r.sweet, next: r.nextSweet, flash: false, pattern: r.patternInfo,
   inSweet: r.isInSweet(),
 });
 
@@ -505,6 +522,7 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   });
 
   return {
+    get power() { return charging ? power : 0; },
     update(dt, fight) {
       if (charging) {
         power = Math.min(1, power + dt / CHARGE_TIME);

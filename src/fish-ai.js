@@ -12,37 +12,72 @@ export const FishState = Object.freeze({
 // Cada predador vive em uma faixa própria da coluna d'água (superfície: sororoca;
 // meia-água: xaréu; fundo médio: robalo; fundo: olho-de-boi), com pouca sobreposição.
 // Distâncias e velocidades valem para uma lâmina d'água de 500 px (escala automática).
+// Tela poluída: todos os peixes são reduzidos por este fator (e o jig/briga acompanham o corpo).
+export const SIZE_K = 0.85;
+const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
+
 export const SPECIES = Object.freeze({
   xareu: {
-    len: 180, scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
+    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 360,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
-    window: 0.6, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
+    window: 0.95, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: 135, scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 40, strikeSpeed: 300, sense: 250,
     zone: [0.45, 0.9], home: [0.55, 0.75], triggers: { FALL: 1.0, JERK: 0.75 },
-    window: 0.7, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
+    window: 1.0, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
-    len: 140, scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 360,
-    zone: [0, 0.5], home: [0.08, 0.3], triggers: { JERK: 1.0, RETRIEVE: 0.85 },
-    window: 0.42, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
+    len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 290,
+    zone: [0, 0.6], home: [0.1, 0.38], triggers: { JERK: 1.0, RETRIEVE: 0.85, FALL: 0.15 },
+    window: 0.85, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
   },
   olho_de_boi: {
-    len: 215, scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
+    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
     zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.85, JERK: 1.0 },
-    window: 0.8, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
+    window: 1.05, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
-  sardinha: { len: 55, scale: 0.35, speed: 60, fleeSpeed: 220 },
+  sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
+// Onde o anzol prende (fração do comprimento do corpo; x>0 = rumo à boca, y>0 = barriga/lado).
+export const HOOK_TYPES = Object.freeze({
+  mouth: { chance: 0.7, x: 0.47, y: 0.03 },
+  corner: { chance: 0.2, x: 0.4, y: 0.07 },
+  foul: { chance: 0.1, x: 0.15, y: 0.14, slackGrace: 1.0, spit: [3, 7] }, // lateral/barbatana: solta fácil
+});
+
+export function rollHookType(r) {
+  if (r < HOOK_TYPES.mouth.chance) return 'mouth';
+  return r < HOOK_TYPES.mouth.chance + HOOK_TYPES.corner.chance ? 'corner' : 'foul';
+}
+
+/** Ponto do corpo (no mundo) em que o anzol prende, seguindo posição, giro e espelhamento do peixe. */
+export function bodyPoint(f, type = 'mouth') {
+  const s = SPECIES[f.species];
+  const k = f.scale && s?.scale ? f.scale / s.scale : 1;
+  const L = (s?.len || 0) * k;
+  const h = HOOK_TYPES[type] || HOOK_TYPES.mouth;
+  const lx = h.x * L * (f.flipX ? -1 : 1);
+  const ly = h.y * L;
+  const c = Math.cos(f.angle || 0);
+  const sn = Math.sin(f.angle || 0);
+  return { x: f.x + lx * c - ly * sn, y: f.y + lx * sn + ly * c };
+}
+
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
+
+const ATTACK = {
+  pause: [3, 4],    // s de pausa global depois que um ataque termina (erro, escape, captura)
+  nearRadius: 300,  // raio (px de uma lâmina de 500) que conta como "perto do jig"
+  nearMax: 1,       // predadores ativos perto do jig além do que já está lá
+};
 
 const FIGHT = {
   startTension: 0.45,
@@ -54,6 +89,17 @@ const FIGHT = {
 
 // Custo do líder reforçado: peixe desconfia e a janela de mordida encurta (provisório).
 export const LEADER_WINDOW_FACTOR = 0.85;
+
+/**
+ * Perto da superfície o corpo não pode ficar "em pé" para fora da água: o ângulo máximo
+ * cresce com a profundidade (meio comprimento do corpo * sen(ângulo) cabe abaixo da linha d'água).
+ */
+export function keepInWater(f, top, lenPx) {
+  const half = Math.max(1, lenPx / 2);
+  const maxSin = Math.max(0, Math.min(1, (f.y - top - 4) / half));
+  const lim = Math.asin(maxSin);
+  f.angle = Math.max(-lim, Math.min(lim, f.angle));
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -90,6 +136,7 @@ export class FishManager {
     this.u = 1;
     this.time = 0;
     this.nextId = 1;
+    this.attackPause = 0; // pausa global: nenhum predador começa a investigar enquanto > 0
   }
 
   /** true enquanto o jogador segura o toque/espaço durante a briga. */
@@ -120,8 +167,10 @@ export class FishManager {
   getFightInfo() {
     const f = this.hooked;
     if (!f) return null;
+    const hp = bodyPoint(f, f.hookType || 'mouth');
     return {
       id: f.id, species: f.species, weightKg: f.weightKg, x: f.x, y: f.y,
+      hookX: hp.x, hookY: hp.y, hookType: f.hookType || 'mouth',
       vx: f.vx, vy: f.vy, state: 'FIGHT',
       tension: f.tension, stamina: f.stamina, distance: this._distanceToRod(f),
       running: f.running, jumping: f.jump !== null, headshake: f.shakeTime > 0,
@@ -134,6 +183,7 @@ export class FishManager {
     this.bounds = waterBounds;
     this.u = (waterBounds.bottom - waterBounds.top) / 500;
     this.time += dt;
+    this.attackPause = Math.max(0, this.attackPause - dt);
     if (!this.school) this._spawnAll();
 
     for (const f of this.fish) {
@@ -151,6 +201,11 @@ export class FishManager {
 
     this._updateSardines(dt, jig);
     this._updateRespawns(dt);
+    for (const f of [...this.fish, ...this.sardines]) {
+      if (f.state === FishState.HOOKED || f.jump) continue;
+      const sp = SPECIES[f.species];
+      keepInWater(f, this.bounds.top, sp.len * (f.scale / sp.scale));
+    }
 
     const out = this.events;
     this.events = [];
@@ -222,7 +277,7 @@ export class FishManager {
       id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
       x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
       vx: 0, vy: 0, angle: 0, flipX: false,
-      scale: s.scale * lerp(0.7, 1.3, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
+      scale: s.scale * lerp(...s.spread, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
       running: false, runTimer: 0, runSide: 1, shakeTime: 0, jump: null,
@@ -318,7 +373,9 @@ export class FishManager {
     // Apenas um predador disputa o jig por vez.
     const busy = this.hooked || this.fish.some(
       (o) => o.state === FishState.INVESTIGATE || o.state === FishState.STRIKE);
-    if (busy || f.cooldown > 0 || !this._jigInWater(jig)) return;
+    if (!this._jigInWater(jig)) return;
+    this._avoidCrowd(f, jig);
+    if (busy || f.cooldown > 0 || this.attackPause > 0) return;
 
     const appeal = (s.triggers[jig.state] || 0) * (jig.appeal || 1);
     const depth = this._depthOf(jig.y);
@@ -330,6 +387,22 @@ export class FishManager {
       this._setState(f, FishState.INVESTIGATE);
       this._emit('investigate', f);
     }
+  }
+
+  /**
+   * No máximo ATTACK.nearMax predadores rondam o jig: quem sobra é empurrado para longe
+   * (o primeiro a chegar fica; evita 2–3 peixes disputando a isca ao mesmo tempo).
+   */
+  _avoidCrowd(f, jig) {
+    const r = ATTACK.nearRadius * this.u;
+    const dist = (o) => Math.hypot(jig.x - o.x, jig.y - o.y);
+    if (dist(f) > r) return;
+    const closer = this.fish.filter((o) => o !== f && o.state !== FishState.CAUGHT
+      && dist(o) < dist(f) && dist(o) <= r).length;
+    if (closer < ATTACK.nearMax) return;
+    const away = Math.sign(f.x - jig.x) || 1;
+    f.tx = clamp(jig.x + away * r * 2.2, this.bounds.left, this.bounds.right);
+    f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
   }
 
   _investigate(f, dt, jig) {
@@ -363,7 +436,8 @@ export class FishManager {
 
   _strike(f, dt, jig) {
     const s = SPECIES[f.species];
-    this._steer(f, jig.x, jig.y, s.strikeSpeed * this.u, dt, 14);
+    const m = bodyPoint({ ...f, x: 0, y: 0 }, 'mouth'); // deslocamento da boca em relação ao centro
+    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
     if (f.stateTime >= this._window(s) || !this._jigInWater(jig)) {
@@ -378,6 +452,7 @@ export class FishManager {
     f.tx = away > 0 ? this.bounds.right : this.bounds.left;
     f.ty = this._depthY(this._rand(...SPECIES[f.species].home));
     f.cooldown = this._rand(6, 10);
+    this.attackPause = this._rand(...ATTACK.pause);
     f.jump = null;
     f.shakeTime = 0;
     f.running = false;
@@ -412,14 +487,17 @@ export class FishManager {
     const s = SPECIES[f.species];
     this.hooked = f;
     this.reeling = false;
+    const hookType = rollHookType(this.rng());
     Object.assign(f, {
+      hookType,
+      spitT: hookType === 'foul' ? this._rand(...HOOK_TYPES.foul.spit) : undefined,
       tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
       running: true, runTimer: this._rand(...s.run), runSide: 1, shakeTime: 0, jump: null,
       // sorteio feito na fisgada: o jogador não sabe se este peixe corta a linha
       biteT: this.rng() < this._biteChance(s) ? this._rand(1.4, 2.8) : undefined,
     });
     this._setState(f, FishState.HOOKED);
-    this._emit('hooked', f, { weightKg: f.weightKg });
+    this._emit('hooked', f, { weightKg: f.weightKg, hookType });
   }
 
   _updateRun(f, s, dt) {
@@ -540,12 +618,18 @@ export class FishManager {
       if (f.biteT <= 0) { f.biteT = undefined; return this._escape(f, 'bite_off'); }
     }
 
+    // Fisgada de lado: o anzol pode soltar sozinho
+    if (f.spitT !== undefined) {
+      f.spitT -= dt;
+      if (f.spitT <= 0 && f.stamina > 0) { f.spitT = undefined; return this._escape(f, 'unhooked'); }
+    }
+
     // Desfechos
     if (f.stamina === 0 && dist <= radius) return this._land(f);
     f.highTime = f.tension >= 1 ? f.highTime + dt : 0;
     f.slackTime = f.tension <= 0 ? f.slackTime + dt : 0;
     if (f.highTime >= FIGHT.breakGrace) this._escape(f, 'line_break');
-    else if (f.slackTime >= FIGHT.slackGrace) this._escape(f, 'slack');
+    else if (f.slackTime >= (f.hookType === 'foul' ? HOOK_TYPES.foul.slackGrace : FIGHT.slackGrace)) this._escape(f, 'slack');
   }
 
   _escape(f, reason) {
@@ -563,6 +647,7 @@ export class FishManager {
     f.shakeTime = 0;
     f.running = false;
     this._setState(f, FishState.CAUGHT);
+    this.attackPause = this._rand(...ATTACK.pause);
     this.respawns.push({ id: f.id, species: f.species, t: 2.0 });
     this._emit('caught', f, { weightKg: f.weightKg });
   }
