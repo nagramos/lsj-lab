@@ -206,6 +206,8 @@ const ICONS_SHEET = ['line-cut', 'snag', 'jump', 'jig', 'lure-box', 'new-species
 const ISCA2_SHEET = ['isca2-2', 'isca2-3', 'isca2-4', 'isca2-5', 'isca2-6'];
 
 function destinationFor(id) {
+  const isca = id.match(/^ISCA(\d+)-([1-6])$/); // ex.: ISCA2-3 → assets/jigs/isca2-3.png (cores vindas de foto)
+  if (isca) return `assets/jigs/isca${isca[1]}-${isca[2]}.png`;
   const fila = readFileSync(join(ROOT, 'docs/arte/FILA.md'), 'utf8');
   const m = fila.match(new RegExp(`^### ${id} ·[\\s\\S]*?\\*\\*Arquivo:\\*\\* \`([^\`]+)\``, 'm'));
   if (!m) throw new Error(`item ${id} não está em docs/arte/FILA.md`);
