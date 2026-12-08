@@ -40,6 +40,7 @@ Arquivo principal: `src/fish-ai.js` (+ `tools/sim-balance.mjs` e um teste novo `
 ---
 
 ## Pacote 6 — Cena viva e interface (UI/UX e câmera)
+> **Status (08/12):** feito na branch `claude/project-thread-w481ov`, um commit por item (A15, A10, A11, A8, A13a, A13b, A14, A9 + ícones, fundo do mar, poses A7 das 3 espécies). Falta o teste no celular e o PR.
 Arquivos: `src/ui.js`, `src/main.js`, `src/physics-lsj.js`, `src/camera.js` (quando houver), estilos.
 
 | # | Item | Dono | Esforço | Risco | Observação |
@@ -65,7 +66,7 @@ Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, novo `src/jigs.js`, `src/physics
 | # | Item | Dono | Esforço | Risco | Observação |
 |---|---|---|---|---|---|
 | 1 | **A6** Cardume com coesão/alinhamento e rasante de predador (dispersão) | CL | M | M | Só depois do Pacote 5 (predador já com `wander`). Cuidado com custo por frame no celular. |
-| 2 | **A7** Poses desenhadas das 3 espécies restantes + chicotada de cauda e boca aberta em `FishAnim` | GPT + AG + CL | M | M | Código pode entrar sem a arte (cai na deformação senoidal atual). |
+| 2 | **A7** ~~Poses desenhadas das 3 espécies restantes~~ (integradas no Pacote 6) + chicotada de cauda e boca aberta em `FishAnim` | GPT + AG + CL | M | M | Código pode entrar sem a arte (cai na deformação senoidal atual). |
 | 3 | **Jigs etapa 1:** `src/jigs.js` como fonte única; `JIG_PROFILES`/`RHYTHM_PROFILES` viram *views*; 6ª isca como cópia do jig-3 com arte nova; testes de contrato | AG | M | M | Números idênticos aos atuais: o simulador deve repetir a tabela. Varrer `JIGS.length`/"5 iscas" antes. |
 | 4 | **Jigs etapa 2:** atração por espécie ligada em `fish-ai.js` (`triggers[fase] * appeal * species[espécie]`), tudo em 1,0 | AG | P | B | Simulador deve dar o mesmo resultado. |
 | 5 | **Jigs etapa 3:** recolhimento por isca, `recoil` do jerk, queda com planeio e vertical pesada | CL | M | A | Muda por onde o jig passa perto do peixe: rodar o simulador completo a cada ajuste. `tests/jig-motion.test.mjs` ampliado. |

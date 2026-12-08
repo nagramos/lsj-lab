@@ -33,6 +33,8 @@ export const TUNING = {
   snagFillDrag: 0.5,      // /s recolhendo arrastado no fundo
   snagFree: 0.55,         // um jerk bem dado alivia isto do medidor
   autoRetrieveX: 560,     // chegou perto do costão: recolhe sozinho
+  entryTime: 0.3,         // s de frenagem na entrada da água (A13a: sem degrau de velocidade)
+  entryDrag: 16,          // 1/s: quão rápido a água freia o jig nessa janela
   floorY: 1030,
   ceilingY: WORLD.waterY + 25,
 };
@@ -177,11 +179,12 @@ export class JigPhysics {
     this.angle = Math.atan2(this.vy, this.vx); // peso na frente, linha atrás
     if (this.vy > 0 && this.y >= WORLD.waterY) {
       this.y = WORLD.waterY;
-      this.vx *= 0.12;
-      this.vy *= 0.4;
+      // A13a: a velocidade do voo não zera num frame; a água freia o jig em ~0,3 s (ver #updateFall)
+      this.vy = Math.min(this.vy, 600);
       this.phase = Math.PI / 2;
       this.swing = 1;
       this.#enter(JigState.FALL);
+      this.splashing = true;
       this.onEvent('splash', this);
     }
   }
@@ -201,8 +204,11 @@ export class JigPhysics {
     const targetVx = c * p.flutterWidth * p.flutterSpeed * this.swing;
     // desce mais rápido no meio do balanço (mergulho) e freia na virada
     const targetVy = p.sinkSpeed * (1 + p.leaf * Math.cos(2 * this.phase) * this.swing);
-    this.vx = approach(this.vx, targetVx, 3.2, dt);
-    this.vy = approach(this.vy, targetVy, 2.6, dt);
+    // logo após o splash a água freia forte (sem degrau); depois, a queda normal
+    const entry = this.splashing && this.stateTime < TUNING.entryTime;
+    if (!entry) this.splashing = false;
+    this.vx = approach(this.vx, targetVx, entry ? TUNING.entryDrag : 3.2, dt);
+    this.vy = approach(this.vy, targetVy, entry ? TUNING.entryDrag * 0.8 : 2.6, dt);
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.angle = approach(this.angle, p.tilt * c * this.swing, 5, dt);

@@ -66,3 +66,33 @@ test('base reservada: o alvo fica acima dos botões', () => {
   const screenY = (1000 - cam.y) * cam.scale + cam.usableHeight / 2;
   assert.ok(screenY <= cam.usableHeight, `alvo em ${screenY.toFixed(0)} dentro de ${cam.usableHeight}`);
 });
+
+test('A13a: antecipação suavizada — o alvo parar de repente (splash) não dá tranco na câmera', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.snap({ x: 900, y: 360, state: 'FALL' });
+  for (let i = 0; i < 120; i++) cam.update(1 / 60, { x: 900, y: 360, vx: 0, vy: 0, state: 'FALL' });
+  let prevX = cam.x, prevStep = 0, worstJerk = 0;
+  for (let i = 0; i < 60; i++) {
+    const moving = i < 20;
+    cam.update(1 / 60, { x: 900, y: 360, vx: moving ? 900 : 0, vy: 0, state: 'FALL' });
+    const step = cam.x - prevX;
+    if (i > 0) worstJerk = Math.max(worstJerk, Math.abs(step - prevStep));
+    prevStep = step; prevX = cam.x;
+  }
+  assert.ok(worstJerk < 0.4, `maior mudança de passo por frame: ${worstJerk.toFixed(2)} px`);
+});
+
+test('A14: viewRect cobre exatamente a área útil da tela (+ margem)', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.insetBottom = 200;
+  cam.snap({ x: 1000, y: 700, state: 'FALL' });
+  const r = cam.viewRect(0);
+  assert.ok(Math.abs((r.right - r.left) * cam.scale - 390) < 1e-6);
+  assert.ok(Math.abs((r.bottom - r.top) * cam.scale - 644) < 1e-6);
+  assert.ok(r.left < cam.x && cam.x < r.right && r.top < cam.y && cam.y < r.bottom);
+  const m = cam.viewRect(100);
+  assert.equal(m.left, r.left - 100);
+  assert.equal(m.bottom, r.bottom + 100);
+});

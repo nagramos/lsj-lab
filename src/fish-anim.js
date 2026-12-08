@@ -12,8 +12,12 @@
 export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike']);
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
+const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch']);
 export const POSE_ART = {
-  sororoca: ['jump', 'shake', 'tired', 'strike', 'catch'],
+  sororoca: ALL_POSES,
+  xareu: ALL_POSES,
+  robalo_flecha: ALL_POSES,
+  olho_de_boi: ALL_POSES,
 };
 
 /** 'catch' não é pose do mar: é a imagem da cartela de captura. */
@@ -94,4 +98,15 @@ export class FishAnim {
     const head = c.whip * Math.sin(2 * Math.PI * (this.t + this.phase) * 1.2) * clamp(u + 0.5, 0, 1) ** 2;
     return (wave + arch + head) * this.artScale;
   }
+}
+
+// A8: leitura de profundidade. Perto da superfície o peixe mantém a cor da arte;
+// no fundo fica mais escuro e puxado para o azul da água (vermelho cai mais rápido, como no mar).
+export const DEPTH_TINT = Object.freeze({ top: 360, bottom: 1030, r: 0.56, g: 0.68, b: 0.82 });
+
+/** Cor (0xRRGGBB) para multiplicar a arte do peixe na altura y do mundo. */
+export function depthTint(y, d = DEPTH_TINT) {
+  const t = clamp((y - d.top) / (d.bottom - d.top), 0, 1);
+  const ch = (k) => Math.round(255 * (1 - (1 - k) * t));
+  return (ch(d.r) << 16) | (ch(d.g) << 8) | ch(d.b);
 }

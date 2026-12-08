@@ -3,17 +3,11 @@
 
 import { BOX_LURES } from './jigs.js';
 
-// Moldura provisória 9-slice: retângulo de cantos arredondados em SVG (fundo + contorno duplo).
-function frameURI(fill, stroke) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect x="2" y="2" width="52" height="52" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="3"/><rect x="6.5" y="6.5" width="43" height="43" rx="10" fill="none" stroke="#ffffff33" stroke-width="1.5"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-const FRAMES = {
-  hint: ['#06384acc', '#7dd3fc88'],
-  action: ['#e84335', '#fff3d6'],
-  loss: ['#7a1a22e6', '#ffb4a8'],
-  catch: ['#187846e6', '#d8ffe9'],
-};
+// A9: molduras 9-slice, letras de pincel e ícones pintados (assets/ui, ver docs/arte/FILA.md).
+const UI_ART = './assets/ui';
+const FRAME_TYPES = ['hint', 'action', 'loss', 'catch'];
+const wordSrc = (w) => `${UI_ART}/word-${w}.png`;
+const iconSrc = (i) => `${UI_ART}/icon-${i}.png`;
 
 // Iscas da caixa (modelo × cor): dados em jigs.js.
 export const JIGS = BOX_LURES;
@@ -141,11 +135,31 @@ const CSS = `
 /* ---------- status, dock e botões (zona do polegar) ---------- */
 .lsj-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);
   max-width:calc(100% - 28px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
-  border:10px solid transparent;border-image-slice:14 fill;border-image-repeat:stretch;border-image-width:10px;
-  padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none}
+  border:12px solid transparent;border-image-slice:24 fill;border-image-repeat:stretch;border-image-width:12px;
+  padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.lsj-status .ic{width:24px;height:24px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+.lsj-status .ic:not([src]){display:none}
+.lsj-status .tx:empty{display:none}
+.lsj-status[data-type=tip]{flex-direction:column;gap:0}
+/* letra de pincel: estoura no meio da tela quando a mensagem aparece */
+.lsj-word{position:absolute;left:50%;top:34%;height:64px;max-width:86%;object-fit:contain;transform:translate(-50%,-50%) scale(.4);
+  opacity:0;pointer-events:none;filter:drop-shadow(0 4px 6px #0009);z-index:30}
+.lsj-word.pop{animation:lsj-word 1.15s ease-out forwards}
+@keyframes lsj-word{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}
+  14%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}
+  26%{transform:translate(-50%,-50%) scale(1) rotate(0)}
+  78%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.lsj-rhythm .fb img{height:26px;display:block;filter:drop-shadow(0 1px 3px #000)}
+.lsj-h-ic{width:34px;height:34px;vertical-align:-8px;margin-right:6px}
+.lsj-seal-ic{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
 .lsj-status:empty{opacity:0}
-/* molduras provisórias 9-slice (SVG embutido): trocadas pelas artes do ChatGPT depois */
-.lsj-status[data-type=hint]{border-image-source:var(--frame-hint)}
+/* molduras 9-slice pintadas (assets/ui/frame-*.png) */
+.lsj-status[data-type=hint],.lsj-status[data-type=tip]{border-image-source:var(--frame-hint)}
+.lsj-status[data-type=tip]{font-size:14px;color:var(--ui-gold)}
+.lsj-status[data-type=tip]{pointer-events:auto;cursor:pointer}
+.lsj-status[data-type=tip]::after{content:"toque para pular as dicas ✕";display:block;font-size:10px;font-weight:700;color:#cfe9ee;opacity:.85;margin-top:2px}
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
@@ -185,6 +199,13 @@ const CSS = `
 .lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
 .lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px 4px 4px 11px;background:#3ddc97;box-shadow:0 0 12px currentColor}
 .lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+/* A10: perigo não só por cor — hachura nas pontas, ícone e padrão no preenchimento */
+.lsj-tension .hz{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:11px;font-weight:900;
+  color:#fff;text-shadow:0 0 3px #000;z-index:2;pointer-events:none}
+.lsj-tension .hz.lo{left:0;width:20%;background:repeating-linear-gradient(90deg,#0000 0 5px,#ffffff2e 5px 7px)}
+.lsj-tension .hz.hi{right:0;width:15%;background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff47 4px 7px)}
+.lsj-tension .fill.slack{background-image:repeating-linear-gradient(90deg,#0000 0 5px,#0006 5px 7px)!important}
+.lsj-tension .fill.danger{background-image:repeating-linear-gradient(135deg,#0000 0 4px,#0007 4px 7px)!important}
 .lsj-tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
 .lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
 .lsj-frame{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
@@ -199,7 +220,7 @@ const CSS = `
 .lsj-rhythm .track{position:absolute;left:12px;width:22px;top:0;bottom:0;border-radius:11px;background:#02111dcc;
   border:1px solid rgba(125,211,252,.33);overflow:hidden}
 .lsj-rhythm .sweet{position:absolute;left:0;right:0;background:linear-gradient(180deg,#3ddc97aa,#3ddc97,#3ddc97aa);
-  box-shadow:0 0 14px #3ddc97;border-top:1px solid #c9ffe6;border-bottom:1px solid #c9ffe6}
+  box-shadow:0 0 14px #3ddc97;border-top:2px dashed #fff;border-bottom:2px dashed #fff}
 .lsj-rhythm .sweet{transition:top .3s ease,height .3s ease}
 .lsj-rhythm .sweet.pop{animation:lsj-sweetpop .5s ease-out}
 @keyframes lsj-sweetpop{0%{filter:brightness(2.4);transform:scaleX(1.5)}100%{filter:none;transform:none}}
@@ -213,7 +234,7 @@ const CSS = `
   background:linear-gradient(180deg,rgba(255,255,255,.3),transparent)}
 .lsj-rhythm .hist{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:center;gap:4px}
 .lsj-rhythm .hist i{width:7px;height:7px;border-radius:50%;background:#3ddc97;opacity:.9}
-.lsj-rhythm .hist i.miss{background:#efb72d}
+.lsj-rhythm .hist i.miss{background:#efb72d;border-radius:1px;transform:rotate(45deg) scale(.85)}
 .lsj-rhythm .l2{position:absolute;right:0;bottom:-36px;white-space:nowrap;font-size:11px;font-weight:900;color:var(--ui-gold);
   text-shadow:0 1px 3px #000}
 .lsj-rhythm .fb{position:absolute;right:52px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
@@ -238,13 +259,15 @@ const el = (tag, cls, html) => {
   return node;
 };
 
-export function createUI({ onStart, onMuteToggle, onOpenBox }) {
+export function createUI({ onStart, onMuteToggle, onOpenBox, vibrate = null }) {
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
-  for (const [k, [f, st]] of Object.entries(FRAMES)) root.style.setProperty(`--frame-${k}`, frameURI(f, st));
+  for (const k of FRAME_TYPES) root.style.setProperty(`--frame-${k}`, `url("${UI_ART}/frame-${k}.png")`);
+  // baixa as letras e ícones antes: a primeira vez não aparece vazia
+  for (const w of ['fisgue', 'otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova']) { const im = new Image(); im.src = wordSrc(w); }
   document.body.appendChild(root);
 
   // ---------- estado da caixa ----------
@@ -267,6 +290,19 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   muteBtn.setAttribute('aria-label', 'Mutar / desmutar áudio');
   const right = el('div', 'lsj-hud-right');
   right.appendChild(muteBtn);
+  // A10: vibração opcional (só aparece onde o aparelho vibra)
+  if (vibrate?.supported) {
+    const vibBtn = el('button', 'lsj-pill round');
+    vibBtn.type = 'button';
+    const paint = () => {
+      vibBtn.textContent = vibrate.enabled ? '📳' : '📴';
+      vibBtn.setAttribute('aria-pressed', String(vibrate.enabled));
+      vibBtn.setAttribute('aria-label', vibrate.enabled ? 'Vibração ligada' : 'Vibração desligada');
+    };
+    vibBtn.addEventListener('click', () => { vibrate.setEnabled(!vibrate.enabled); paint(); });
+    paint();
+    right.appendChild(vibBtn);
+  }
   hud.append(boxBtn, right);
   root.appendChild(hud);
 
@@ -297,7 +333,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   function renderBox() {
     const j = JIGS[box.jig];
     inner.innerHTML = '';
-    inner.appendChild(el('div', 'lsj-box-top', '<h2>Caixa de pesca</h2><span>Expedição #1</span>'));
+    inner.appendChild(el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('lure-box')}" alt="">Caixa de pesca</h2><span>Expedição #1</span>`));
 
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
     const scn = el('div', 'lsj-scn');
@@ -311,7 +347,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     }
     inner.appendChild(scn);
 
-    inner.appendChild(el('div', 'lsj-sec', `Iscas da caixa<b>${remaining()} / ${BOX_SIZE}</b>`));
+    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas da caixa</span><b>${remaining()} / ${BOX_SIZE}</b>`));
     const tray = el('div', 'lsj-tray');
     const grid = el('div', 'lsj-tray-grid');
     JIGS.forEach((jg, i) => {
@@ -344,7 +380,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     inner.appendChild(ld);
 
     inner.appendChild(el('div', `lsj-contract${box.contractDone ? ' done' : ''}`,
-      `${box.contractDone ? '★ Contrato cumprido' : '🎯 Contrato'}: ${CONTRACT.text}`));
+      `${box.contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato'}: ${CONTRACT.text}`));
 
     const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Ir para o ponto ▸');
     cta.type = 'button';
@@ -354,9 +390,18 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
 
 
   // ---------- status + dock ----------
-  const status = el('div', 'lsj-status');
+  const status = el('div', 'lsj-status', '<img class="ic" alt=""><span class="tx"></span>');
   status.dataset.type = 'hint';
   root.appendChild(status);
+  const statusIc = status.querySelector('.ic');
+  const statusTx = status.querySelector('.tx');
+  const word = el('img', 'lsj-word');
+  word.alt = '';
+  root.appendChild(word);
+  let lastMsgId = 0;
+  // A11: tocar numa dica do micro-tutorial pula todas
+  let onSkip = null;
+  status.addEventListener('click', () => { if (status.dataset.type === 'tip') onSkip?.(); });
 
   const dock = el('div', 'lsj-dock');
   dock.dataset.mode = 'idle';
@@ -436,7 +481,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
   const tensionEl = el('div', 'lsj-tension',
     '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
     + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
-    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span></div>'
+    + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span>'
+    + '<span class="hz lo" aria-hidden="true">≈</span><span class="hz hi" aria-hidden="true">⚠</span></div>'
     + '<div class="stam"><i></i></div>');
   const tFill = tensionEl.querySelector('.fill');
   const tTag = tensionEl.querySelector('.hd b');
@@ -497,7 +543,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const kg = String(weightKg).replace('.', ',');
       catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
         + `<img src="${image || `./assets/peixes/${species}.png`}" alt="">`
-        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? '★ ' : '🎯 '}${seal}</div>`
+        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">` : '🎯 '}${seal}</div>`
         + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
         + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
       const next = catchBox.querySelector('.next');
@@ -518,10 +564,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const total = catches.reduce((a, c) => a + c.weightKg, 0);
       endBox.innerHTML = '';
       const inner = el('div', 'lsj-box-in lsj-end');
-      inner.appendChild(el('h2', '', 'Expedição encerrada'));
+      inner.appendChild(el('h2', '', `<img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Expedição encerrada`));
       inner.appendChild(el('div', 'lsj-card', `${reason} Sem iscas na caixa.`));
       inner.appendChild(el('div', `lsj-contract${contractDone ? ' done' : ''}`,
-        `${contractDone ? '★ Contrato cumprido' : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
+        `${contractDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Contrato cumprido` : '🎯 Contrato não cumprido'}: ${CONTRACT.text}`));
       const list = el('ul');
       if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
       for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));
@@ -542,6 +588,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       endBox.classList.add('open');
     },
     setContractDone(done) { box.contractDone = done; },
+    /** Liga o "toque para pular" das dicas do micro-tutorial. */
+    setTipsSkippable(on, skip) { onSkip = on ? skip : null; },
     setBoxEnabled(enabled) { boxBtn.disabled = !enabled; },
     refresh() { renderBoxBtn(); },
 
@@ -554,10 +602,21 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const host = root.getBoundingClientRect();
       return dockIn.getBoundingClientRect().top - host.top;
     },
-    /** type: hint | action | loss | catch (molduras 9-slice em CSS). */
-    setMessage(text, type = 'hint') {
-      if (status.textContent !== text) status.textContent = text;
+    /** type: hint | tip | action | loss | catch (molduras 9-slice). art: { id, word, icon } da fila de mensagens. */
+    setMessage(text, type = 'hint', art = null) {
+      if (statusTx.textContent !== text) statusTx.textContent = text;
       if (status.dataset.type !== type) status.dataset.type = type;
+      const ic = art?.icon ? iconSrc(art.icon) : '';
+      if ((statusIc.getAttribute('src') || '') !== ic) { if (ic) statusIc.src = ic; else statusIc.removeAttribute('src'); }
+      if (art?.id && art.id !== lastMsgId) {
+        lastMsgId = art.id;
+        if (art.word) {
+          word.src = wordSrc(art.word);
+          word.classList.remove('pop');
+          void word.offsetWidth; // reinicia a animação
+          word.classList.add('pop');
+        }
+      }
     },
     setPower(p, meters) {
       powerFill.style.width = `${Math.round(p * 100)}%`;
@@ -608,6 +667,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
       const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
       tFill.style.background = color;
       tFill.style.color = color;
+      tFill.classList.toggle('danger', tension > 0.85);
+      tFill.classList.toggle('slack', tension < 0.2);
       tStam.style.width = `${Math.round(stamina * 100)}%`;
       let tag = 'ideal: zona verde';
       let bad = false;
@@ -620,7 +681,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox }) {
     },
     clearJumpFrame() { root.classList.remove('jump'); },
     rhythmFeedback(text, good) {
-      rhythmFb.textContent = text;
+      if (good) rhythmFb.innerHTML = `<img src="${wordSrc('otimo')}" alt="${text}">`;
+      else rhythmFb.textContent = text;
       rhythmFb.className = `fb show ${good ? 'ok' : 'bad'}`;
       clearTimeout(fbTimer);
       fbTimer = setTimeout(() => rhythmFb.classList.remove('show'), 600);

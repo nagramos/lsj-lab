@@ -13,12 +13,12 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 
 ## Câmera e arremesso
 - [x] Início com zoom no jig; afastar conforme a força do arremesso sobe até o panorama atual. CL
-- [ ] "Degrau"/corte na transição do jig entrando na água (pedir vídeo de tela). CL
-- [~] Caniço: o jig já é puxado para trás ao carregar; falta a curva do caniço desenhada. CL
+- [~] "Degrau"/corte na transição do jig entrando na água: água freia o jig em ~0,3 s e a câmera suaviza a antecipação (Pacote 6, A13a). Falta confirmar no celular. CL
+- [x] Caniço desenhado em curva, vergando com força, tensão e jerk (Pacote 6, A13b). CL
 - [x] Peixe do fundo some atrás dos botões: reservar a base da tela (viewport com margem inferior) e mostrar o fundo acima dos botões. CL
 
 ## Fundo do mar
-- [ ] Fundo hoje é preto: arte de leito (areia, pedras, algas) e enroscos visíveis no costão. Prompts prontos em docs/PROMPTS_ARTE.md. GPT + AG
+- [x] Fundo do mar pintado: leito do costão e da praia, algas que balançam, pedras, mexilhões, estrelas e enroscos visíveis no costão (Pacote 6). GPT + AG
 
 ## Barra de ritmo (jerk)
 - [x] Hoje: marcador em ciclo fixo de 1,5 s e verde único igual para todas as iscas. Substituir por cadência por isca (ver conversa): intervalos ideais por jig, marcador reinicia a cada jerk, padrões como "2 jerks + queda". AG + CL
@@ -28,6 +28,12 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [ ] **Trocar os jigs** (plano pronto em docs/PLANO_JIGS.md, sem código): mesma quantidade total (seis), cada um com comportamento próprio no jerk, na queda e no recolhimento e atração diferente por espécie (hoje: 5 perfis em `JIG_PROFILES` e `RHYTHM_PROFILES`). AG + CL + GPT
 - [x] **Robalo-flecha escasso** e **xaréu demais** ao redor da isca, às vezes. Na simulação o robalo ataca ~240 por 1000 arremessos contra ~510 do xaréu. Reduzir xaréus ativos perto do jig, subir a atração/zona do robalo. AG
 - [x] Sistema de mensagens com tipos (dica, ação, perda, captura), textos curtos e molduras provisórias em CSS (Pacote 4). AG
-- [ ] Molduras, ícones e letras de pincel (FISGUE!, ÓTIMO!, SALTO!...) feitos pelo ChatGPT: prompts prontos em docs/PROMPTS_ARTE.md (Pacote 4). GPT + AG
+- [x] Molduras, ícones e letras de pincel (FISGUE!, ÓTIMO!, SALTO!...) integrados (Pacote 6, A9). GPT + AG
 - [~] (corrigido no Pacote 4, falta confirmar no celular) Peixes do fundo ainda passam atrás da barra de força e da barra de tensão. CL
 - [x] Regenerar `docs/EQUILIBRIO.md` com as janelas de mordida e o ritmo novos. AG
+
+## Pacote 6 (08/12) — confirmar no celular
+- [ ] Peixes cortados acima das barras? Se não, remover `fishLayer.mask` (A14 economiza mais).
+- [ ] Degrau na entrada da água sumiu?
+- [ ] Molduras e letras de pincel legíveis ao sol; zonas de tensão distinguíveis sem cor.
+- [ ] Slow Jig: queda de ~15 s longa demais? Recolhimento ondulando aparece?

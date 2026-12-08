@@ -9,8 +9,13 @@ import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm } from './rhythm.js';
 import { LURES, SCENARIO_LIGHT, DEFAULT_LIGHT } from './jigs.js';
-import { MessageQueue, TEXT } from './messages.js';
-import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, fitPose, poseFor } from './fish-anim.js';
+import { MessageQueue, TEXT, MSG_ART } from './messages.js';
+import { SpaceKey } from './space-key.js';
+import { Haptics } from './haptics.js';
+import { Tutorial } from './tutorial.js';
+import { rodBend, rodCurve } from './rod.js';
+import { PROP_NAMES } from './seabed.js';
+import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -135,9 +140,12 @@ async function start() {
   unlockEvents.forEach((e) => window.addEventListener(e, unlock));
 
   let paused = true; // a Caixa abre antes do primeiro arremesso
+  let ctl = null; // controles (ligados depois da cena); cancelInput() ao abrir qualquer tela
+  const haptics = new Haptics();
   const ui = createUI({
+    vibrate: haptics,
     onMuteToggle: (m) => { sound.setMuted(m); },
-    onOpenBox: () => { paused = true; },
+    onOpenBox: () => { paused = true; ctl?.cancelInput(); },
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
       water.setScenario(scenario);
@@ -145,6 +153,7 @@ async function start() {
       jig.light = SCENARIO_LIGHT[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
       applyJig(pick);
       paused = false;
+      tip('idle');
     },
   });
   const applyJig = (pick) => {
@@ -184,31 +193,44 @@ async function start() {
     sardinha: sardinhaTex,
   };
 
-  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART
+  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART.
+  // Carregam em paralelo e sem segurar o início: até chegar, a deformação procedural cobre.
   const poseTextures = {};
   for (const [sp, poses] of Object.entries(POSE_ART)) {
-    poseTextures[sp] = {};
+    poseTextures[sp] = {}; // o mesmo objeto fica preso a cada peixe e é preenchido quando a imagem chega
     for (const pose of poses.filter((q) => q !== CARD_POSE)) {
-      try { poseTextures[sp][pose] = await Assets.load(`./assets/peixes/${sp}_${pose}.png`); } catch { /* sem a arte: usa a deformação */ }
+      Assets.load(`./assets/peixes/${sp}_${pose}.png`)
+        .then((t) => { poseTextures[sp][pose] = t; })
+        .catch(() => { /* sem a arte: usa a deformação */ });
     }
   }
 
   // cartela de captura: baixa as imagens antes (a primeira captura não abre com o espaço da foto vazio)
   for (const sp of Object.keys(SPECIES)) { const im = new Image(); im.src = catchImage(sp); }
 
-  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
+  // fundo do mar: leito + props (se algum faltar, a cena segue sem ele)
+  const opt = (url) => Assets.load(url).catch(() => null);
+  const [bedRock, bedSand, ...propTex] = await Promise.all([
+    opt('./assets/cenarios/leito-costao.png'),
+    opt('./assets/cenarios/leito-praia.png'),
+    ...PROP_NAMES.map((n) => opt(`./assets/cenarios/prop-${n}.png`)),
+  ]);
+  const props = Object.fromEntries(PROP_NAMES.map((n, i) => [n, propTex[i]]));
+  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
         rhythm.restartClock();
+        tip('fall');
         water.splash(x);
         sound.playSplash(0.6);
       } else if (name === 'cast') {
+        tip('cast');
         sound.playCast();
       } else if (name === 'jerk') {
         sound.playJerk();
       } else if (name === 'snag') {
-        loseLure(TEXT.snagLost());
+        loseLure(TEXT.snagLost(), MSG_ART.snagLost);
       }
     },
   });
@@ -223,20 +245,28 @@ async function start() {
   let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   const messages = new MessageQueue(); // uma mensagem por vez, com prioridade (ver src/messages.js)
   const say = (type, text, opts) => messages.push(type, text, opts);
+  // A11: micro-tutorial nos 2 primeiros arremessos (dispensável)
+  const tutorial = new Tutorial();
+  const tip = (event) => {
+    const text = tutorial.on(event);
+    if (text) say('tip', text);
+    ui.setTipsSkippable(tutorial.active, () => { tutorial.finish(); messages.clear('tip'); });
+  };
 
   // Perda real de isca: sai da bandeja; sem iscas a expedição encerra com os troféus.
-  function loseLure(why) {
+  function loseLure(why, art = {}) {
     const left = ui.loseCurrent();
     jig.reset();
     rhythm.reset();
     messages.clear('action');
     if (left > 0) {
       applyJig(ui.currentJig());
-      say('loss', why);
-      say('loss', TEXT.lureCount(left), { sec: 1.8 });
+      say('loss', why, art);
+      say('loss', TEXT.lureCount(left), { sec: 1.8, ...MSG_ART.lureCount });
       return;
     }
     paused = true;
+    ctl.cancelInput();
     ui.showExpeditionEnd({ catches, contractDone: contractDone(), reason: why }, () => {
       catches = [];
       caughtSpecies.clear();
@@ -253,6 +283,7 @@ async function start() {
       : done ? `Contrato cumprido: ${CONTRACT.distinct} espécies`
         : `Contrato: ${Math.min(caughtSpecies.size, CONTRACT.distinct)}/${CONTRACT.distinct} espécies`;
     paused = true;
+    ctl.cancelInput();
     ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
       onBox: () => ui.openBox(),
       onAgain: () => { paused = false; },
@@ -268,14 +299,19 @@ async function start() {
         water.splash(e.x);
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
-        say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike' });
+        say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike', ...MSG_ART.strike });
         sound.playStrike();
+        haptics.play('strike');
       } else if (e.type === 'hooked') {
         hookEase = 0.25;
+        haptics.play('hooked');
+        tip('hooked');
         messages.clear('action'); // a janela do FISGUE! acabou
-        say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0 });
+        say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0, ...MSG_ART.hooked });
       } else if (e.type === 'jump') {
-        say('action', TEXT.jump(), { sec: 1.2, key: 'jump' });
+        say('action', TEXT.jump(), { sec: 1.2, key: 'jump', ...MSG_ART.jump });
+        haptics.play('jump');
+        tip('jump');
       } else if (e.type === 'caught') {
         sound.playCaught();
         jig.reset(); // estado limpo: o próximo arremesso afunda normalmente
@@ -283,8 +319,8 @@ async function start() {
         const isNew = !caughtSpecies.has(e.species);
         caughtSpecies.add(e.species);
         messages.clear('action');
-        say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg));
-        if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6 });
+        say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
+        if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
         catches.push({ species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg });
         if ((e.species === CONTRACT.species && e.weightKg > CONTRACT.minKg)
           || caughtSpecies.size >= CONTRACT.distinct) {
@@ -293,10 +329,10 @@ async function start() {
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
-          loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]));
+          loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]), MSG_ART.biteOff);
         } else {
           messages.clear('action');
-          say('loss', TEXT.escaped(e.reason));
+          say('loss', TEXT.escaped(e.reason), MSG_ART.escaped);
           jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
         }
       }
@@ -307,10 +343,12 @@ async function start() {
   const fishLayer = new Container();
   const fishViews = new Map();
   const line = new Graphics();
+  const rod = new Graphics(); // A13b: caniço vergando (só visual)
+  let bendNow = rodBend();
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
-  world.addChild(water.back, fishLayer, line, glow, jigView, water.front);
+  world.addChild(water.back, fishLayer, rod, line, glow, jigView, water.front);
   // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
   const fishMask = new Graphics();
   let maskBottom = -1;
@@ -324,7 +362,7 @@ async function start() {
   camera.resize(app.screen.width, app.screen.height);
   camera.snap(jig);
 
-  const ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
+  ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
 
@@ -350,16 +388,25 @@ async function start() {
     fishManager.update(dt, jig, waterBounds);
     water.update(dt);
 
-    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt);
+    // A14: peixe fora da câmera (com folga de um corpo) não anima nem desenha
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt, camera.viewRect(160));
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
     fx.flash = Math.max(0, fx.flash - dt * 3);
-    glow.clear();
+    // A14: o brilho só é redesenhado enquanto pisca
     if (fx.flash > 0) {
-      glow.circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+      glow.clear().circle(jig.x, jig.y, 18 + 40 * (1 - fx.flash)).fill({ color: 0xffffff, alpha: 0.7 * fx.flash });
+      glow.visible = true;
+    } else if (glow.visible) {
+      glow.clear();
+      glow.visible = false;
     }
     drawLine(line, jig, Boolean(fight));
+    const jerkLoad = jig.state === JigState.JERK ? Math.max(0, 1 - jig.stateTime / 0.4) : 0;
+    const bendWant = rodBend({ power: ctl.power, tension: fight ? fight.tension : 0, jerk: jerkLoad });
+    bendNow += (bendWant - bendNow) * Math.min(1, dt * 12 || 1); // mola curta: o blank não teleporta
+    drawRod(rod, rodCurve(bendNow, fight ? { x: fight.hookX, y: fight.hookY } : jig));
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
@@ -383,9 +430,9 @@ async function start() {
     ctl.update(dt, fight);
     // dica da fase (fallback) e aviso de enrosco: entram na fila como mensagens de baixa prioridade
     const snagging = !fight && jig.snagEnabled && jig.snagMeter > 0.35;
-    if (snagging) say('action', TEXT.snagWarn(), { sec: 0.6, key: 'snag' });
+    if (snagging) say('action', TEXT.snagWarn(), { sec: 0.6, key: 'snag', ...MSG_ART.snagWarn });
     const msg = messages.update(dt);
-    if (msg) ui.setMessage(msg.text, msg.type);
+    if (msg) ui.setMessage(msg.text, msg.type, msg);
     else if (fight) ui.setMessage(`${SPECIES_LABEL[fight.species]} (${fight.weightKg} kg)`, 'hint');
     else ui.setMessage(HINTS[jig.state], 'hint');
   });
@@ -396,7 +443,7 @@ async function start() {
   }
 }
 
-function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt) {
+function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt, rect) {
   const alive = new Set();
   for (const f of renderables) {
     if (f.state === FishState.CAUGHT) continue;
@@ -407,11 +454,16 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
       fishViews.set(f.id, view);
       fishLayer.addChild(view);
     }
+    const onScreen = !rect || (f.x > rect.left && f.x < rect.right && f.y > rect.top && f.y < rect.bottom);
+    view.visible = onScreen;
+    if (!onScreen) continue;
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;
     view.scale.set(f.flipX ? -k : k, k);
     view.rotation = f.angle;
+    const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
+    if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }
     animateFishView(view, f, dt);
   }
   for (const [id, view] of fishViews.entries()) {
@@ -421,6 +473,20 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
       fishViews.delete(id);
     }
   }
+}
+
+function drawRod(g, { base, ctrl, tip }) {
+  // cabo grosso + blank afinando (duas passadas) + ponteira clara
+  const gx = base.x + (ctrl.x - base.x) * 0.22;
+  const gy = base.y + (ctrl.y - base.y) * 0.22;
+  g.clear()
+    .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
+    .stroke({ width: 3.4, color: 0x1d2329, cap: 'round' })
+    .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
+    .stroke({ width: 1.1, color: 0x9aa7b3, alpha: 0.7, cap: 'round' })
+    .moveTo(base.x, base.y).lineTo(gx, gy)
+    .stroke({ width: 6, color: 0x2a2a2a, cap: 'round' })
+    .circle(tip.x, tip.y, 1.8).fill({ color: 0xffffff, alpha: 0.85 });
 }
 
 function drawLine(line, jig, tautFight = false) {
@@ -447,8 +513,6 @@ const rhythmView = (r) => ({
 function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   let charging = false;
   let power = 0;
-  let spaceHold = 0;   // timer do Espaço (jerk curto / recolher longo)
-  let spaceDown = false;
 
   const startCharge = () => {
     if (jig.state !== JigState.IDLE || fishManager.getFightInfo()) return;
@@ -495,38 +559,39 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   });
 
   // ----- desktop: Espaço = arremessar / jerk (toque curto) / recolher (segurar) -----
-  const spaceDownAction = () => {
-    if (ui.isOpen) return;
-    if (fishManager.getFightInfo()) { reel(true); return; }
-    if (jig.state === JigState.IDLE) { startCharge(); return; }
-    jerk();
-    spaceHold = setTimeout(() => reel(true), HOLD_MS);
-  };
-  const spaceUpAction = () => {
-    clearTimeout(spaceHold);
-    if (jig.state === JigState.IDLE || charging) releaseCast();
-    else reel(false);
-  };
+  const space = new SpaceKey({
+    isOpen: () => ui.isOpen,
+    down: () => {
+      if (fishManager.getFightInfo()) { reel(true); return false; }
+      if (jig.state === JigState.IDLE) { startCharge(); return false; }
+      jerk();
+      return true; // segurar = recolher
+    },
+    hold: () => reel(true),
+    up: () => {
+      if (jig.state === JigState.IDLE || charging) releaseCast();
+      else reel(false);
+    },
+  }, { holdMs: HOLD_MS });
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space') return;
     e.preventDefault();
-    if (e.repeat || spaceDown) return;
-    spaceDown = true;
-    spaceDownAction();
+    space.press({ repeat: e.repeat });
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code !== 'Space' || !spaceDown) return;
-    spaceDown = false;
-    spaceUpAction();
+    if (e.code === 'Space') space.release();
   });
-  window.addEventListener('blur', () => {
-    if (spaceDown) { spaceDown = false; spaceUpAction(); }
+  // solta tudo o que estava preso (tecla, força, ceder, recolher)
+  const cancelInput = () => {
+    space.cancel();
     releaseCast();
     give(false);
     reel(false);
-  });
+  };
+  window.addEventListener('blur', () => { space.release(); cancelInput(); });
 
   return {
+    cancelInput,
     get power() { return charging ? power : 0; },
     update(dt, fight) {
       if (charging) {

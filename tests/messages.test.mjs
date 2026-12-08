@@ -62,3 +62,21 @@ test('textos com a voz do jogo', () => {
   assert.equal(TEXT.lureCount(1), '1 isca na caixa');
   assert.equal(TEXT.snagWarn().startsWith('Preso nas pedras!'), true);
 });
+
+test('A9: mensagem leva letra de pincel e ícone; cada exibição tem id próprio', async () => {
+  const { MSG_ART } = await import('../src/messages.js');
+  const fs = await import('node:fs');
+  for (const [k, art] of Object.entries(MSG_ART)) {
+    assert.ok(typeof TEXT[k] === 'function', `TEXT.${k} existe`);
+    if (art.word) assert.ok(fs.existsSync(`assets/ui/word-${art.word}.png`), art.word);
+    if (art.icon) assert.ok(fs.existsSync(`assets/ui/icon-${art.icon}.png`), art.icon);
+  }
+  const q = new MessageQueue();
+  q.push('action', TEXT.strike(), { ...MSG_ART.strike });
+  const a = q.update(0.01);
+  assert.equal(a.word, 'fisgue');
+  assert.equal(a.icon, 'hook');
+  q.push('loss', 'Outra');
+  const b = q.update(2);
+  assert.notEqual(a.id, b.id);
+});
