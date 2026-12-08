@@ -42,14 +42,16 @@
 
 | Tipo | Tela pedida ao ChatGPT | Depois do recorte |
 |---|---|---|
-| Peixe base | 1024×512 | recortado no contorno, largura ~880 px |
-| Pose de peixe | 1024×512 | **não recortar** (mantém o quadro para as poses alinharem) |
-| Jig | 1024×512 | recortado, largura ~450 px |
-| Moldura 9-slice | 512×192 | sem recorte, borda de 24 px |
+| Peixe base | 1536×1024 | recortado no contorno, largura ~880 px |
+| Pose de peixe | 1536×1024 | quadro de 1024×512 com o peixe centrado (as poses alinham entre si) |
+| Jig | 1536×1024 | recortado, largura ~450 px |
+| Moldura 9-slice | 1536×1024 | reduzida para 512×192, borda de 24 px |
 | Ícone | 1024×1024 | reduzido para 128×128 |
-| Letra de pincel | 1536×512 | recortada, altura ~200 px |
-| Fundo do mar | 1536×512 | sem recorte, emendável na horizontal |
-| Prop do fundo | 1024×1024 | recortado |
+| Letra de pincel | 1536×1024 | recortada, altura ~200 px |
+| Fundo do mar | 1536×1024 | faixa de 1536×512, emendável na horizontal |
+| Prop do fundo | 1536×1024 (planilha) | recortado em arquivos |
+
+O ChatGPT só gera 1024×1024, 1536×1024 ou 1024×1536. Por isso o pedido usa esses tamanhos e o recorte para o tamanho final fica com o Claude.
 
 **Escala no jogo** (proposta da tela v1, ~1 px ≈ 0,25 cm; confirmar no Pacote 6):
 sardinha 70 px · robalo-flecha 170 · sororoca 180 · xaréu 230 · olho-de-boi 280 · jig 40.
@@ -79,6 +81,8 @@ Limite real: o ChatGPT **não é acionado daqui**. A produção é "quase autom�
 
 Sempre: referências anexadas primeiro, depois o pedido em frases curtas. Exemplo:
 
-> Image 1 is the fish. Image 2 is the pose. Draw the fish from image 1 in the pose of image 2. Keep the same art style, colors and light. Side view, facing right. Transparent background. No water, no text. 1024x512.
+> Image 1 is the fish. Image 2 is the pose. Draw the fish from image 1 in the pose of image 2. Keep the same art style, colors and light. Side view, facing right. Transparent background. No water, no text. 1536x1024.
 
-Se vier fundo branco ou xadrez, não precisa pedir de novo: o script de checagem detecta e o Claude remove.
+**Anexe as referências em todo pedido**, não só no primeiro: o ChatGPT esquece o estilo entre conversas e deriva dentro da mesma. Se vier fundo branco ou xadrez, não precisa pedir de novo: o script de checagem detecta e o Claude remove.
+
+A fila de produção está em `docs/arte/FILA.md`.
