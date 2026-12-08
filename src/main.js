@@ -24,6 +24,7 @@ const HINTS = {
   [JigState.RETRIEVE]: 'Recolhendo…',
 };
 
+const DOCK_RESERVE = 0.27; // fração da altura da tela reservada à base (botões e barras)
 const CHARGE_TIME = 1.3; // s para a barra de força ir de 0 a 100%
 const castMeters = (p) => Math.round(40 + 40 * p);
 
@@ -330,6 +331,10 @@ async function start() {
     const fight = fishManager.getFightInfo();
     if (!fight) {
       jig.update(dt);
+      if (jig.state === JigState.IDLE) { // caniço: ao carregar, o jig é puxado para trás
+        jig.x = ROD_TIP.x - 70 * ctl.power;
+        jig.y = ROD_TIP.y + 40 + 25 * ctl.power;
+      }
     } else {
       // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
       const k = hookEase > 0 ? Math.min(1, dt * 25) : 1;
@@ -355,6 +360,8 @@ async function start() {
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
+    camera.insetBottom = app.screen.height * DOCK_RESERVE; // o peixe nunca fica atrás dos botões
+    camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);
 
@@ -511,6 +518,7 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   });
 
   return {
+    get power() { return charging ? power : 0; },
     update(dt, fight) {
       if (charging) {
         power = Math.min(1, power + dt / CHARGE_TIME);
