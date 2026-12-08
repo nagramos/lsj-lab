@@ -27,7 +27,8 @@ h1{font-size:26px;margin-bottom:4px} h1 small{font-size:13px;color:#8fbfc0;font-
 
 /* ---------- cenário: céu (arte em proporção original) + água (shader) ---------- */
 .sky{top:0;height:var(--sky-h,300px);overflow:hidden}
-.sky i{position:absolute;inset:0;background:url(../../assets/cenarios/costao-rochoso.png) var(--sky-x,0%) 0/auto 980px no-repeat}
+.sky i{position:absolute;inset:0;background:url(../../assets/cenarios/costao-ceu.jpg) 50% calc(var(--sky-h,300px) - 545px)/auto 700px no-repeat}
+.sky::before{content:"";position:absolute;left:0;bottom:-6px;width:340px;height:100%;z-index:1;background:url(../../assets/cenarios/costao-pedras.png) left bottom/auto 378px no-repeat;filter:drop-shadow(0 0 8px #0a5f7d88)}
 .sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(0deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
 .water{top:var(--sky-h,300px);bottom:0;
   background:linear-gradient(180deg,#19a7b4 0%,#0b8497 14%,#0a5f7d 40%,#073b5a 70%,#041a2e 100%)}
@@ -165,6 +166,16 @@ td.new{color:#6dffa8;font-weight:800} td.old{color:#ff9b8c}
 .scale-demo span{position:absolute;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
 .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:900;margin-right:4px}
 .tag.a{background:#2d6cdf;color:#fff}.tag.c{background:#c06bff;color:#fff}.tag.g{background:#2fb67c;color:#05281a}
+/* ---- decisão aprovada: vidro escuro ---- */
+.pill,.btn{background:rgba(3,18,32,.62);color:#e8f4f2;border:1px solid rgba(125,211,252,.38);box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pill small{opacity:.8}
+.btn{border-width:1.5px;border-radius:18px}
+.btn.accent{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88;box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55}
+.btn.pressed{background:rgba(125,211,252,.28);transform:translateY(2px);box-shadow:0 1px 6px #0008}
+.btn.accent.pressed{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
+.status{background:rgba(3,18,32,.62)}
+.result{background:rgba(4,26,46,.84);color:#e8f4f2;border:1px solid rgba(125,211,252,.4);backdrop-filter:blur(10px)}
+.result h3{color:#8fd1d0}
 </style>
 </head>
 <body>
@@ -495,12 +506,12 @@ td.new{color:#6dffa8;font-weight:800} td.old{color:#ff9b8c}
       <p style="margin-top:6px"><span class="tag g">ChatGPT</span> Só se aprovarem a camada de costão sem fundo: <i>prompt abaixo</i>.</p>
       <h3 style="margin-top:14px">Prompt pronto para o ChatGPT (opcional)</h3>
       <p style="background:#06222e;border:1px solid #2a5566;border-radius:10px;padding:10px;font-size:12px">“Create a transparent-background PNG (2048×1024) of ONLY the dark wet volcanic rocky shore with a few green shrubs on top, seen from the sea side, in 'Tinta &amp; Glow' style: sumi-e ink outlines blended with painterly watercolor and soft rim glow. Rocks on the left third, fully transparent everywhere else, bottom edge flat and straight so it can sit on a waterline. No sky, no water, no text.”</p>
-      <h3 style="margin-top:14px">Perguntas para você decidir</h3>
+      <h3 style="margin-top:14px">Decisões aprovadas</h3>
       <ul>
-        <li><b>1.</b> Gostou dos botões creme (estilo Ajing) ou prefere vidro escuro translúcido?</li>
-        <li><b>2.</b> No arremesso, a câmera segue o jig para a direita (janela estreita); ou quer um modo “zoom out” com faixas extras de céu/água nas bordas?</li>
-        <li><b>3.</b> Ritmo: faixa horizontal (como desenhada) ou anel ao redor do botão Jerk?</li>
-        <li><b>4.</b> Trocar de isca durante a pesca fica só pela Caixa (pausa) — ok?</li>
+        <li><b>1.</b> ✔ Botões em <b>vidro escuro</b> translúcido (laranja só nas ações principais).</li>
+        <li><b>2.</b> ✔ No arremesso a câmera abre (zoom out, mostra o panorama); ao cair na água fecha de novo no jig.</li>
+        <li><b>3.</b> ✔ Ritmo em <b>faixa</b> horizontal.</li>
+        <li><b>4.</b> ✔ Trocar de isca só pela Caixa.</li>
       </ul>
     </div>
   </div>
