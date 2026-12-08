@@ -116,14 +116,15 @@ export class WaterScene {
   }
 
   #buildSky() {
-    // Faixa lisa que sustenta o céu acima da arte e o cenário da praia.
-    const flat = verticalGradient([[0, SKY_TOP_COLOR], [0.55, '#2f6fb4'], [1, '#86c5e8']]);
-    this.back.addChild(band(flat, YT - 600, WATER + 20 - (YT - 600), XL - 600, XR - XL + 1200));
-
     // --- Costão: céu (parallax lento) + pedras (andam com o mundo) ---
     this.shore = new Container();
     const { sky, rocks, beach } = this.textures;
     if (sky) {
+      // acima do topo da arte: cor sólida igual à primeira linha do céu
+      const solid = new Graphics()
+        .rect(XL - 600, YT - 600, XR - XL + 1200, WATER - SKY_HORIZON * SKY_SCALE - (YT - 600) + 2)
+        .fill(SKY_TOP_COLOR);
+      this.shore.addChild(solid);
       const frame = new Rectangle(0, 0, sky.width, SKY_HORIZON); // só acima do horizonte
       const cropped = new Texture({ source: sky.source, frame });
       const layer = this.#parallax(this.shore, 0.55);
@@ -147,6 +148,8 @@ export class WaterScene {
     // --- Praia: arte inteira (ainda sem camadas), esticada só acima da água ---
     this.beach = new Container();
     if (beach) {
+      const flat = verticalGradient([[0, '#2f6fb4'], [1, '#2f6fb4']]);
+      this.beach.addChild(band(flat, YT - 600, 462 - (YT - 600), XL - 600, XR - XL + 1200));
       const bg = new Sprite(beach);
       bg.width = W;
       bg.height = 460;
