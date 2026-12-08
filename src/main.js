@@ -8,6 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI, CONTRACT } from './ui.js';
 import { Rhythm, RHYTHM } from './rhythm.js';
+import { FishAnim, FISH_DEFORM, POSE_ART, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite } = globalThis.PIXI;
 
@@ -34,16 +35,67 @@ const SPECIES_LABEL = {
   sardinha: 'Sardinha',
 };
 
-function createFishView(species, fishTextures) {
+const { MeshPlane } = globalThis.PIXI;
+const MESH_COLS = 14; // divisões ao longo do corpo
+const MESH_ROWS = 2;
+// ?flat desliga a deformação e volta a usar só a imagem de nado.
+const DEFORM = FISH_DEFORM && !new URLSearchParams(location.search).has('flat');
+
+/**
+ * Peixe = imagem de nado (+ poses desenhadas, se existirem) num MeshPlane deformável.
+ * Se o MeshPlane falhar por qualquer motivo, cai para Sprite (só imagem).
+ */
+function createFishView(species, fishTextures, poseTextures = {}) {
   const container = new Container();
   const tex = fishTextures[species] || fishTextures.xareu;
+  const targetLen = SPECIES[species]?.len || 64; // comprimento em px (fish-ai.js)
+  const baseScale = targetLen / tex.width;
+  container.fishAnim = null;
+
+  if (DEFORM && species !== 'sardinha' && MeshPlane) {
+    try {
+      const mesh = new MeshPlane({ texture: tex, verticesX: MESH_COLS, verticesY: MESH_ROWS });
+      mesh.pivot.set(tex.width / 2, tex.height / 2);
+      mesh.scale.set(baseScale);
+      container.addChild(mesh);
+      container.fishAnim = {
+        anim: new FishAnim(Math.random() * 6),
+        mesh, swim: tex, poses: poseTextures[species] || {},
+        buf: mesh.geometry.getBuffer('aPosition'), shown: null,
+      };
+      return container;
+    } catch (err) {
+      console.warn('MeshPlane indisponível; peixe usa só a imagem', err);
+    }
+  }
   const sprite = new Sprite(tex);
   sprite.anchor.set(0.5, 0.5);
-  const targetLen = SPECIES[species]?.len || 64; // comprimento em px (fish-ai.js)
-  const baseScale = targetLen / sprite.width;
   sprite.scale.set(baseScale);
   container.addChild(sprite);
   return container;
+}
+
+/** Aplica pose e deformação de um frame ao peixe. */
+function animateFishView(view, f, dt) {
+  const fa = view.fishAnim;
+  if (!fa) return;
+  const pose = poseFor(f);
+  const art = fa.poses[pose];
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art) });
+  const tex = art || fa.swim;
+  if (fa.shown !== tex) { fa.mesh.texture = tex; fa.shown = tex; }
+  const w = tex.width;
+  const h = tex.height;
+  const data = fa.buf.data;
+  let n = 0;
+  for (let j = 0; j < MESH_ROWS; j++) {
+    for (let i = 0; i < MESH_COLS; i++) {
+      const u = i / (MESH_COLS - 1) - 0.5;
+      data[n++] = (u + 0.5) * w;
+      data[n++] = (j / (MESH_ROWS - 1)) * h + fa.anim.offset(u) * w;
+    }
+  }
+  fa.buf.update();
 }
 
 function createJigView(texture) {
@@ -136,6 +188,15 @@ async function start() {
     olho_de_boi: olhoTex,
     sardinha: sardinhaTex,
   };
+
+  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART
+  const poseTextures = {};
+  for (const [sp, poses] of Object.entries(POSE_ART)) {
+    poseTextures[sp] = {};
+    for (const pose of poses) {
+      try { poseTextures[sp][pose] = await Assets.load(`./assets/peixes/${sp}_${pose}.png`); } catch { /* sem a arte: usa a deformação */ }
+    }
+  }
 
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
   const jig = new JigPhysics({
@@ -276,7 +337,7 @@ async function start() {
     fishManager.update(dt, jig, waterBounds);
     water.update(dt);
 
-    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures);
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt);
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
@@ -314,14 +375,14 @@ async function start() {
   }
 }
 
-function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
+function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt) {
   const alive = new Set();
   for (const f of renderables) {
     if (f.state === FishState.CAUGHT) continue;
     alive.add(f.id);
     let view = fishViews.get(f.id);
     if (!view) {
-      view = createFishView(f.species, fishTextures);
+      view = createFishView(f.species, fishTextures, poseTextures);
       fishViews.set(f.id, view);
       fishLayer.addChild(view);
     }
@@ -330,6 +391,7 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures) {
     const k = f.scale / SPECIES[f.species].scale;
     view.scale.set(f.flipX ? -k : k, k);
     view.rotation = f.angle;
+    animateFishView(view, f, dt);
   }
   for (const [id, view] of fishViews.entries()) {
     if (!alive.has(id)) {

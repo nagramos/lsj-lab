@@ -163,6 +163,8 @@ export class FishManager {
       return {
         id: f.id, species: f.species, x: f.x, y: f.y,
         angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX,
+        hooked: f.state === FishState.HOOKED, jumping: !!f.jump, shaking: f.shakeTime > 0,
+        stamina: f.stamina, speed: Math.hypot(f.vx || 0, f.vy || 0),
       };
     });
   }
