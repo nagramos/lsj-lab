@@ -24,7 +24,7 @@ Fill: deep teal (#06384a), flat and even in the center. Border: pale cyan, paint
 No ornaments, no text, no icons. Transparent background. 1536x1024.
 ```
 
-### A2 · Moldura ação  `[ ]`
+### A2 · Moldura ação  `[x]`
 - **Anexar:** `assets/ui/frame-hint.png` (A1 aprovado)
 - **Arquivo:** `assets/ui/frame-action.png` · **Final:** 512 de largura, canto até 24 px
 ```text

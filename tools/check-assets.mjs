@@ -22,7 +22,7 @@ const KINDS = [
   { kind: 'pose', re: new RegExp(`^assets/peixes/(${SPECIES})_(${POSES})\\.png$`), size: [1024, 512], alpha: true, margin: true },
   { kind: 'peixe', re: new RegExp(`^assets/peixes/(${SPECIES})\\.png$`), width: [800, 1024], alpha: true, trimmed: true },
   { kind: 'jig', re: /^assets\/jigs\/jig-[1-6]\.png$/, width: [400, 500], alpha: true, trimmed: true },
-  { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, width: [512, 512], height: [120, 200], alpha: true, trimmed: true },
+  { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, width: [512, 512], height: [100, 200], alpha: true, trimmed: true },
   { kind: 'icone', re: /^assets\/ui\/icon-[a-z-]+\.png$/, size: [128, 128], alpha: true, margin: true },
   { kind: 'letra', re: /^assets\/ui\/word-[a-z-]+\.png$/, height: [160, 240], alpha: true, trimmed: true },
   { kind: 'leito', re: /^assets\/cenarios\/leito-(costao|praia)\.png$/, size: [1536, 512], alpha: true },
