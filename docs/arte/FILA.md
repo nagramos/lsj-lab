@@ -395,7 +395,7 @@ Same art style, colors and light. Side view, facing right. Whole fish visible, c
 Transparent background. No water, no text. 1536x1024.
 ```
 
-### E13 · Olho-de-boi — sacudida  `[ ]`
+### E13 · Olho-de-boi — sacudida  `[x]`
 - **Anexar:** só `assets/peixes/olho_de_boi.png` (sem a sororoca: com ela o ChatGPT copia o peixe errado)
 - **Arquivo:** `assets/peixes/olho_de_boi_shake.png` · **Final:** 1024×512, sem recorte
 ```text
