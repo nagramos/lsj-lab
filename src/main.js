@@ -85,7 +85,7 @@ async function start() {
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; },
     onStart: ({ scenario, jig: pick }) => {
-      scenarioBg.texture = scenarios[scenario];
+      water.setScenario(scenario);
       const tex = jigTextures[pick.id];
       jigView.texture = tex;
       jigView.scale.set((NOSE * 2) / tex.width);
@@ -97,11 +97,12 @@ async function start() {
   const fx = { flash: 0 }; // brilho metálico do jerk certo
 
   const [
-    shoreTex, beachTex,
+    skyTex, rocksTex, beachTex,
     jig1Tex, jig2Tex, jig3Tex, jig4Tex, jig5Tex,
     xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex,
   ] = await Promise.all([
-    Assets.load('./assets/cenarios/costao-rochoso.png'),
+    Assets.load('./assets/cenarios/costao-ceu.jpg'),
+    Assets.load('./assets/cenarios/costao-pedras.png'),
     Assets.load('./assets/cenarios/praia-arrebentacao.png'),
     Assets.load('./assets/jigs/jig-1.png'),
     Assets.load('./assets/jigs/jig-2.png'),
@@ -129,7 +130,7 @@ async function start() {
     sardinha: sardinhaTex,
   };
 
-  const water = new WaterScene();
+  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
@@ -193,29 +194,6 @@ async function start() {
     },
   });
 
-  const scenarioBg = new Sprite(shoreTex);
-  scenarioBg.width = 1920;
-  scenarioBg.height = 460;
-  scenarioBg.alpha = 0.9;
-
-  const fadeCanvas = document.createElement('canvas');
-  fadeCanvas.width = 1;
-  fadeCanvas.height = 460;
-  const fctx = fadeCanvas.getContext('2d');
-  const grad = fctx.createLinearGradient(0, 0, 0, 460);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.74, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  fctx.fillStyle = grad;
-  fctx.fillRect(0, 0, 1, 460);
-  const scenarioMask = Sprite.from(fadeCanvas);
-  scenarioMask.width = 1920;
-  scenarioMask.height = 460;
-  scenarioBg.mask = scenarioMask;
-
-  // Permite alternar cenário via console (?debug) se necessário
-  const scenarios = { costao: shoreTex, praia: beachTex };
-
   const world = new Container();
   const fishLayer = new Container();
   const fishViews = new Map();
@@ -223,7 +201,7 @@ async function start() {
   const jigView = createJigView(jigTextures['jig-1']);
   const glow = new Graphics();
   glow.blendMode = 'add';
-  world.addChild(water.back, scenarioBg, scenarioMask, fishLayer, line, glow, jigView, water.front);
+  world.addChild(water.back, fishLayer, line, glow, jigView, water.front);
 
   app.stage.addChild(world);
 
@@ -286,7 +264,7 @@ async function start() {
 
   // útil para ajustar parâmetros no console: abra com ?debug
   if (new URLSearchParams(location.search).has('debug')) {
-    globalThis.lsj = { app, camera, jig, water, fishManager, scenarios };
+    globalThis.lsj = { app, camera, jig, water, fishManager };
   }
 }
 

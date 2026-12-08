@@ -3,6 +3,10 @@
 
 export const WORLD = Object.freeze({ width: 1920, height: 1080, waterY: 360 });
 
+// Faixas extras que o cenário desenha além do mundo (céu acima, água abaixo e
+// dos lados). A câmera só as mostra quando o zoom aberto não cabe no mundo.
+export const WORLD_EXT = Object.freeze({ left: -400, right: 2320, top: -600, bottom: 1280 });
+
 // zoom é relativo à escala "cover": 1 = o mundo cobre a tela sem sobras.
 // horizon puxa o enquadramento vertical para a linha d'água (0 = só o jig).
 const SHOTS = {
