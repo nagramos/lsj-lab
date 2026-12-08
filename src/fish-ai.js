@@ -42,6 +42,31 @@ export const SPECIES = Object.freeze({
   sardinha: { len: 55, scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
+// Onde o anzol prende (fração do comprimento do corpo; x>0 = rumo à boca, y>0 = barriga/lado).
+export const HOOK_TYPES = Object.freeze({
+  mouth: { chance: 0.7, x: 0.47, y: 0.03 },
+  corner: { chance: 0.2, x: 0.4, y: 0.07 },
+  foul: { chance: 0.1, x: 0.15, y: 0.14, slackGrace: 1.0, spit: [3, 7] }, // lateral/barbatana: solta fácil
+});
+
+export function rollHookType(r) {
+  if (r < HOOK_TYPES.mouth.chance) return 'mouth';
+  return r < HOOK_TYPES.mouth.chance + HOOK_TYPES.corner.chance ? 'corner' : 'foul';
+}
+
+/** Ponto do corpo (no mundo) em que o anzol prende, seguindo posição, giro e espelhamento do peixe. */
+export function bodyPoint(f, type = 'mouth') {
+  const s = SPECIES[f.species];
+  const k = f.scale && s?.scale ? f.scale / s.scale : 1;
+  const L = (s?.len || 0) * k;
+  const h = HOOK_TYPES[type] || HOOK_TYPES.mouth;
+  const lx = h.x * L * (f.flipX ? -1 : 1);
+  const ly = h.y * L;
+  const c = Math.cos(f.angle || 0);
+  const sn = Math.sin(f.angle || 0);
+  return { x: f.x + lx * c - ly * sn, y: f.y + lx * sn + ly * c };
+}
+
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
 
 const FIGHT = {
@@ -120,8 +145,10 @@ export class FishManager {
   getFightInfo() {
     const f = this.hooked;
     if (!f) return null;
+    const hp = bodyPoint(f, f.hookType || 'mouth');
     return {
       id: f.id, species: f.species, weightKg: f.weightKg, x: f.x, y: f.y,
+      hookX: hp.x, hookY: hp.y, hookType: f.hookType || 'mouth',
       vx: f.vx, vy: f.vy, state: 'FIGHT',
       tension: f.tension, stamina: f.stamina, distance: this._distanceToRod(f),
       running: f.running, jumping: f.jump !== null, headshake: f.shakeTime > 0,
@@ -363,7 +390,8 @@ export class FishManager {
 
   _strike(f, dt, jig) {
     const s = SPECIES[f.species];
-    this._steer(f, jig.x, jig.y, s.strikeSpeed * this.u, dt, 14);
+    const m = bodyPoint({ ...f, x: 0, y: 0 }, 'mouth'); // deslocamento da boca em relação ao centro
+    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * this.u, dt, 14);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt);
     if (f.stateTime >= this._window(s) || !this._jigInWater(jig)) {
@@ -412,14 +440,17 @@ export class FishManager {
     const s = SPECIES[f.species];
     this.hooked = f;
     this.reeling = false;
+    const hookType = rollHookType(this.rng());
     Object.assign(f, {
+      hookType,
+      spitT: hookType === 'foul' ? this._rand(...HOOK_TYPES.foul.spit) : undefined,
       tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
       running: true, runTimer: this._rand(...s.run), runSide: 1, shakeTime: 0, jump: null,
       // sorteio feito na fisgada: o jogador não sabe se este peixe corta a linha
       biteT: this.rng() < this._biteChance(s) ? this._rand(1.4, 2.8) : undefined,
     });
     this._setState(f, FishState.HOOKED);
-    this._emit('hooked', f, { weightKg: f.weightKg });
+    this._emit('hooked', f, { weightKg: f.weightKg, hookType });
   }
 
   _updateRun(f, s, dt) {
@@ -540,12 +571,18 @@ export class FishManager {
       if (f.biteT <= 0) { f.biteT = undefined; return this._escape(f, 'bite_off'); }
     }
 
+    // Fisgada de lado: o anzol pode soltar sozinho
+    if (f.spitT !== undefined) {
+      f.spitT -= dt;
+      if (f.spitT <= 0 && f.stamina > 0) { f.spitT = undefined; return this._escape(f, 'unhooked'); }
+    }
+
     // Desfechos
     if (f.stamina === 0 && dist <= radius) return this._land(f);
     f.highTime = f.tension >= 1 ? f.highTime + dt : 0;
     f.slackTime = f.tension <= 0 ? f.slackTime + dt : 0;
     if (f.highTime >= FIGHT.breakGrace) this._escape(f, 'line_break');
-    else if (f.slackTime >= FIGHT.slackGrace) this._escape(f, 'slack');
+    else if (f.slackTime >= (f.hookType === 'foul' ? HOOK_TYPES.foul.slackGrace : FIGHT.slackGrace)) this._escape(f, 'slack');
   }
 
   _escape(f, reason) {

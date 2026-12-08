@@ -221,6 +221,7 @@ async function start() {
     bottom: WORLD.height - 30,
   };
 
+  let hookEase = 0; // s restantes do deslize do jig até o ponto de fisgada
   let bannerText = '';
   let bannerTimer = 0;
   let bannerTone = '';
@@ -274,7 +275,9 @@ async function start() {
         setBanner('FISGUE! Aperte o botão!', 0.9, 'hot');
         sound.playStrike();
       } else if (e.type === 'hooked') {
-        setBanner(`Fisgou ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
+        hookEase = 0.25;
+        const where = e.hookType === 'foul' ? ' de lado (pode soltar)' : e.hookType === 'corner' ? ' no canto da boca' : '';
+        setBanner(`Fisgou${where} ${SPECIES_LABEL[e.species]} (${e.weightKg} kg)! Segure Recolher`, 2.0, 'hot');
       } else if (e.type === 'jump') {
         setBanner('SALTO! Mantenha a linha tensa!', 1.2, 'hot');
       } else if (e.type === 'caught') {
@@ -292,7 +295,7 @@ async function start() {
         if (e.reason === 'bite_off') {
           loseLure('Os dentes da sororoca cortaram a linha!');
         } else {
-          const why = e.reason === 'line_break' ? 'linha estourou' : 'linha frouxa';
+          const why = e.reason === 'line_break' ? 'linha estourou' : e.reason === 'unhooked' ? 'anzol soltou' : 'linha frouxa';
           setBanner(`Escapou (${why})!`, 2.2);
           jig.onBottom = false; // o jig segue de onde o peixe estava e volta a cair
         }
@@ -328,8 +331,11 @@ async function start() {
     if (!fight) {
       jig.update(dt);
     } else {
-      jig.x = fight.x;
-      jig.y = fight.y;
+      // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
+      const k = hookEase > 0 ? Math.min(1, dt * 25) : 1;
+      jig.x += (fight.hookX - jig.x) * k;
+      jig.y += (fight.hookY - jig.y) * k;
+      hookEase = Math.max(0, hookEase - dt);
       sound.updateDrag(fight.tension, fight.running);
     }
 
