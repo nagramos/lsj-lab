@@ -20,7 +20,9 @@ const SHOTS = {
   FIGHT:    { zoom: 1.3,  horizon: 0.2 },
 };
 
-const IDLE_CLOSE = 1.5; // zoom no jig/vara antes de carregar a força
+const IDLE_CLOSE = 1.5;
+// Pacote 10: mola lenta da média do jig na queda (s) e tempo para entrar/sair desse modo.
+export const CALM = Object.freeze({ follow: 1.1, blend: 0.6 }); // zoom no jig/vara antes de carregar a força
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const finite = (v, fallback) => (Number.isFinite(v) ? v : fallback);
@@ -63,6 +65,12 @@ export class Camera25D {
     this.leadX = 0; // antecipação suavizada (A13a: a velocidade do jig cai de repente no splash)
     this.leadY = 0;
     this.leadTime = 0.35;
+    // Pacote 10: na queda a câmera segue a posição MÉDIA do jig no eixo x (mola lenta), para o
+    // balanço lateral (hira-hira do Slow Jig) aparecer na tela em vez de ser seguido e sumir.
+    this.steadyX = this.x;
+    this.calm = 0; // 0 = segue o jig; 1 = segue a média
+    this.vel.steadyX = 0;
+    this.vel.calm = 0;
   }
 
   /** factor: 0 = preso à tela, 1 = anda junto com o mundo. */
@@ -117,7 +125,12 @@ export class Camera25D {
     smooth(this, 'leadY', finite(target.vy, 0) * this.lookAhead, this.leadTime, dt);
     this.leadX = finite(this.leadX, 0);
     this.leadY = finite(this.leadY, 0);
-    const tx = finite(target.x, this.x) + this.leadX;
+    const calmWant = target.state === 'FALL' ? 1 : 0;
+    smooth(this, 'calm', calmWant, CALM.blend, dt);
+    smooth(this, 'steadyX', finite(target.x, this.x), CALM.follow, dt);
+    this.steadyX = finite(this.steadyX, this.x);
+    const fx = finite(target.x, this.x) + this.leadX;
+    const tx = fx + (this.steadyX - fx) * clamp(this.calm, 0, 1);
     const ty = finite(target.y, this.y) + this.leadY;
     smooth(this, 'x', tx, this.followTime, dt);
     smooth(this, 'y', ty + (WORLD.waterY - ty) * this.horizon, this.followTime, dt);
@@ -129,9 +142,11 @@ export class Camera25D {
     const shot = this.shotFor(target);
     this.zoom = Math.max(this.minZoom, shot.zoom);
     this.horizon = shot.horizon;
-    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
+    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0, steadyX: 0, calm: 0 };
     this.leadX = 0;
     this.leadY = 0;
+    this.steadyX = target.x;
+    this.calm = 0;
     this.x = target.x;
     this.y = target.y + (WORLD.waterY - target.y) * shot.horizon;
     this.#clampToWorld();

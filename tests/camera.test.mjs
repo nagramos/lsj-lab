@@ -96,3 +96,27 @@ test('A14: viewRect cobre exatamente a área útil da tela (+ margem)', () => {
   assert.equal(m.left, r.left - 100);
   assert.equal(m.bottom, r.bottom + 100);
 });
+
+// Pacote 10: na queda a câmera não persegue o balanço lateral; o hira-hira do Slow aparece na tela.
+test('na queda o balanço lateral do jig aparece na tela (Slow bem mais que Short)', async () => {
+  const { JigPhysics } = await import('../src/physics-lsj.js');
+  const swingOnScreen = (model) => {
+    const cam = new Camera25D();
+    cam.resize(390, 844);
+    const jig = new JigPhysics();
+    jig.setProfile(model);
+    jig.cast(0.6);
+    cam.snap(jig);
+    const xs = [];
+    for (let i = 0; i < 60 * 14; i++) {
+      jig.update(1 / 60);
+      cam.update(1 / 60, jig);
+      if (jig.state === 'FALL' && jig.stateTime > 3 && !jig.onBottom) xs.push((jig.x - cam.x) * cam.scale);
+    }
+    return xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+  };
+  const slow = swingOnScreen('slow');
+  const short = swingOnScreen('short');
+  assert.ok(slow > 40, `slow ${slow}px`);
+  assert.ok(slow > short * 2, `slow ${slow} × short ${short}`);
+});
