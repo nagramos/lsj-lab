@@ -64,3 +64,25 @@ test('chicotada também na arrancada da briga', () => {
   a.update(dt, 'swim', { hooked: true, running: true });
   assert.ok(a.kick > 0.9);
 });
+
+test('Pacote 11: troca de runSide faz curva em U suave em vez de inverter no lugar', () => {
+  const { fm, f } = hookedFish('xareu');
+  f.runTimer = 99;
+  f.running = true;
+  f.runSide = -1;
+  f.arcSign = 1;
+  f.smoothSide = 1;
+  let maxAbsVy = 0;
+  let minSpeedMidTurn = Infinity;
+  for (let i = 0; i < 60 && f.state === FishState.HOOKED; i++) {
+    fm.update(dt, IDLE, bounds);
+    maxAbsVy = Math.max(maxAbsVy, Math.abs(f.vy));
+    if (Math.abs(f.smoothSide) < 0.3) {
+      minSpeedMidTurn = Math.min(minSpeedMidTurn, Math.hypot(f.vx, f.vy));
+    }
+  }
+  assert.ok(f.smoothSide < 0, `smoothSide deve caminhar até -1 (ficou ${f.smoothSide})`);
+  assert.ok(maxAbsVy > 40, `curva em U deve gerar arco vertical (maxAbsVy=${maxAbsVy})`);
+  assert.ok(minSpeedMidTurn > 30, `não deve zerar velocidade no meio da virada (${minSpeedMidTurn})`);
+});
+

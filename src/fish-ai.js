@@ -127,6 +127,8 @@ export const FIGHT_MOVE = Object.freeze({
   weave: 0.4,       // zigue-zague: fração da velocidade, perpendicular à corrida
   weaveHz: 0.45,
   turn: { xareu: 0.4, robalo_flecha: 0.3, sororoca: 0.3, olho_de_boi: 0.2 }, // chance de correr para o outro lado
+  sideRate: 2.4,    // 1/s: velocidade da curva de retorno ao trocar de lado (arco em U)
+  uTurnArc: 0.85,   // componente vertical no ápice da curva em U
   dragSway: 0.5,    // balanço do corpo quando é arrastado
 });
 
@@ -782,7 +784,7 @@ export class FishManager {
       hookType,
       spitT: hookType === 'foul' ? this._rand(...HOOK_TYPES.foul.spit) : undefined,
       tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
-      running: true, runTimer: this._rand(...s.run), runSide: 1, shakeTime: 0, jump: null,
+      running: true, runTimer: this._rand(...s.run), runSide: 1, smoothSide: 1, arcSign: 1, shakeTime: 0, jump: null,
       // sorteio feito na fisgada: o jogador não sabe se este peixe corta a linha
       biteT: this.rng() < this._biteChance(s) ? this._rand(1.4, 2.8) : undefined,
     });
@@ -797,7 +799,12 @@ export class FishManager {
     f.runTimer = this._rand(...(f.running ? s.run : s.rest));
     if (!f.running) return;
     // Às vezes corre para o outro lado (passa pela frente do pesqueiro, a linha afrouxa).
-    f.runSide = this.rng() < (FIGHT_MOVE.turn[f.species] ?? 0) ? -1 : 1;
+    const nextSide = this.rng() < (FIGHT_MOVE.turn[f.species] ?? 0) ? -1 : 1;
+    if (nextSide !== f.runSide) {
+      const midY = (this.bounds.top + this.bounds.bottom) * 0.5;
+      f.arcSign = f.y < midY ? 1 : -1;
+    }
+    f.runSide = nextSide;
     if (s.jump && this.rng() < s.jump) {
       f.jump = { phase: 'rise', vy: 0 };
     }
@@ -867,11 +874,16 @@ export class FishManager {
     } else {
       const M = FIGHT_MOVE;
       const heavy = clamp((f.weightKg - s.kg[0]) / (s.kg[1] - s.kg[0] || 1), 0, 1);
-      const away = (Math.sign(f.x - p.x) || 1) * f.runSide;
+      const sideTarget = (Math.sign(f.x - p.x) || 1) * f.runSide;
+      const sideStep = M.sideRate * (1 - M.heavyAccel * 0.5 * heavy) * dt;
+      f.smoothSide = (f.smoothSide ?? sideTarget) + clamp(sideTarget - (f.smoothSide ?? sideTarget), -sideStep, sideStep);
       const len = Math.hypot(s.dir.x, s.dir.y);
       const run = s.runSpeed * M.speedK * (1 - M.heavySpeed * heavy) * pull * (reeling ? 0.35 : 1) * u;
-      let dx = (away * s.dir.x) / len;
-      let dy = s.dir.y / len;
+      let dx = (f.smoothSide * s.dir.x) / len;
+      let dy = s.dir.y / len + (1 - Math.abs(f.smoothSide)) * (f.arcSign || 1) * M.uTurnArc;
+      const dLen = Math.hypot(dx, dy) || 1;
+      dx /= dLen;
+      dy /= dLen;
       // corrida em S: desvio lento perpendicular ao rumo
       f.weaveT = (f.weaveT ?? this.rng() * 10) + dt;
       const w = Math.sin(f.weaveT * M.weaveHz * 2 * Math.PI) * M.weave * (f.running ? 1 : 0.5);

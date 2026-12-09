@@ -277,3 +277,30 @@ Por espécie (soma dos 3 modelos, seed 7): `xareu` 164 (169, −3%), `robalo_fle
 
 Olho-de-boi (217–290) e sororoca (354–532) equilibrados e respondendo ao clima conforme esperado (`sol`: xaréu e sororoca no topo; `nublado`/`noite`: robalo-flecha e olho-de-boi sobem).
 
+---
+
+## Pacote 11: curva em U na briga (09/12)
+
+Mudança em `src/fish-ai.js`: `smoothSide` + arco em U (`sideRate: 2.4`, `uTurnArc: 0.85`) ao trocar `runSide` na briga. `src/fish-anim.js`, `src/main.js` e `docs/PROMPTS_ARTE.md` não alteram a simulação.
+
+### 3 modelos sem `--light` (seed 7, 200 arremessos por modelo)
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | cortes |
+|---|---|---|---|---|---|---|---|---|
+| short | 79.3 | 263 | 3.3 | 186 | 71% | 151 | 1.9 | 19 |
+| slow | 94.6 | 263 | 2.8 | 206 | 78% | 164 | 1.7 | 18 |
+| blade | 86.3 | 275 | 3.2 | 197 | 72% | 168 | 1.9 | 11 |
+
+Por espécie (soma dos 3 modelos, seed 7): `xareu` 195, `robalo_flecha` 264, `sororoca` 225, `olho_de_boi` 117.
+
+### Por luz — `--light` (seed 7, 6 iscas da Caixa, 1200 arremessos/luz)
+
+| Luz | xaréu | robalo-flecha | sororoca | olho-de-boi |
+|---|---|---|---|---|
+| sol | 426 | 419 | 542 | 237 |
+| golden | 355 | 524 | 444 | 255 |
+| nublado | 316 | 478 | 430 | 260 |
+| noite | 344 | 483 | 353 | 285 |
+
+Soma das 4 luzes vs Pacote 10: `xareu` +6,2%, `robalo_flecha` −3,3%, `sororoca` +0,3%, `olho_de_boi` +4,3% (tudo dentro de ±15%).
+

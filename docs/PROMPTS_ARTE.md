@@ -35,3 +35,25 @@ Hoje as mensagens usam molduras provisórias em CSS 9-slice (`frameURI` em `src/
 > Sprite sheet on transparent background, 2 columns × 4 rows, each cell 640×200 px. Bold hand-lettered Brazilian-Portuguese words in thick sumi-e brush calligraphy with dry-brush texture, slightly slanted upward, white-cream ink with a dark navy outline and a soft warm glow ('Tinta & Glow'). Words, one per cell, with their accents exactly as written: FISGUE! / ÓTIMO! / SALTO! / CORTOU! / ENROSCOU! / ESCAPOU! / NA CAIXA! / ESPÉCIE NOVA! Letters must be crisp and legible at 160 px width on a phone, no extra decorations that look like letters, no background.
 
 Integração (Antigravity): frames viram `border-image` (slice 24) no lugar do SVG provisório; ícones entram à esquerda do texto da mensagem; as palavras de pincel aparecem grandes e curtas (0,8 s) nas mensagens de ação.
+
+---
+
+# Padrão prático de criação de peixes (N vistas — Pacote 11)
+
+Para escalar novas espécies sem multiplicar retrabalho, o fluxo tem **2 níveis**:
+
+1. **Nível 1 — Figurantes** (`sardinha`, cardumes e fauna de fundo):
+   - **1–2 vistas:** apenas `assets/peixes/<especie>.png` (`swim`, lateral direita, fundo transparente) — e opcionalmente `front` se nadar muito perto da câmera.
+   - `FishAnim` anima o nado por deformação procedural e `turnTransform` aplica o fallback de virada sem efeito papel.
+
+2. **Nível 2 — Predadores caçados** (`xareu`, `robalo_flecha`, `sororoca`, `olho_de_boi` e futuras espécies):
+   - **Etapa A — Modelo-mestre (`swim`):** gerar e aprovar `assets/peixes/<especie>.png` (lateral direita, fundo transparente, estilo *Naturalista pintado*).
+   - **Etapa B — Poses de ação e cartela (5 imagens):** com o `swim` aprovado anexado como referência no ChatGPT, gerar `_jump.png`, `_shake.png`, `_tired.png`, `_strike.png` e `_catch.png` (todas viradas para a direita, mesmo estilo e proporção).
+   - **Etapa C — Vistas de virada (`front` e `back`):** com o `swim` aprovado anexado como referência, gerar `<especie>_front.png` (peixe visto de frente) e `<especie>_back.png` (peixe visto de costas/cauda). No motor (`src/fish-anim.js`), `fitPose` escala `front`/`back` pela altura `swimH` e `poseFor` troca automaticamente na faixa `|face| < 0.55` assim que a espécie listar `'front'` e `'back'` em `POSE_ART`.
+
+## Piloto `front` + `back` — Xaréu (`xareu`)
+
+Anexar `assets/peixes/xareu.png` no ChatGPT e usar este prompt (gerar 1 imagem por vez ou recortar em 2 PNGs `xareu_front.png` e `xareu_back.png`, fundo transparente):
+
+> Using the attached Jack Crevalle (`xareu`) side-view sprite as exact color, markings, and proportions reference, paint two separate views on a fully transparent background: (1) straight-on FRONT view facing the camera, showing the wide rounded head, eyes on both sides, pectoral fins, and dorsal/anal silhouette; (2) straight-on BACK view swimming away, showing the forked tail fin in front and body tapering behind. Naturalistic painted style matching the reference, crisp edges, no text, no drop shadow.
+

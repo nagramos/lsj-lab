@@ -65,3 +65,10 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] Equilíbrio validado em 3 seeds (7, 11, 12) por luz (`sol`, `golden`, `nublado`, `noite`) e entre modelos (`±15%`). AG
 - [x] Teste no celular (09/12): chicotada/bote, Slow Jig × Short, robalo, céus e HUD aprovados; na virada o achatamento em `scale.x` gera "efeito papel" e a briga ainda pode ser mais natural → resolvido no Pacote 11 com vistas `front`/`back` (`fitPose` por altura) + padrão replicável de N vistas para novos peixes.
 
+## Pacote 11 (09/12) — vistas `front`/`back`, padrão N vistas e briga em U
+- [x] `src/fish-anim.js` + `src/main.js`: `fitPose` ajusta `front`/`back` por `swimH`, `poseFor` tem fallback automático quando falta arte, e `turnTransform` evita efeito papel (`|face| < 0.55` usa `front`/`back` quando houver, ou piso 0.48 + leve inclinação no fallback). CL + AG
+- [x] `docs/PROMPTS_ARTE.md`: padrão em 2 níveis (figurantes 1–2 vistas; predadores caçados: `swim` + 5 poses + `front`/`back`) e 1º prompt pronto do piloto (`xareu`). AG
+- [x] `src/fish-ai.js`: `smoothSide` + arco vertical em U (`uTurnArc`, `sideRate`) na troca de `runSide` durante a briga. CL
+- [x] ChatGPT: `front` e `back` gerados e integrados para os 4 predadores (`xareu`, `robalo_flecha`, `olho_de_boi`, `sororoca`). GPT + AG
+- [ ] Celular: validar a virada com `front`/`back` e a curva em U da briga no celular.
+
