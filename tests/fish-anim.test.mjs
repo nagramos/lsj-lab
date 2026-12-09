@@ -9,6 +9,7 @@ test('poseFor: salto > cabeçada > cansado > nado', () => {
   assert.equal(poseFor({ hooked: true, stamina: 0.8 }), 'swim');
   assert.equal(poseFor({ state: 'STRIKE' }), 'strike');
   assert.equal(poseFor({ state: 'STRIKE', jumping: true }), 'jump');
+  assert.equal(poseFor({ species: 'sardinha', state: 'FLEE' }), 'fight');
   assert.equal(poseFor({}), 'swim');
   for (const p of POSES) assert.ok(typeof p === 'string');
 });

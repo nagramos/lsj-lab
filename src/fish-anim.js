@@ -45,6 +45,7 @@ export function poseFor(r) {
   if (r.shaking) return 'shake';
   if (r.hooked && r.stamina !== undefined && r.stamina < 0.25) return 'tired';
   if (r.state === 'STRIKE' || r.raiding) return 'strike'; // ataque à isca ou rasante no cardume
+  if (r.species === 'sardinha' && r.state === 'FLEE') return 'fight'; // fuga rápida: batida de cauda acelerada
   return 'swim';
 }
 
@@ -69,7 +70,7 @@ export const KICK = Object.freeze({ time: 0.6, amp: 0.2, bend: 0.09, cycles: 1.6
 export const STRIKE_FX = Object.freeze({ sx: 0.2, sy: 0.12, lean: 0.08, rate: 10 });
 
 // Pacote 9: quanto cada espécie ondula (1 = padrão). A sororoca é longa e fina: precisa de mais onda para aparecer.
-export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85 });
+export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85, sardinha: 1.35 });
 
 export class FishAnim {
   constructor(seed = 0, wave = 1) {

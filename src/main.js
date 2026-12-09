@@ -62,15 +62,16 @@ function createFishView(species, fishTextures, poseTextures = {}) {
   const baseScale = targetLen / tex.width;
   container.fishAnim = null;
 
-  if (DEFORM && species !== 'sardinha' && MeshPlane) {
+  if (DEFORM && MeshPlane) {
+    const cols = species === 'sardinha' ? 8 : MESH_COLS;
     try {
-      const mesh = new MeshPlane({ texture: tex, verticesX: MESH_COLS, verticesY: MESH_ROWS });
+      const mesh = new MeshPlane({ texture: tex, verticesX: cols, verticesY: MESH_ROWS });
       mesh.pivot.set(tex.width / 2, tex.height / 2);
       mesh.scale.set(baseScale);
       container.addChild(mesh);
       container.fishAnim = {
         anim: new FishAnim(Math.random() * 6, SPECIES_WAVE[species] ?? 1),
-        mesh, swim: tex, poses: poseTextures[species] || {},
+        mesh, cols, swim: tex, poses: poseTextures[species] || {},
         buf: mesh.geometry.getBuffer('aPosition'), shown: null,
       };
       return container;
@@ -96,11 +97,12 @@ function animateFishView(view, f, dt) {
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
   const data = fa.buf.data;
+  const cols = fa.cols || MESH_COLS;
   const { sx, sy } = fa.anim.stretch(); // A7: estiramento no bote (em volta do centro)
   let n = 0;
   for (let j = 0; j < MESH_ROWS; j++) {
-    for (let i = 0; i < MESH_COLS; i++) {
-      const u = i / (MESH_COLS - 1) - 0.5;
+    for (let i = 0; i < cols; i++) {
+      const u = i / (cols - 1) - 0.5;
       data[n++] = (u * sx + 0.5) * w;
       data[n++] = ((j / (MESH_ROWS - 1) - 0.5) * sy + 0.5) * h + fa.anim.offset(u) * w;
     }
@@ -473,8 +475,8 @@ async function start() {
       jig.update(dt);
       if (jig.state === JigState.IDLE) { // caniço na vertical parado; ao carregar, inclina para trás e alonga a linha
         const idleTip = idleRodTip(ctl.power);
-        jig.x = idleTip.x - 8 - 34 * ctl.power;
-        jig.y = idleTip.y + 42 + 46 * ctl.power;
+        jig.x = idleTip.x + 8 - 32 * ctl.power;
+        jig.y = idleTip.y + 44 + 86 * ctl.power;
       }
     } else {
       // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
@@ -525,7 +527,10 @@ async function start() {
     const jerkLoad = jig.state === JigState.JERK ? Math.max(0, 1 - jig.stateTime / 0.4) : 0;
     const bendWant = rodBend({ power: ctl.power, tension: fight ? fight.tension : 0, jerk: jerkLoad });
     bendNow += (bendWant - bendNow) * Math.min(1, dt * 12 || 1); // mola curta: o blank não teleporta
-    drawRod(rod, rodCurve(bendNow, fight ? { x: fight.hookX, y: fight.hookY } : jig, ROD.base, rodTipNow));
+    const rodToward = fight
+      ? { x: fight.hookX, y: fight.hookY }
+      : jig.state === JigState.IDLE ? { x: rodTipNow.x + 120, y: rodTipNow.y + 40 } : jig;
+    drawRod(rod, rodCurve(bendNow, rodToward, ROD.base, rodTipNow));
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);

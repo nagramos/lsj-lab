@@ -18,7 +18,7 @@ const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
 
 export const SPECIES = Object.freeze({
   xareu: {
-    len: L(180, 0.88), spread: [0.85, 1.15], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
+    len: L(180, 0.88), spread: [0.66, 1.12], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
     window: 0.95, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
@@ -221,23 +221,24 @@ const trait = (f, k) => f[k] ?? 1;
 // A6: cardume (coesão/alinhamento por cardume) e rasante de predador que dispersa as sardinhas.
 // Custo: vizinhança só dentro do próprio cardume (~7 sardinhas), O(n²) pequeno por frame.
 export const SCHOOLING = Object.freeze({
-  slot: 1.1,        // puxão para o lugar do peixe no cardume (forma do cardume)
-  cohesion: 0.9,    // rumo ao centro real do grupo
-  align: 0.8,       // copia a velocidade média do grupo
+  slot: 0.35,       // puxão suave para o grupo (menos rígido, mais fluido)
+  cohesion: 1.15,   // rumo ao centro real do grupo
+  align: 1.25,      // copia a velocidade média do grupo
   sepR: 16,         // distância mínima entre sardinhas (px de lâmina 500)
-  sep: 2.2,         // força da separação
-  maxSpeed: 1.8,    // teto em múltiplos de sardinha.speed quando em cardume
-  scatterTime: 1.6, // s de dispersão depois de um rasante
+  sep: 2.3,         // força da separação
+  maxSpeed: 1.9,    // teto em múltiplos de sardinha.speed quando em cardume
+  cruiseSpeed: 46,  // velocidade de cruzeiro do cardume na faixa
+  scatterTime: 2.2, // s de dispersão depois de um rasante
   scatterBoost: 1.35,
 });
 export const RAID = Object.freeze({
-  range: 260,        // px: o predador só dá rasante em cardume a esta distância
-  every: 40,         // s: intervalo médio entre rasantes de um predador perto de cardume
-  time: [0.9, 1.4],  // s de duração do rasante
-  cooldown: [18, 30],
-  speed: 0.62,       // fração de strikeSpeed
-  through: 110,      // px: passa do centro do cardume e segue
-  threatR: 170,      // raio de pânico das sardinhas diante do rasante
+  range: 340,        // px: o predador dá rasante em cardume a esta distância
+  every: 22,         // s: intervalo médio entre rasantes de um predador perto de cardume
+  time: [0.9, 1.35], // s de duração do rasante
+  cooldown: [11, 20],
+  speed: 0.68,       // fração de strikeSpeed
+  through: 120,      // px: passa do centro do cardume e segue
+  threatR: 175,      // raio de pânico das sardinhas diante do rasante
 });
 
 export const WARINESS = Object.freeze({ cap: 0.35, onMiss: 0.12, onEscape: 0.15, decayPerSec: 0.01, windowCut: 0.5 });
@@ -436,7 +437,7 @@ export class FishManager {
   _createPredator(species) {
     const s = SPECIES[species];
     const b = this.bounds;
-    const size = this.rng();
+    const size = Math.pow(this.rng(), 1.6);
     const f = {
       id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
       x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
@@ -513,8 +514,8 @@ export class FishManager {
   }
 
   /** O sprite original deve olhar para a DIREITA. */
-  _orient(f, vx, vy, dt, rate = 10) {
-    if (Math.abs(vx) > 4 * this.u) f.flipX = vx < 0;
+  _orient(f, vx, vy, dt, rate = 10, flipThreshold = 4) {
+    if (Math.abs(vx) > flipThreshold * this.u) f.flipX = vx < 0;
     const pitch = clamp(Math.atan2(vy, Math.abs(vx) + 1e-3), -1.1, 1.1);
     const target = f.flipX ? -pitch : pitch;
     f.angle += (target - f.angle) * Math.min(1, rate * dt);
@@ -572,7 +573,7 @@ export class FishManager {
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt, 4);
 
-    if (this._maybeRaid(f)) return;
+    if (this._maybeRaid(f, !this._jigInWater(jig))) return;
 
     // Apenas um predador disputa o jig por vez.
     const busy = this.hooked || this.fish.some(
@@ -596,8 +597,8 @@ export class FishManager {
     }
   }
 
-  /** A6: começa um rasante num cardume próximo (só com ninguém brigando no anzol). */
-  _maybeRaid(f) {
+  /** A6: começa um rasante num cardume próximo (mais frequente sem isca na água). */
+  _maybeRaid(f, idle = false) {
     if (f.raidCd > 0 || this.hooked || !this.schools.length) return false;
     const u = this.u;
     let best = null;
@@ -606,7 +607,8 @@ export class FishManager {
       const d = Math.hypot(c.cx - f.x, c.cy - f.y);
       if (d < bd) { bd = d; best = c; }
     }
-    if (!best || this.rng() >= this.dtLast / RAID.every) return false;
+    const every = idle ? RAID.every * 0.65 : RAID.every;
+    if (!best || this.rng() >= this.dtLast / every) return false;
     const dx = best.cx - f.x;
     const dy = best.cy - f.y;
     const d = Math.hypot(dx, dy) || 1;
@@ -960,30 +962,34 @@ export class FishManager {
   _updateSardines(dt, jig) {
     const b = this.bounds;
     const u = this.u;
+    const S = SCHOOLING;
     for (const c of this.schools) {
       c.timer -= dt;
       if (c.timer <= 0) {
-        // cada cardume vaga só dentro do seu terço da largura e da sua faixa
-        c.tx = this._rand(Math.max(b.left, c.span[0] - 80), Math.min(b.right, c.span[1] + 80));
+        // cada cardume vaga pela sua faixa de profundidade e terço da largura em fluxo contínuo
+        c.tx = this._rand(Math.max(b.left, c.span[0] - 90), Math.min(b.right, c.span[1] + 90));
         c.ty = this._depthY(this._rand(...c.band));
-        c.timer = this._rand(5, 10);
+        c.timer = this._rand(3.5, 7);
       }
       const dx = c.tx - c.x;
       const dy = c.ty - c.y;
       const d = Math.hypot(dx, dy) || 1;
-      const step = Math.min(d, 28 * u * dt);
+      const step = Math.min(d, S.cruiseSpeed * u * dt);
       c.x += (dx / d) * step;
       c.y += (dy / d) * step;
     }
 
     const threats = this.fish
       .filter((f) => f.state !== FishState.CAUGHT)
-      .map((f) => ({ x: f.x, y: f.y, r: (f.raid ? RAID.threatR : 110) * u }));
-    if (this._jigInWater(jig)) threats.push({ x: jig.x, y: jig.y, r: 80 * u });
+      .map((f) => ({ x: f.x, y: f.y, r: (f.raid ? RAID.threatR : 115) * u }));
+    const jigIn = this._jigInWater(jig);
+    const jigSpeed = jigIn ? Math.hypot(jig.vx || 0, jig.vy || 0) : 0;
+    const jigPanic = jigIn && (jig.state === 'JERK' || jig.splashing || jigSpeed > 160 * u);
+    if (jigPanic) threats.push({ x: jig.x, y: jig.y, r: 95 * u });
 
-    const S = SCHOOLING;
     const sp = SPECIES.sardinha;
     const sepR = S.sepR * u;
+    const jigAvoidR = 58 * u;
     for (const c of this.schools) {
       c.scatter = Math.max(0, c.scatter - dt);
       // centro e velocidade média de quem está em cardume (base da coesão e do alinhamento)
@@ -995,10 +1001,11 @@ export class FishManager {
       if (n) { c.cx = sx / n; c.cy = sy / n; } else { c.cx = c.x; c.cy = c.y; }
       const avx = n ? svx / n : 0;
       const avy = n ? svy / n : 0;
-      const k = Math.min(1, 2.5 * dt);
+      const k = Math.min(1, 2.8 * dt);
       const vmax = sp.speed * S.maxSpeed * u;
 
       for (const f of c.members) {
+        f.fleeHold = Math.max(0, (f.fleeHold || 0) - dt);
         let fx = 0;
         let fy = 0;
         for (const t of threats) {
@@ -1012,7 +1019,8 @@ export class FishManager {
           }
         }
         const m = Math.hypot(fx, fy);
-        if (m > 0.01 || c.scatter > 0 && f.state === FishState.FLEE) {
+        if (m > 0.01) f.fleeHold = 0.45;
+        if (m > 0.01 || f.fleeHold > 0 || (c.scatter > 0 && f.state === FishState.FLEE)) {
           // fuga: explode para longe da ameaça (no rasante, mais rápido e cada uma para um lado)
           f.state = FishState.FLEE;
           const v = sp.fleeSpeed * u * (c.scatter > 0 ? S.scatterBoost : 1);
@@ -1021,17 +1029,28 @@ export class FishManager {
             f.vx += ((fx / m) * v - f.vx) * kf;
             f.vy += ((fy / m) * v - f.vy) * kf;
           } else {
-            f.vx *= 1 - Math.min(1, 1.5 * dt); // ameaça passou: perde embalo antes de se reagrupar
-            f.vy *= 1 - Math.min(1, 1.5 * dt);
+            f.vx *= 1 - Math.min(1, 1.8 * dt); // ameaça passou: perde embalo antes de se reagrupar
+            f.vy *= 1 - Math.min(1, 1.8 * dt);
           }
           f.x += f.vx * dt;
           f.y += f.vy * dt;
         } else {
           f.state = FishState.SCHOOL;
           const wob = Math.sin(this.time * 2 + f.id) * 8;
-          // velocidade desejada = lugar no cardume + coesão + alinhamento + separação
+          // velocidade desejada = guia fluido + coesão + alinhamento + separação
           let dvx = (c.x + f.ox * u - f.x) * S.slot + (c.cx - f.x) * S.cohesion + avx * S.align;
           let dvy = (c.y + (f.oy + wob) * u - f.y) * S.slot + (c.cy - f.y) * S.cohesion + avy * S.align;
+          if (jigIn && !jigPanic) {
+            // jig lento (FALL / RETRIEVE calmo): apenas abre espaço suavemente sem pânico
+            const jx = f.x - jig.x;
+            const jy = f.y - jig.y;
+            const jd = Math.hypot(jx, jy) || 1;
+            if (jd < jigAvoidR) {
+              const w = (1 - jd / jigAvoidR) * 1.4 * sp.speed * u;
+              dvx += (jx / jd) * w;
+              dvy += (jy / jd) * w;
+            }
+          }
           for (const o of c.members) {
             if (o === f) continue;
             const ax = f.x - o.x;
@@ -1052,7 +1071,7 @@ export class FishManager {
           f.y += f.vy * dt;
         }
         this._contain(f);
-        this._orient(f, f.vx, f.vy, dt);
+        this._orient(f, f.vx, f.vy, dt, 8, 10);
       }
     }
   }

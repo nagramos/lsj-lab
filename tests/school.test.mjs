@@ -88,3 +88,16 @@ test('A6: predadores dão rasantes de vez em quando', () => {
   for (let i = 0; i < 60 * 180; i++) fm.update(dt, IDLE, bounds);
   assert.ok(raids >= 2 && raids < 60, `rasantes em 3 min: ${raids}`);
 });
+
+test('sardinha desvia de FALL lento sem pânico, mas foge de JERK', () => {
+  const fm = calmWorld(11);
+  for (let i = 0; i < 60 * 3; i++) fm.update(dt, IDLE, bounds);
+  const c = fm.schools[1];
+  const slowJig = { state: 'FALL', x: c.cx, y: c.cy, vx: 0, vy: 40 };
+  for (let i = 0; i < 15; i++) fm.update(dt, slowJig, bounds);
+  assert.ok(c.members.every((s) => s.state === FishState.SCHOOL), 'FALL lento não gera pânico');
+
+  const jerkJig = { state: 'JERK', x: c.cx, y: c.cy, vx: 40, vy: -240 };
+  for (let i = 0; i < 10; i++) fm.update(dt, jerkJig, bounds);
+  assert.ok(c.members.some((s) => s.state === FishState.FLEE), 'JERK assusta e dispara fuga');
+});
