@@ -5,10 +5,10 @@ Prioridades: **1) naturalidade dos peixes, 2) UI/UX no celular**, depois câmera
 Donos: **AG** = Antigravity (UI, dados, contratos, testes, Git), **CL** = Claude (física, câmera, IA de movimento), **GPT** = ChatGPT (só arte, prompt pronto).
 Esforço: P (≤ meio dia), M (1 dia), G (> 1 dia). Risco: B/M/A.
 
-> **Status (09/12):** Pacotes 5–9 e Blade Jig mergeados. Pacote 10 (fluidez fora da briga + equilíbrio 3 seeds por luz) feito na branch `feat/pacote-10-fluidez`, aguardando reteste no celular e PR. Próximo: Pacote 11, prompt em `docs/prompts/pacote-11-polimento.md`.
+> **Status (09/12):** Pacotes 5–10 mergeados. Pacote 11 (vistas `front`/`back` na virada, padrão N vistas e curva em U na briga) feito na branch `feat/pacote-11-polimento`, aguardando teste no celular e PR. Próximo: Pacote 12, prompt em `docs/prompts/pacote-12-artes-e-novas-especies.md`.
 
 ## Regras de cada pacote
-- Uma branch por pacote, um commit por item, nunca na `main`. `npm test` (47/47 hoje) e `node tools/sim-balance.mjs` antes do PR. PR só quando o usuário pedir.
+- Uma branch por pacote, um commit por item, nunca na `main`. `npm test` (139 testes hoje) e `node tools/sim-balance.mjs` antes do PR. PR só quando o usuário pedir.
 - Mudança de IA ou de iscas: rodar o simulador e comparar com a tabela "Depois do Pacote 4" de `docs/EQUILIBRIO.md` (xaréu 386, robalo 346, olho-de-boi 354, sororoca 239 ataques por 1000 arremessos). Tolerância: ±15% por espécie; fora disso, ajustar antes de seguir.
 - O ambiente não roda navegador: a validação visual é do usuário, pelo preview em artifact, e eu republico os arquivos alterados a cada etapa.
 - Uma conversa nova por pacote.
@@ -112,6 +112,17 @@ Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, testes `tests/fish-ai.test.mjs`,
 | 2 | Equilíbrio (3 seeds × luz) | AG | `sim-balance` rodado em 3 seeds (7, 11, 12) nas 4 luzes: `olho_de_boi` (217–290) e `sororoca` (354–532) dentro do alvo (multiplicadores de `jigs.js` já calibrados); comparação de modelos dentro de ±15%. |
 | 3 | Docs e prompt | AG | Plano, backlog, equilíbrio e prompt do Pacote 11 atualizados. |
 
+## Pacote 11 — Vistas `front`/`back`, padrão N vistas e briga em U (09/12)
+> **Status (09/12):** feito na branch `feat/pacote-11-polimento`, aguardando teste no celular e PR. Prompt da conversa seguinte: `docs/prompts/pacote-12-artes-e-novas-especies.md`.
+Arquivos: `src/fish-anim.js`, `src/main.js`, `src/fish-ai.js`, `tests/fish-anim.test.mjs`, `tests/fight-motion.test.mjs`, `docs/PROMPTS_ARTE.md`, `docs/PLANO_PACOTES.md`, `docs/BACKLOG.md`, `docs/EQUILIBRIO.md`. Sem arte nova integrada ainda (1º prompt pronto do piloto `xareu` entregue).
+
+| # | Item | Dono | O que ficou |
+|---|---|---|---|
+| 1 | Vistas `front`/`back` na virada | CL + AG | `fitPose` ajusta `front`/`back` por `swimH`; `poseFor` tem fallback automático quando falta arte; `turnTransform` em `|face| < 0.55` usa `front`/`back` (quando houver) ou piso 0,48 + leve inclinação no fallback, eliminando o "efeito papel". |
+| 2 | Padrão prático (N vistas) | AG + GPT | Fluxo em 2 níveis documentado em `docs/PROMPTS_ARTE.md` (figurantes 1–2 vistas; predadores caçados: `swim` + 5 poses + `front`/`back`) e 1º prompt pronto do piloto `xareu` (`front`/`back`). |
+| 3 | Briga mais natural (curva em U) | CL | `smoothSide` + arco vertical em U (`sideRate`, `uTurnArc`) na troca de `runSide` em `src/fish-ai.js`. |
+| 4 | Docs, equilíbrio e prompt | AG | `npm test` (139/139), `sim-balance.mjs` (sem `--light` e `--light` nas 4 luzes, tudo dentro de ±15%), docs atualizados e prompt do Pacote 12 salvo. |
+
 ---
 
 ## Quadro resumo (donos por pacote)
@@ -123,6 +134,7 @@ Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, testes `tests/fish-ai.test.mjs`,
 | 8 | A12a, A12b, docs | luz do cenário, glow | nada |
 | 9 | progresso salvo, HUD, docs | briga natural, chicotada, roll do Slow Jig, céu por luz | 4 céus/cenas por luz |
 | 10 | equilíbrio 3 seeds × luz, testes, docs | fluidez fora da briga, ondulação por velocidade | nada |
+| 11 | `POSE_ART`/fallback, padrão N vistas, equilíbrio `--light`, docs | `fitPose` por `swimH`, `turnTransform`, curva em U na briga | piloto `xareu` (`front`/`back`) |
 
 ## Riscos transversais
 - Sem navegador automatizado, nenhum ganho de game feel é validado antes do usuário; por isso cada pacote termina com 3–4 perguntas objetivas para o teste no celular.
