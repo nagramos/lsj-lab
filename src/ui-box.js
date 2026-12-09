@@ -137,6 +137,7 @@ export function createBoxRenderer({
     }
 
     const tray = el('div', `lsj-tray${box.locked ? ' locked' : ''}`);
+    const scrollRestores = [];
     const contractTextLow = !box.contract.done && box.contract.text ? box.contract.text.toLowerCase() : '';
     for (const model of Object.values(MODELS)) {
       const items = jigs.map((jg, i) => ({ jg, i })).filter(({ jg }) => jg.model === model.id);
@@ -174,7 +175,17 @@ export function createBoxRenderer({
         card.setAttribute('aria-label', `${jg.name} ${jg.color}${pct !== 0 ? ` (${pct > 0 ? `+${pct}%` : `${pct}%`})` : ''}`);
         card.disabled = box.locked || box.lost[i];
         card.addEventListener('click', () => {
-          box.scrollByModel[model.id] = track.scrollLeft;
+          let nextScroll = track.scrollLeft;
+          const left = card.offsetLeft;
+          const right = left + card.offsetWidth;
+          const viewLeft = track.scrollLeft;
+          const viewRight = viewLeft + track.clientWidth;
+          if (left < viewLeft) {
+            nextScroll = Math.max(0, left - 8);
+          } else if (right > viewRight) {
+            nextScroll = right - track.clientWidth + 16;
+          }
+          box.scrollByModel[model.id] = nextScroll;
           box.jig = i;
           renderBox();
         });
@@ -194,21 +205,26 @@ export function createBoxRenderer({
       row.appendChild(track);
       tray.appendChild(row);
 
-      const saved = box.scrollByModel[model.id];
-      if (typeof saved === 'number') {
-        track.scrollLeft = saved;
-      } else if (selInModel >= 0) {
-        requestAnimationFrame(() => {
-          const target = track.children[activeIdx];
-          if (target) track.scrollLeft = Math.max(0, target.offsetLeft - (track.clientWidth - target.clientWidth) / 2);
-        });
-      }
+      scrollRestores.push(() => {
+        const restore = () => {
+          const saved = box.scrollByModel[model.id];
+          if (typeof saved === 'number') {
+            track.scrollLeft = saved;
+          } else if (selInModel >= 0) {
+            const target = track.children[activeIdx];
+            if (target) track.scrollLeft = Math.max(0, target.offsetLeft - (track.clientWidth - target.clientWidth) / 2);
+          }
+        };
+        if (track.clientWidth > 0) restore();
+        else requestAnimationFrame(restore);
+      });
     }
 
     tray.appendChild(el('div', `lsj-tray-foot${box.locked ? '' : ' end'}`,
       (box.locked ? '<span>Jig em campo: recolha para trocar</span>' : '')
       + '<span>Perdeu 1 = −1 isca</span>'));
     inner.appendChild(tray);
+    for (const fn of scrollRestores) fn();
 
     const [fall, reach, vib] = j.bars;
     inner.appendChild(el('div', 'lsj-card',
