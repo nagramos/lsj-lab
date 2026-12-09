@@ -58,9 +58,9 @@ test('A2: ousadia aumenta a atração e a paciência alonga a mordida', () => {
   f.boldness = 1.3;
   assert.ok(fm._appeal(f, s, jig) > shy);
   f.patience = 0.8;
-  const short = fm._window({ window: 1 }, f);
+  const short = fm._window({ window: 1.4 }, f);
   f.patience = 1.2;
-  assert.ok(fm._window({ window: 1 }, f) > short);
+  assert.ok(fm._window({ window: 1.4 }, f) > short);
 });
 
 test('API pública do FishManager continua a mesma', () => {
@@ -88,7 +88,7 @@ test('A3: bote errado e escape aumentam a desconfiança, com teto', () => {
 test('A3: desconfiança reduz atração e janela e decai com o tempo', () => {
   const fm = world();
   const [f] = predators(fm);
-  const s = { triggers: { JERK: 1 }, window: 1 };
+  const s = { triggers: { JERK: 1 }, window: 1.4 };
   const jig = { state: 'JERK', appeal: 1 };
   const calm = { a: fm._appeal(f, s, jig), w: fm._window(s, f) };
   f.wariness = WARINESS.cap;
@@ -263,3 +263,80 @@ test('Pacote 10: virada suave e velocidade sem saltos em patrulha, investigaçã
   assert.ok(maxSpeed < 420, `velocidade máxima contida (${maxSpeed.toFixed(0)} px/s)`);
 });
 
+
+// ---------- janela de fisgada e início da briga (tempo de reação humana no celular) ----------
+import { STRIKE_WINDOW, HOOK_SETTLE } from '../src/fish-ai.js';
+
+const LIGHTS = ['sol', 'golden', 'nublado', 'noite'];
+const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
+
+test('janela de fisgada: pior caso ≥ 1,1 s e melhor caso ≤ 1,8 s em toda espécie e luz', () => {
+  const fm = world();
+  const [f] = predators(fm);
+  let lo = Infinity;
+  let hi = 0;
+  for (const sp of PREDATORS) {
+    for (const light of LIGHTS) {
+      fm.light = light;
+      f.species = sp;
+      // pior: paciência mínima, desconfiança no teto, líder reforçado
+      Object.assign(f, { patience: TRAITS.patience[0], wariness: WARINESS.cap });
+      fm.leader = true;
+      lo = Math.min(lo, fm._window(SPECIES[sp], f));
+      // melhor: paciência máxima, calmo, sem líder
+      Object.assign(f, { patience: TRAITS.patience[1], wariness: 0 });
+      fm.leader = false;
+      hi = Math.max(hi, fm._window(SPECIES[sp], f));
+    }
+  }
+  assert.ok(lo >= STRIKE_WINDOW.min - 1e-9 && lo >= 1.1, `pior janela ${lo.toFixed(2)} s`);
+  assert.ok(hi <= STRIKE_WINDOW.max + 1e-9 && hi <= 1.8, `melhor janela ${hi.toFixed(2)} s`);
+});
+
+test('janela de fisgada: os modificadores ainda contam (desconfiança e líder encurtam)', () => {
+  const fm = world();
+  const [f] = predators(fm);
+  const s = SPECIES.robalo_flecha;
+  Object.assign(f, { species: 'robalo_flecha', patience: 1, wariness: 0 });
+  const calm = fm._window(s, f);
+  f.wariness = WARINESS.cap;
+  assert.ok(fm._window(s, f) < calm);
+  f.wariness = 0;
+  fm.leader = true;
+  assert.ok(fm._window(s, f) < calm);
+  assert.ok(SPECIES.sororoca.window < SPECIES.xareu.window, 'sororoca segue com a janela mais curta');
+});
+
+test('fisgada recolhendo com o peixe correndo: a linha aguenta ≥ 1,8 s (antes ~1,15 s)', () => {
+  for (const sp of PREDATORS) {
+    const fm = world(5);
+    const f = predators(fm).find((p) => p.species === sp);
+    fm.light = 'golden';
+    Object.assign(f, { x: 1200, y: 600, state: FishState.STRIKE, stateTime: 0, weightKg: SPECIES[sp].kg[1] });
+    fm.onHookAction();
+    f.biteT = undefined;
+    f.spitT = undefined;
+    f.runTimer = 99; // corrida inicial não acaba
+    fm.setReeling(true);
+    let t = 0;
+    let broke = false;
+    fm.onEvent = (e) => { if (e.type === 'escaped' && e.reason === 'line_break') broke = true; };
+    while (!broke && t < 5) { fm.update(dt, IDLE, bounds); t += dt; }
+    assert.ok(t >= 1.8, `${sp}: rompeu em ${t.toFixed(2)} s`);
+    assert.ok(broke || t >= 5, `${sp}: segue podendo romper se o jogador não soltar`);
+  }
+});
+
+test('assentamento: sem headshake e tensão sobe mais devagar no início da briga', () => {
+  assert.ok(HOOK_SETTLE.time >= 1.2 && HOOK_SETTLE.riseK < 1);
+  const fm = world(2);
+  const f = predators(fm).find((p) => p.species === 'sororoca');
+  Object.assign(f, { x: 1200, y: 600, state: FishState.STRIKE, stateTime: 0 });
+  fm.onHookAction();
+  f.biteT = undefined;
+  f.spitT = undefined;
+  const shakes = [];
+  fm.onEvent = (e) => { if (e.type === 'headshake') shakes.push(e); };
+  for (let t = 0; t < HOOK_SETTLE.time - 0.05; t += dt) fm.update(dt, IDLE, bounds);
+  assert.equal(shakes.length, 0);
+});

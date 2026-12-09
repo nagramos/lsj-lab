@@ -20,28 +20,28 @@ export const SPECIES = Object.freeze({
   xareu: {
     len: L(180, 0.88), spread: [0.66, 1.12], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
-    window: 0.95, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
+    window: 1.5, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
     len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 268,
     zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75, RETRIEVE: 0.45 },
-    window: 1.0, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
+    window: 1.6, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
     len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 125, strikeSpeed: 380, sense: 290,
     zone: [0, 0.6], home: [0.1, 0.38], triggers: { JERK: 1.0, RETRIEVE: 0.85, FALL: 0.15 },
-    window: 0.85, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
+    window: 1.45, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
-    wary: 0.25, // janela curta: erra muito sem "aprender"; quase não fica arisca
+    wary: 0.25, // janela mais curta da fauna: erra mais sem "aprender"; quase não fica arisca
   },
   olho_de_boi: {
     len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
     zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.85, JERK: 1.0 },
-    window: 1.05, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
+    window: 1.65, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
   sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 190 },
@@ -180,12 +180,25 @@ const APPROACH_OF = Object.freeze({
 });
 
 const FIGHT = {
-  startTension: 0.45,
-  breakGrace: 0.35, // s com tensão em 1.0 até romper
+  startTension: 0.4,
+  breakGrace: 0.65, // s com tensão em 1.0 até romper (tempo de reação humana para soltar/ceder)
   slackGrace: 2.0,  // s com tensão em 0 até soltar o anzol
   reelSpeed: 120,
   captureRadius: 120, // peixes maiores: o corpo não atravessa o pesqueiro
 };
+
+/**
+ * Assentamento logo após a fisgada: nos primeiros `time` s a subida da tensão começa em `riseK`
+ * e cresce linear até 1 (o jogador ainda está tirando o dedo do botão de fisgar), e não há headshake.
+ * A corrida inicial continua (o peixe sai puxando); só a tensão sobe mais devagar.
+ */
+export const HOOK_SETTLE = Object.freeze({ time: 1.2, riseK: 0.4 });
+
+/**
+ * Janela de fisgada jogável no celular: base por espécie × modificadores (paciência, desconfiança,
+ * clima, líder) comprimidos por `modExp` (0.5 = desvio pela metade, em escala geométrica) e presos em [min, max].
+ */
+export const STRIKE_WINDOW = Object.freeze({ min: 1.1, max: 1.8, modExp: 0.5 });
 
 // Custo do líder reforçado: peixe desconfia e a janela de mordida encurta (provisório).
 export const LEADER_WINDOW_FACTOR = 0.85;
@@ -764,7 +777,8 @@ export class FishManager {
     const p = f ? 1 + (trait(f, 'patience') - 1) * 0.5 : 1;
     const w = 1 - (f?.wariness || 0) * WARINESS.windowCut;
     const wm = f ? weatherMod(f.species, this.light).window : 1;
-    return s.window * p * w * wm * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+    const mods = p * w * wm * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+    return clamp(s.window * mods ** STRIKE_WINDOW.modExp, STRIKE_WINDOW.min, STRIKE_WINDOW.max);
   }
 
   /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */
@@ -848,7 +862,8 @@ export class FishManager {
 
     // Headshake
     f.shakeTime = Math.max(0, f.shakeTime - dt);
-    if (f.stamina > 0 && f.shakeTime === 0 && this.rng() < s.shake * dt) {
+    const settle = f.stateTime < HOOK_SETTLE.time;
+    if (!settle && f.stamina > 0 && f.shakeTime === 0 && this.rng() < s.shake * dt) {
       f.shakeTime = this._rand(0.4, 0.8);
       this._emit('headshake', f);
     }
@@ -858,6 +873,7 @@ export class FishManager {
     if (this.giving) rate -= 0.45;
     if (f.shakeTime > 0) rate += Math.sin(this.time * 38) * 0.9 + (reeling ? 0.15 : 0);
     if (f.jump) rate += reeling ? 0.5 : -0.1;
+    if (settle && rate > 0) rate *= lerp(HOOK_SETTLE.riseK, 1, f.stateTime / HOOK_SETTLE.time);
     f.tension = clamp(f.tension + rate * dt, 0, 1);
 
     // Fadiga: cansa mais com a linha na faixa ideal.

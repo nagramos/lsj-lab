@@ -304,3 +304,15 @@ Por espécie (soma dos 3 modelos, seed 7): `xareu` 195, `robalo_flecha` 264, `so
 
 Soma das 4 luzes vs Pacote 10: `xareu` +6,2%, `robalo_flecha` −3,3%, `sororoca` +0,3%, `olho_de_boi` +4,3% (tudo dentro de ±15%).
 
+
+## Janela de fisgada e início da briga (09/12, branch fix/janela-strike)
+
+Objetivo: tempo real de reação humana no celular. `src/fish-ai.js`:
+
+- `SPECIES.*.window` (base): xaréu 0,95→1,5; robalo 1,0→1,6; sororoca 0,85→1,45; olho-de-boi 1,05→1,65.
+- `STRIKE_WINDOW = { min: 1.1, max: 1.8, modExp: 0.5 }`: paciência × desconfiança × clima × líder entram com o desvio pela metade (raiz) e a janela fica presa em 1,1–1,8 s. Pior caso antes 0,46 s (sororoca, noite, arisca, líder); agora 1,10 s.
+- `FIGHT.breakGrace` 0,35→0,65 s; `FIGHT.startTension` 0,45→0,40.
+- `HOOK_SETTLE = { time: 1.2, riseK: 0.4 }`: nos primeiros 1,2 s após `_hook` a subida da tensão começa a 40% e cresce até 100%, sem headshake. A corrida inicial continua.
+- Recolhendo direto com o peixe correndo (peso máximo): rompe em 1,90–2,28 s (antes 1,15–1,50 s).
+
+Sim (200 arremessos, seed 7): reação 0,5–1,1 s → fisgada/ataque ~100% (antes 71–78%), capturas/min 1,9–2,1 (antes 1,7–1,9). Reação 0,7–1,5 s → 95–98% (antes 16–40%). O desafio passa a ficar na briga (escapes da sororoca sobem).
