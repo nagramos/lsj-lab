@@ -558,7 +558,8 @@ async function start() {
     const cut = dockTop > 40 ? dockTop - 4 : app.screen.height * (1 - DOCK_RESERVE);
     const inset = app.screen.height - cut;
     // suaviza a troca de modo (a base do HUD muda de altura) para a câmera não dar tranco
-    camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * Math.min(1, dt * 10) : inset;
+    // (exponencial de ~0,4 s, no ritmo do zoom; com dt*10 a base pulava em 0,1 s na entrada na água)
+    camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * (1 - Math.exp(-dt / 0.4)) : inset;
     camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);
