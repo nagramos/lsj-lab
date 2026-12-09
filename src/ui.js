@@ -211,6 +211,12 @@ const CSS = `
 .lsj-btn.big{min-height:60px;font-size:16px}
 .lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
+.lsj-btn.steel{border:none;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;box-shadow:none}
+.lsj-btn.steel svg,.lsj-btn.steel span,.lsj-btn.steel small{opacity:0;pointer-events:none}
+.lsj-btn.steel.b-cast{background-image:url('./assets/ui/btn-cast.png')}
+.lsj-btn.steel.b-jerk{background-image:url('./assets/ui/btn-jerk.png')}
+.lsj-btn.steel.b-reel,.lsj-btn.steel.b-fightreel{background-image:url('./assets/ui/btn-reel.png')}
+.lsj-btn.steel.on{transform:translateY(2px);filter:brightness(1.12)}
 .lsj-btn:disabled{opacity:.5}
 .lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
 .lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=water] .b-jerk,
@@ -575,19 +581,19 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   }
   const label = (icon, text, sub) => `${icon}<span>${text}</span><small>${sub}</small>`;
 
-  const btnReel = hold('b-reel', label(ICON.reel, 'RECOLHER', 'segure'), {
+  const btnReel = hold('steel b-reel', label(ICON.reel, 'RECOLHER', 'segure'), {
     down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
   });
-  const btnJerk = hold('accent b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
+  const btnJerk = hold('steel b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
     down: () => handlers.onJerk?.(),
   });
   const btnGive = hold('b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
     down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
   });
-  const btnFightReel = hold('accent big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
+  const btnFightReel = hold('steel big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
     down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
   });
-  const btnCast = hold('accent big b-cast', label('', 'ARREMESSAR', 'segure e solte'), {
+  const btnCast = hold('steel big b-cast', label('', 'ARREMESSAR', 'segure e solte'), {
     down: () => handlers.onCastDown?.(), up: () => handlers.onCastUp?.(),
   });
 
