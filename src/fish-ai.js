@@ -441,7 +441,7 @@ export class FishManager {
     const f = {
       id: this.nextId++, species, state: FishState.PATROL, stateTime: 0,
       x: this._rand(b.left, b.right), y: this._depthY(this._rand(...s.home)),
-      vx: 0, vy: 0, angle: 0, flipX: false,
+      vx: 0, vy: 0, angle: 0, flipX: false, face: 1,
       scale: s.scale * lerp(...s.spread, size), weightKg: +lerp(s.kg[0], s.kg[1], size).toFixed(1),
       tx: 0, ty: 0, cooldown: this._rand(0, 2), interest: 0,
       tension: 0, stamina: 1, highTime: 0, slackTime: 0,
@@ -482,6 +482,7 @@ export class FishManager {
     f.state = state;
     f.stateTime = 0;
     f.hesitateT = null;
+    f.approachSide = null;
   }
 
   /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
@@ -502,6 +503,43 @@ export class FishManager {
     const v = Math.min(speed, d * 6);
     f.vx += ((dx / d) * v - f.vx) * k;
     f.vy += ((dy / d) * v - f.vy) * k;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    return d;
+  }
+
+  /** Fator de inércia proporcional ao peso/porte da espécie e do indivíduo. */
+  _weightFactor(f, s) {
+    const heavy = clamp((f.weightKg - s.kg[0]) / (s.kg[1] - s.kg[0] || 1), 0, 1);
+    return (s.weight || 1) * (1 + 0.25 * heavy);
+  }
+
+  /** Direção em curva: gira o vetor de velocidade progressivamente em vez de inverter vx em linha reta. */
+  _steerCurve(f, tx, ty, speed, dt, turnRate = 2.6, accel = 2.4) {
+    const dx = tx - f.x;
+    const dy = ty - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const targetSpeed = Math.min(speed, d * 6);
+    const targetAng = Math.atan2(dy, dx);
+    const curSpeed = Math.hypot(f.vx, f.vy);
+    let curAng;
+    if (curSpeed < 1e-3) {
+      curAng = targetAng;
+    } else {
+      curAng = Math.atan2(f.vy, f.vx);
+      let diff = targetAng - curAng;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(Math.abs(diff) - Math.PI) < 0.05 && this.bounds) {
+        const midY = (this.bounds.top + this.bounds.bottom) * 0.5;
+        diff = f.y < midY ? Math.abs(diff) : -Math.abs(diff);
+      }
+      const maxTurn = turnRate * dt;
+      curAng += clamp(diff, -maxTurn, maxTurn);
+    }
+    const nextSpeed = curSpeed + (targetSpeed - curSpeed) * Math.min(1, accel * dt);
+    f.vx = Math.cos(curAng) * nextSpeed;
+    f.vy = Math.sin(curAng) * nextSpeed;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     return d;
@@ -538,7 +576,8 @@ export class FishManager {
 
   _newPatrolTarget(f) {
     const s = SPECIES[f.species];
-    f.tx = this._rand(this.bounds.left, this.bounds.right);
+    const margin = Math.min(50 * this.u, (this.bounds.right - this.bounds.left) * 0.2);
+    f.tx = this._rand(this.bounds.left + margin, this.bounds.right - margin);
     f.ty = this._depthY(this._rand(...this._homeOf(f, s)));
   }
 
@@ -557,6 +596,16 @@ export class FishManager {
     else if (this.rng() < dt / PATROL.glideEvery) f.glideT = this._rand(...PATROL.glide);
     const gliding = f.glideT > 0;
 
+    // Evita bater seco nos limites laterais: antecipa a curva para dentro da área útil.
+    const margin = 45 * u;
+    if (this.bounds.right - this.bounds.left > margin * 3) {
+      if ((f.x < this.bounds.left + margin && f.vx < 0 && f.tx < this.bounds.left + margin)
+        || (f.x > this.bounds.right - margin && f.vx > 0 && f.tx > this.bounds.right - margin)) {
+        this._newPatrolTarget(f);
+        f.stateTime = 0;
+      }
+    }
+
     // Serpenteia: a mira desvia para o lado da rota (menos perto do alvo) e a velocidade oscila.
     const dx = f.tx - f.x;
     const dy = f.ty - f.y;
@@ -564,7 +613,16 @@ export class FishManager {
     const side = Math.sin(f.wPhase) * Math.min(PATROL.wanderAmp * u, dist * 0.35);
     const pace = lerp(PATROL.pace[0], PATROL.pace[1], 0.5 + 0.5 * Math.sin(f.pPhase));
     const speed = s.speed * trait(f, 'speedFactor') * u * pace * (gliding ? PATROL.glideSpeed : 1);
-    this._steer(f, f.tx - (dy / dist) * side, f.ty + (dx / dist) * side * 0.5, speed, dt, gliding ? 0.8 : 1.5);
+    const wf = this._weightFactor(f, s);
+    this._steerCurve(
+      f,
+      f.tx - (dy / dist) * side,
+      f.ty + (dx / dist) * side * 0.5,
+      speed,
+      dt,
+      (gliding ? 1.5 : 2.6) / wf,
+      (gliding ? 1.4 : 2.4) / wf,
+    );
     if (dist < 20 * u || f.stateTime > 8) {
       this._newPatrolTarget(f);
       f.stateTime = 0;
@@ -663,13 +721,34 @@ export class FishManager {
 
     // Segue o jig no ponto de espera da espécie (por baixo ou de lado) antes do bote.
     const ap = APPROACH_OF[f.species] || APPROACH.chase;
-    const side = f.x < jig.x ? -1 : 1;
+    if (f.approachSide == null || Math.abs(f.x - jig.x) > 16 * this.u) {
+      f.approachSide = f.x < jig.x ? -1 : 1;
+    }
+    const side = f.approachSide;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
     const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
-    this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
-      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 4 : 2.5);
+    const wf = this._weightFactor(f, s);
+    const wx = jig.x + side * gap * ap.dx;
+    const wy = jig.y + gap * ap.dy;
+    const wd = Math.hypot(wx - f.x, wy - f.y);
+    const baseSpeed = s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1);
+    const targetSpeed = Math.min(baseSpeed, wd * 2.2);
+    this._steerCurve(
+      f,
+      wx,
+      wy,
+      targetSpeed,
+      dt,
+      (coiled ? 4.5 : 3.8) / wf,
+      (coiled ? 4.0 : 3.0) / wf,
+    );
     this._contain(f);
-    this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5);
+    const speedNow = Math.hypot(f.vx, f.vy);
+    if (coiled || speedNow < 6 * this.u) {
+      this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5);
+    } else {
+      this._orient(f, f.vx, f.vy, dt, 4.5);
+    }
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {

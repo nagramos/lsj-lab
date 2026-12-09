@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROD_TIP } from '../src/physics-lsj.js';
-import { FishManager, FishState, TRAITS } from '../src/fish-ai.js';
+import { FishManager, FishState, TRAITS, TURN_RATE, facing } from '../src/fish-ai.js';
 import { WORLD } from '../src/camera.js';
 
 const bounds = { left: 80, right: WORLD.width - 60, top: WORLD.waterY, bottom: WORLD.height - 30 };
@@ -235,3 +235,77 @@ test('A4: se o jig some durante a hesitação, o peixe não ataca no vazio', () 
   fm.update(dt, IDLE, bounds);
   assert.notEqual(f.state, FishState.HOOKED);
 });
+
+// ---------- virada suave e curva fora da briga (patrulha e investigação) ----------
+test('patrulha: inversão de rumo faz curva suave sem salto brusco de vx ou face', () => {
+  const fm = world(11);
+  const f = predators(fm).find((p) => p.species === 'xareu');
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  const v0 = SPECIES.xareu.speed * fm.u;
+  Object.assign(f, {
+    x: 1100, y: 600, vx: v0, vy: 0, flipX: false, face: 1,
+    tx: 400, ty: 600, glideT: 0, cooldown: 1e9, stateTime: 0,
+  });
+
+  let prevVx = f.vx;
+  let prevFace = facing(f);
+  let maxDv = 0;
+  let maxVy = 0;
+  for (let i = 0; i < 120; i++) {
+    fm.update(dt, IDLE, bounds);
+    assert.equal(f.state, FishState.PATROL);
+    maxDv = Math.max(maxDv, Math.abs(f.vx - prevVx));
+    maxVy = Math.max(maxVy, Math.abs(f.vy));
+    assert.ok(Math.abs(facing(f) - prevFace) <= TURN_RATE * dt + 1e-9, 'face respeita TURN_RATE');
+    prevVx = f.vx;
+    prevFace = facing(f);
+  }
+  assert.ok(maxDv < 12, `salto máximo de vx por frame: ${maxDv.toFixed(2)}`);
+  assert.ok(maxVy > 15, `virada em curva deve gerar componente vertical (maxVy=${maxVy.toFixed(1)})`);
+  assert.ok(f.vx < 0 && facing(f) < 0, 'completou a virada para a esquerda');
+});
+
+test('patrulha: espécie mais pesada vira mais devagar que espécie leve', () => {
+  const measureHeadingTurn = (species) => {
+    const fm = world(12);
+    const f = predators(fm).find((p) => p.species === species);
+    for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+    const v0 = SPECIES[species].speed * fm.u;
+    Object.assign(f, {
+      x: 1100, y: 600, vx: v0, vy: 0, flipX: false, face: 1,
+      tx: 400, ty: 600, glideT: 0, cooldown: 1e9, stateTime: 0,
+    });
+    for (let i = 0; i < 20; i++) fm.update(dt, IDLE, bounds);
+    return Math.abs(Math.atan2(f.vy, f.vx));
+  };
+  const lightTurn = measureHeadingTurn('sororoca');
+  const heavyTurn = measureHeadingTurn('olho_de_boi');
+  assert.ok(lightTurn > heavyTurn, `sororoca (${lightTurn.toFixed(2)}) > olho-de-boi (${heavyTurn.toFixed(2)})`);
+});
+
+test('investigação: entrada de costas vira progressivamente (vx/face) e ainda chega ao bote', () => {
+  const fm = world(13);
+  const f = predators(fm).find((p) => p.species === 'xareu');
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  const jig = { state: 'JERK', x: 800, y: 600, appeal: 1 };
+  const v0 = SPECIES.xareu.speed * fm.u;
+  Object.assign(f, {
+    x: jig.x + 170, y: jig.y, vx: v0, vy: 0, flipX: false, face: 1,
+    interest: 1.2, patience: 1, speedFactor: 1, cooldown: 0,
+  });
+  fm._setState(f, FishState.INVESTIGATE);
+
+  let prevVx = f.vx;
+  let prevFace = facing(f);
+  let maxDv = 0;
+  for (let i = 0; i < 180 && f.state === FishState.INVESTIGATE; i++) {
+    fm.update(dt, jig, bounds);
+    maxDv = Math.max(maxDv, Math.abs(f.vx - prevVx));
+    assert.ok(Math.abs(facing(f) - prevFace) <= TURN_RATE * dt + 1e-9, 'face respeita TURN_RATE na investigação');
+    prevVx = f.vx;
+    prevFace = facing(f);
+  }
+  assert.ok(maxDv < 15, `salto máximo de vx por frame: ${maxDv.toFixed(2)}`);
+  assert.equal(f.state, FishState.STRIKE, 'chegou ao bote normalmente');
+});
+
