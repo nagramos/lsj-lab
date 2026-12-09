@@ -843,10 +843,7 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
   };
   const jerk = () => {
     if (fishManager.getFightInfo()) return;
-    if (fishManager.onHookAction()) {
-      fishManager.setReeling(true);
-      return;
-    }
+    if (fishManager.onHookAction()) return;
     if (jig.state !== JigState.FALL && jig.state !== JigState.JERK) return;
     const { hit, timing } = rhythm.press();
     ui.rhythmFeedback(hit ? 'ÓTIMO!' : (timing === 'cedo' ? 'CEDO' : 'TARDE'), hit);

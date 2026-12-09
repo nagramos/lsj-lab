@@ -59,19 +59,20 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   const boxBtn = el('button', 'lsj-pill');
   boxBtn.type = 'button';
   boxBtn.setAttribute('aria-label', 'Abrir caixa de pesca');
-  const muteBtn = el('button', 'lsj-pill round', '🔊');
+  const muteBtn = el('button', 'lsj-pill round icon-btn');
   muteBtn.type = 'button';
   muteBtn.setAttribute('aria-label', 'Mutar / desmutar áudio');
+  const paintMute = () => {
+    muteBtn.innerHTML = `<img src="${UI_ART}/btn-sound${muted ? '-off' : ''}.png" alt="">`;
+  };
   const right = el('div', 'lsj-hud-right');
   right.appendChild(muteBtn);
   // A10: vibração opcional (só aparece onde o aparelho vibra)
   if (vibrate?.supported) {
-    const vibBtn = el('button', 'lsj-pill round');
+    const vibBtn = el('button', 'lsj-pill round icon-btn');
     vibBtn.type = 'button';
     const paint = () => {
-      // Pacote 9: ícone em traço branco (o emoji laranja sumia no fundo); riscado = desligada
-      vibBtn.innerHTML = `<svg class="vib${vibrate.enabled ? '' : ' off'}" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/>`
-        + `<path d="M4.5 9v6M2 10.5v3M19.5 9v6M22 10.5v3"/>${vibrate.enabled ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
+      vibBtn.innerHTML = `<img src="${UI_ART}/btn-vibrate${vibrate.enabled ? '' : '-off'}.png" alt="">`;
       vibBtn.setAttribute('aria-pressed', String(vibrate.enabled));
       vibBtn.setAttribute('aria-label', vibrate.enabled ? 'Vibração ligada' : 'Vibração desligada');
     };
@@ -89,9 +90,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   root.appendChild(topWrap);
 
   let muted = false;
+  paintMute();
   muteBtn.addEventListener('click', () => {
     muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
+    paintMute();
     onMuteToggle(muted);
   });
 
@@ -237,11 +239,13 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     + '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
     + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
     + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span>'
-    + '<span class="hz lo" aria-hidden="true">≈</span><span class="hz hi" aria-hidden="true">⚠</span></div>'
+    + '<span class="hz lo" aria-hidden="true">≈</span><span class="hz hi" aria-hidden="true">⚠</span>'
+    + '<span class="needle"></span></div>'
     + '<div class="stam"><i></i></div>');
   const tDist = tensionEl.querySelector('.lsj-fight-meta .dist');
   const tState = tensionEl.querySelector('.lsj-fight-meta .state');
   const tFill = tensionEl.querySelector('.fill');
+  const tNeedle = tensionEl.querySelector('.needle');
   const tTag = tensionEl.querySelector('.hd b');
   const tStam = tensionEl.querySelector('.stam i');
   root.appendChild(rhythmEl); // ao lado do jig: dá para ver o jig e o ritmo juntos
@@ -487,31 +491,51 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     },
     /** Briga: zonas frouxa (<20%), segura e risco (>85%) + energia do peixe + distância/estado. */
     setTension({ tension, stamina, jumping, running = false, distance = 0 }) {
-      tFill.style.width = `${Math.round(tension * 100)}%`;
-      const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
+      const pct = Math.round(tension * 100);
+      tFill.style.width = `${pct}%`;
+      tNeedle.style.left = `${pct}%`;
+      const high = tension > 0.85;
+      const slack = tension < 0.2;
+      const color = high ? '#ef4444' : (slack ? '#f59e0b' : '#3ddc97');
       tFill.style.background = color;
       tFill.style.color = color;
-      tFill.classList.toggle('danger', tension > 0.85);
-      tFill.classList.toggle('slack', tension < 0.2);
+      tFill.classList.toggle('danger', high);
+      tFill.classList.toggle('slack', slack);
       tStam.style.width = `${Math.round(stamina * 100)}%`;
       const meters = Math.max(1, Math.round(distance / 14));
       tDist.textContent = `📍 ~${meters} m`;
-      const pumpReady = !jumping && (!running || stamina < 0.35);
+      const danger = jumping || high;
+      const pumpReady = !danger && !slack && (!running || stamina < 0.35);
       btnPump.classList.toggle('ready', pumpReady);
-      let stateText = '⚡ Saltando! Ceda';
-      let stateCls = 'state warn';
-      if (!jumping) {
-        if (running && stamina >= 0.35) { stateText = '💨 Correndo'; stateCls = 'state warn'; }
-        else if (stamina < 0.28) { stateText = '😮‍💨 Cansado — Puxe!'; stateCls = 'state go'; }
-        else { stateText = '🎣 Brecha: Puxe!'; stateCls = 'state go'; }
+      let stateText = '🎣 Brecha — Puxe!';
+      let stateCls = 'state go';
+      let tag = 'ideal: zona verde';
+      let bad = false;
+      if (jumping) {
+        stateText = '⚡ Saltando! Ceda';
+        stateCls = 'state warn';
+        tag = 'segure CEDER';
+        bad = true;
+      } else if (high) {
+        stateText = '⚠ Risco de estourar!';
+        stateCls = 'state warn';
+        tag = 'segure CEDER';
+        bad = true;
+      } else if (slack) {
+        stateText = '〰 Linha frouxa';
+        stateCls = 'state warn';
+        tag = 'segure RECOLHER';
+        bad = true;
+      } else if (running && stamina >= 0.35) {
+        stateText = '💨 Correndo';
+        stateCls = 'state warn';
+        tag = 'mantenha na zona verde';
+      } else if (stamina < 0.28) {
+        stateText = '😮‍💨 Cansado — Puxe!';
+        tag = 'toque PUXAR / RECOLHER';
       }
       if (tState.textContent !== stateText) tState.textContent = stateText;
       if (tState.className !== stateCls) tState.className = stateCls;
-      let tag = 'ideal: zona verde';
-      let bad = false;
-      if (jumping) { tag = '⚠ salto: ceda a linha!'; bad = true; }
-      else if (tension > 0.85) { tag = 'risco de estourar: ceda'; bad = true; }
-      else if (tension < 0.2) { tag = 'frouxa: recolha'; bad = true; }
       if (tTag.textContent !== tag) tTag.textContent = tag;
       tTag.classList.toggle('bad', bad);
       tensionEl.classList.toggle('jump', Boolean(jumping));

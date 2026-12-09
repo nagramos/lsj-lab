@@ -29,6 +29,8 @@ export const CSS = `
 .lsj-pill svg.vib.off{stroke:#9fb3bd}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
 .lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.lsj-pill.round.icon-btn{width:42px;height:42px;border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-pill.round.icon-btn img{width:42px;height:42px;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px #0008)}
 .lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .lsj-readout{text-align:right}
 .lsj-depth-pill{display:none;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
@@ -252,9 +254,9 @@ export const CSS = `
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 10px}
 .lsj-panel:empty{display:none}
-/* grade fixa de 3 colunas: RECOLHER sempre à esquerda, ação de vara (JERK/FISGAR/PUXAR) sempre à direita, CEDER surge no centro */
-.lsj-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:start;max-width:390px;margin:0 auto}
-.lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
+/* grade fixa de 1 linha e 3 colunas: RECOLHER sempre à esquerda, ação de vara (JERK/FISGAR/PUXAR) sempre à direita, CEDER no centro */
+.lsj-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:10px;align-items:start;max-width:390px;margin:0 auto}
+.lsj-btn{position:relative;min-width:0;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
   border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:auto;
@@ -266,20 +268,19 @@ export const CSS = `
 .lsj-btn.big{min-height:60px;font-size:15px}
 .lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
-.lsj-btn.steel{border:none;background:none;box-shadow:none;min-height:auto;padding:2px 6px;gap:4px;backdrop-filter:none;-webkit-backdrop-filter:none}
-.lsj-btn.steel::before{content:"";display:block;width:62px;height:62px;background-position:center;background-repeat:no-repeat;background-size:contain;flex:none;transition:transform .1s,filter .15s}
-.lsj-btn.steel.big::before{width:70px;height:70px}
+.lsj-btn.steel{border:none;background:none;box-shadow:none;min-height:auto;padding:2px 4px;gap:4px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-btn.steel::before{content:"";display:block;width:64px;height:64px;background-position:center;background-repeat:no-repeat;background-size:contain;flex:none;transition:transform .1s,filter .15s}
+.lsj-btn.steel.big::before{width:74px;height:74px}
 .lsj-btn.steel svg{display:none}
 .lsj-btn.steel span,.lsj-btn.steel small{position:relative;z-index:1;line-height:1.1;text-shadow:0 1px 3px #000,0 0 6px #000c;pointer-events:none}
 .lsj-btn.steel span{font-size:13px;letter-spacing:.4px}
 .lsj-btn.steel.b-cast::before{background-image:url('./assets/ui/btn-cast.png')}
-.lsj-btn.steel.b-jerk::before,.lsj-btn.steel.b-pump::before{background-image:url('./assets/ui/btn-jerk.png')}
-/* espelhados na horizontal: frente do molinete e seta de CEDER apontam para a direita (direção do peixe/fuga) */
-.lsj-btn.steel.b-reel::before,.lsj-btn.steel.b-fightreel::before{background-image:url('./assets/ui/btn-reel.png');transform:scaleX(-1)}
-.lsj-btn.steel.b-give::before{background-image:url('./assets/ui/btn-give.png');transform:scaleX(-1)}
+.lsj-btn.steel.b-jerk::before{background-image:url('./assets/ui/btn-jerk.png')}
+.lsj-btn.steel.b-pump::before{background-image:url('./assets/ui/btn-pump.png')}
+.lsj-btn.steel.b-reel::before,.lsj-btn.steel.b-fightreel::before{background-image:url('./assets/ui/btn-reel.png')}
+.lsj-btn.steel.b-give::before{background-image:url('./assets/ui/btn-give.png')}
 .lsj-btn.steel.on{background:none;transform:none}
-.lsj-btn.steel.on::before{transform:translateY(2px) scale(.96);filter:brightness(1.12)}
-.lsj-btn.steel.b-reel.on::before,.lsj-btn.steel.b-fightreel.on::before,.lsj-btn.steel.b-give.on::before{transform:scaleX(-1) translateY(2px) scale(.96)}
+.lsj-btn.steel.on::before{transform:translateY(2px) scale(.95);filter:brightness(1.12)}
 .lsj-btn:disabled{opacity:.5}
 .lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1;grid-row:1}
 .lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=strike] .b-reel,
@@ -288,8 +289,9 @@ export const CSS = `
 .lsj-dock[data-mode=water] .b-jerk,.lsj-dock[data-mode=strike] .b-jerk,
 .lsj-dock[data-mode=fight] .b-pump{display:flex;grid-column:3;grid-row:1}
 .lsj-dock[data-mode=strike] .b-jerk{animation:none}
-.lsj-dock[data-mode=strike] .b-jerk::before{animation:lsj-strike-steel .35s infinite alternate}
-@keyframes lsj-strike-steel{to{filter:drop-shadow(0 0 10px #ffd75e) drop-shadow(0 0 4px #ffd75e)}}
+.lsj-dock[data-mode=strike] .b-jerk::before{background-image:url('./assets/ui/btn-strike.png');transform:scale(1.08);animation:lsj-strike-steel .35s infinite alternate}
+.lsj-dock[data-mode=strike] .b-jerk span{color:var(--ui-gold)}
+@keyframes lsj-strike-steel{to{transform:scale(1.14);filter:drop-shadow(0 0 14px #ffd13b) drop-shadow(0 0 6px #ff9f1c)}}
 .lsj-dock[data-mode=fight] .b-pump.ready::before{filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
 /* guia transparente da 1ª fisgada (fundo translúcido, peixe e botões visíveis) */
 .lsj-fight-guide{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
@@ -310,9 +312,9 @@ export const CSS = `
 .lsj-fg-col{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;
   background:rgba(255,255,255,.04);border:1px solid rgba(125,211,252,.18);border-radius:12px;padding:8px 4px}
 .lsj-fg-col .fg-ico{display:block;width:54px;height:54px;background-position:center;background-repeat:no-repeat;background-size:contain;flex:none}
-.lsj-fg-col .fg-ico.reel{background-image:url('./assets/ui/btn-reel.png');transform:scaleX(-1)}
-.lsj-fg-col .fg-ico.give{background-image:url('./assets/ui/btn-give.png');transform:scaleX(-1)}
-.lsj-fg-col .fg-ico.pump{background-image:url('./assets/ui/btn-jerk.png')}
+.lsj-fg-col .fg-ico.reel{background-image:url('./assets/ui/btn-reel.png')}
+.lsj-fg-col .fg-ico.give{background-image:url('./assets/ui/btn-give.png')}
+.lsj-fg-col .fg-ico.pump{background-image:url('./assets/ui/btn-pump.png')}
 .lsj-fg-col b{font-size:12px;font-weight:900;letter-spacing:.3px;color:#fff}
 .lsj-fg-col small{font-size:10.5px;line-height:1.25;color:var(--ui-dim)}
 .lsj-fg-card .go{margin-top:2px;border:1.5px solid #ffd9cf88;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;
@@ -334,16 +336,17 @@ export const CSS = `
 .lsj-tension .hd b.bad{color:#ff8a78}
 .lsj-tension .bar{position:relative;height:18px;border-radius:10px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .lsj-tension.jump .bar{border-color:#ffd75e;box-shadow:0 0 12px rgba(255,215,94,.45)}
-.lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
-.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:10px 4px 4px 10px;background:#3ddc97;box-shadow:0 0 12px currentColor}
-.lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
-/* A10: perigo não só por cor — hachura nas pontas, ícone e padrão no preenchimento */
+.lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d77 0 20%,#259957cc 20% 85%,#e74935aa 85%);opacity:.8}
+.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:10px 4px 4px 10px;background:#3ddc97;opacity:.34}
+.lsj-tension .needle{position:absolute;top:-1px;bottom:-1px;width:5px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff,0 0 3px #000;transform:translateX(-50%);z-index:4;pointer-events:none}
+.lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9;z-index:3}
+/* A10: perigo não só por cor — hachura nas pontas e ícone */
 .lsj-tension .hz{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:11px;font-weight:900;
   color:#fff;text-shadow:0 0 3px #000;z-index:2;pointer-events:none}
-.lsj-tension .hz.lo{left:0;width:20%;background:repeating-linear-gradient(90deg,#0000 0 5px,#ffffff2e 5px 7px)}
-.lsj-tension .hz.hi{right:0;width:15%;background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff47 4px 7px)}
-.lsj-tension .fill.slack{background-image:repeating-linear-gradient(90deg,#0000 0 5px,#0006 5px 7px)!important}
-.lsj-tension .fill.danger{background-image:repeating-linear-gradient(135deg,#0000 0 4px,#0007 4px 7px)!important}
+.lsj-tension .hz.lo{left:0;width:20%;background:repeating-linear-gradient(90deg,#0000 0 5px,#ffffff24 5px 7px)}
+.lsj-tension .hz.hi{right:0;width:15%;background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff36 4px 7px)}
+.lsj-tension .fill.slack{background-image:repeating-linear-gradient(90deg,#0000 0 5px,#0004 5px 7px)!important}
+.lsj-tension .fill.danger{background-image:repeating-linear-gradient(135deg,#0000 0 4px,#0004 4px 7px)!important}
 .lsj-tension .stam{height:6px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
 .lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
 
