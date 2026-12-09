@@ -6,11 +6,22 @@ import { ROD_TIP } from './physics-lsj.js';
 
 export const ROD = Object.freeze({
   base: { x: 112, y: 344 }, // cabo apoiado nas pedras do costão, rente à água: o caniço sobe até a ponteira
+  idleTip: { x: 136, y: 134 }, // pronto para arremessar: caniço na vertical
+  backTip: { x: 52, y: 172 },  // carregando o arremesso: caniço inclina e verga para trás
   rest: 5,       // px de curva parado (o blank já tem um pouco de arco)
-  power: 26,     // px a mais com a força do arremesso no máximo
+  power: 34,     // px a mais com a força do arremesso no máximo
   tension: 48,   // px a mais com a tensão da briga no máximo
   jerk: 16,      // px no puxão do jerk
 });
+
+/** Ponteira do caniço antes do arremesso: vertical parado e inclinando para trás conforme carrega. */
+export function idleRodTip(power = 0) {
+  const p = Math.min(1, Math.max(0, power || 0));
+  return {
+    x: ROD.idleTip.x + (ROD.backTip.x - ROD.idleTip.x) * p,
+    y: ROD.idleTip.y + (ROD.backTip.y - ROD.idleTip.y) * p,
+  };
+}
 
 /** Quanto o caniço verga (px no meio), a partir da carga do momento. */
 export function rodBend({ power = 0, tension = 0, jerk = 0 } = {}) {

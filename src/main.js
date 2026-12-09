@@ -15,7 +15,7 @@ import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
-import { rodBend, rodCurve } from './rod.js';
+import { rodBend, rodCurve, idleRodTip, ROD } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
 import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
@@ -420,10 +420,11 @@ async function start() {
         syncProgress();
         ui.setContract(view);
         // Respiro visual para o jogador ver a palavra de pincel ("NA CAIXA!" / "ESPÉCIE NOVA!") antes do card
-        const delayMs = isNew || rec.newRecord ? 1650 : 1300;
+        const delayMs = isNew || rec.newRecord ? 3000 : 2500;
         const extra = { isNew, isRecord: rec.newRecord };
         const openNow = () => showCatchCard(e, extra);
-        catchSkip = () => openNow();
+        const armedAt = performance.now() + 450;
+        catchSkip = () => { if (performance.now() >= armedAt) openNow(); };
         window.addEventListener('pointerdown', catchSkip, true);
         catchTimer = setTimeout(openNow, delayMs);
       } else if (e.type === 'escaped') {
@@ -444,19 +445,15 @@ async function start() {
   const line = new Graphics();
   const rod = new Graphics(); // A13b: caniço vergando (só visual)
   let bendNow = rodBend();
+  const rodTipNow = { ...idleRodTip(0) };
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const glow = new Graphics();
   glow.blendMode = 'add';
   const lureGlow = createGlowView(); // Pacote 8: halo das cores glow (atrás da isca)
   world.addChild(water.back, fishLayer, rod, line, glow, lureGlow, jigView, water.front);
   const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
-  // Os peixes nunca aparecem atrás da barra de força/tensão nem dos botões: máscara em coordenadas de tela.
-  const fishMask = new Graphics();
-  let maskBottom = -1;
-  let maskWidth = 0;
-  fishLayer.mask = fishMask;
 
-  app.stage.addChild(world, fishMask);
+  app.stage.addChild(world);
 
   const camera = new Camera25D();
   for (const { node, factor } of water.parallaxLayers) camera.addLayer(node, factor);
@@ -474,9 +471,10 @@ async function start() {
     const fight = fishManager.getFightInfo();
     if (!fight) {
       jig.update(dt);
-      if (jig.state === JigState.IDLE) { // caniço: ao carregar, o jig é puxado para trás
-        jig.x = ROD_TIP.x - 70 * ctl.power;
-        jig.y = ROD_TIP.y + 40 + 25 * ctl.power;
+      if (jig.state === JigState.IDLE) { // caniço na vertical parado; ao carregar, inclina para trás e alonga a linha
+        const idleTip = idleRodTip(ctl.power);
+        jig.x = idleTip.x - 8 - 34 * ctl.power;
+        jig.y = idleTip.y + 42 + 46 * ctl.power;
       }
     } else {
       // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
@@ -519,11 +517,15 @@ async function start() {
       glow.clear();
       glow.visible = false;
     }
-    drawLine(line, jig, Boolean(fight));
+    const tipGoal = !fight && jig.state === JigState.IDLE ? idleRodTip(ctl.power) : ROD_TIP;
+    const tipK = Math.min(1, dt * 14 || 1);
+    rodTipNow.x += (tipGoal.x - rodTipNow.x) * tipK;
+    rodTipNow.y += (tipGoal.y - rodTipNow.y) * tipK;
+    drawLine(line, jig, Boolean(fight), rodTipNow);
     const jerkLoad = jig.state === JigState.JERK ? Math.max(0, 1 - jig.stateTime / 0.4) : 0;
     const bendWant = rodBend({ power: ctl.power, tension: fight ? fight.tension : 0, jerk: jerkLoad });
     bendNow += (bendWant - bendNow) * Math.min(1, dt * 12 || 1); // mola curta: o blank não teleporta
-    drawRod(rod, rodCurve(bendNow, fight ? { x: fight.hookX, y: fight.hookY } : jig));
+    drawRod(rod, rodCurve(bendNow, fight ? { x: fight.hookX, y: fight.hookY } : jig, ROD.base, rodTipNow));
 
     const camTarget = fight ?? jig;
     camera.resize(app.screen.width, app.screen.height);
@@ -533,11 +535,6 @@ async function start() {
     const inset = app.screen.height - cut;
     // suaviza a troca de modo (a base do HUD muda de altura) para a câmera não dar tranco
     camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * Math.min(1, dt * 10) : inset;
-    if (Math.abs(cut - maskBottom) > 0.5 || maskWidth !== app.screen.width) {
-      maskBottom = cut;
-      maskWidth = app.screen.width;
-      fishMask.clear().rect(-50, -50, maskWidth + 100, cut + 50).fill(0xffffff);
-    }
     camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);
@@ -640,15 +637,15 @@ function drawRod(g, { base, ctrl, tip }) {
     .circle(tip.x, tip.y, 1.1).fill({ color: 0xffffff, alpha: 0.95 });
 }
 
-function drawLine(line, jig, tautFight = false) {
+function drawLine(line, jig, tautFight = false, tip = ROD_TIP) {
   const noseX = jig.x - Math.cos(jig.angle) * NOSE;
   const noseY = jig.y - Math.sin(jig.angle) * NOSE;
   // barriga na queda, linha esticada no jerk, recolhimento e briga
   const taut = tautFight || jig.state === JigState.JERK || jig.state === JigState.RETRIEVE;
   const sag = jig.state === JigState.IDLE || taut ? 0 : 60;
   line.clear()
-    .moveTo(ROD_TIP.x, ROD_TIP.y)
-    .quadraticCurveTo((ROD_TIP.x + noseX) / 2, (ROD_TIP.y + noseY) / 2 + sag, noseX, noseY)
+    .moveTo(tip.x, tip.y)
+    .quadraticCurveTo((tip.x + noseX) / 2, (tip.y + noseY) / 2 + sag, noseX, noseY)
     .stroke({ width: 1.6, color: 0xffffff, alpha: 0.7 });
 }
 
