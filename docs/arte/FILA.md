@@ -452,6 +452,19 @@ Keep exactly the same shape, size, eye, rings, hooks, feathers, art style and an
 Transparent background. No text, no shadow. 1536x1024.
 ```
 
+## Bloco G — Botões de molinete premium (09/12)
+Inspirados no acabamento de molinete topo de linha (alumínio usinado, prata polida, filete dourado), **sem marca, logo ou nome**. Já existe uma versão em CSS no jogo (`.lsj-ui.metal` em `src/ui.js`; `?vidro` volta ao estilo antigo). As imagens só entram se ficarem melhores que o CSS no celular.
+
+### G1 · Knob redondo (mudo, vibração)  `[ ]`
+- **Anexar:** nada
+- **Arquivo:** `assets/ui/btn-knob.png` · **Final:** 160×160, ícone branco desenhado por cima no jogo
+```text
+Draw one round button for a mobile fishing game, seen straight from the top.
+It looks like the drag knob of a premium spinning reel: polished silver machined aluminum with fine circular lathe rings, a knurled grip edge, and a thin gold anodized ring.
+The center is a flat dark gunmetal circle, empty, about half the diameter.
+No logo, no brand, no text, no icon. Soft light from the top left. Transparent background. 1024x1024.
+```
+
 ## Fora da fila
 - **Sardinha:** `assets/peixes/sardinha.png` já está no estilo e com fundo transparente. Sem pedido novo, a menos que precise de poses ou cardume.
 - **Cenários acima d'água** (`costao-*`, `praia-arrebentacao`): já seguem o estilo; nada a refazer.

@@ -44,8 +44,8 @@ const CSS = `
 .lsj-pill:disabled{opacity:.55}
 .lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:220px}
 .lsj-pill small.ct.done{color:#3ddc97}
-.lsj-pill svg.vib{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lsj-pill svg.vib.off{stroke:#9fb3bd}
+.lsj-pill.round svg{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-pill.round svg.off{stroke:#9fb3bd}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
 .lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
 .lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -271,6 +271,44 @@ const CSS = `
 .lsj-btn.go{box-shadow:0 0 0 4px #3ddc97,0 0 28px #3ddc97;background:linear-gradient(180deg,#3ddc97,#1f9d66);border-color:#c9ffe6}
 .lsj-btn.go small{font-weight:900;font-size:12px}
 
+/* ---------- Botões "molinete premium" (metal usinado, prata e dourado). ?vidro volta ao vidro escuro ---------- */
+.lsj-ui.metal{--m-face:conic-gradient(from 210deg,#f4f6f8,#8e98a0 12%,#e7ebee 25%,#6c7780 38%,#f8fafb 50%,#87919a 63%,#dfe4e7 75%,#707b84 88%,#f4f6f8);
+  --m-lathe:repeating-radial-gradient(circle,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.06) 1px 2px,transparent 2px 3px);
+  --m-brush:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.05) 1px 2px,transparent 2px 4px);
+  --m-gun:linear-gradient(180deg,#7b858d 0%,#48525a 40%,#2a3238 52%,#353e45 78%,#4d575f 100%);
+  --m-gold:linear-gradient(180deg,#fff0bf 0%,#e9c769 26%,#bf9634 50%,#d9b555 72%,#9a7424 100%);
+  --m-gold-line:#c9a24a}
+/* knob redondo (mudo, vibração): tampa de fricção vista de cima, borda serrilhada, poço escuro para o ícone branco */
+.lsj-ui.metal .lsj-pill.round{position:relative;isolation:isolate;width:46px;height:46px;border:0;
+  background:radial-gradient(circle,#1d252b 0 47%,#0a0e11 50%,rgba(0,0,0,0) 52%),var(--m-lathe),var(--m-face);
+  box-shadow:0 4px 10px #000a,inset 0 0 0 1.5px var(--m-gold-line),inset 0 0 0 3px #0006;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-ui.metal .lsj-pill.round::before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(#3b4349 0 5deg,#b9c1c6 5deg 10deg);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));
+          mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px))}
+.lsj-ui.metal .lsj-pill.round svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lsj-ui.metal .lsj-pill.round svg.off{stroke:#aab6bd}
+.lsj-ui.metal .lsj-pill.round:active{transform:translateY(1px) rotate(12deg)}
+/* placas: alumínio escovado grafite com filete dourado (secundárias) */
+.lsj-ui.metal .lsj-btn,.lsj-ui.metal .lsj-pill:not(.round),.lsj-ui.metal .lsj-catch .next button,.lsj-ui.metal .lsj-back,.lsj-ui.metal .lsj-end-exp button{
+  position:relative;background:var(--m-brush),var(--m-gun);border:1px solid #0b0f12;color:#f4f7f9;text-shadow:0 1px 1px #000c;
+  box-shadow:0 4px 12px #0009,inset 0 1px 0 #ffffff70,inset 0 -1px 0 #0009,inset 0 0 0 2px rgba(220,228,234,.16);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-ui.metal .lsj-btn::after,.lsj-ui.metal .lsj-cta::after{content:"";position:absolute;inset:4px;border-radius:12px;
+  border:1px solid rgba(201,162,74,.6);pointer-events:none}
+.lsj-ui.metal .lsj-btn small{opacity:.9}
+/* ação principal: dourado champanhe anodizado */
+.lsj-ui.metal .lsj-btn.accent,.lsj-ui.metal .lsj-cta,.lsj-ui.metal .lsj-catch .next .go{position:relative;
+  background:var(--m-brush),var(--m-gold);border:1px solid #4d380b;color:#241803;text-shadow:0 1px 0 #fff6;
+  box-shadow:0 4px 12px #0009,0 0 14px rgba(233,199,105,.35),inset 0 1px 0 #fffbe8,inset 0 -1px 0 #5a420e,inset 0 0 0 2px rgba(255,255,255,.18)}
+.lsj-ui.metal .lsj-btn.accent::after,.lsj-ui.metal .lsj-cta::after{border-color:rgba(60,42,8,.45)}
+.lsj-ui.metal .lsj-btn.on{transform:translateY(2px);filter:brightness(.82);
+  box-shadow:0 1px 4px #000a,inset 0 2px 6px #0008}
+.lsj-ui.metal .lsj-btn.accent.on{filter:brightness(.88);box-shadow:0 1px 4px #000a,0 0 22px rgba(255,224,140,.7),inset 0 2px 6px #5a420e88}
+.lsj-ui.metal .lsj-btn.go{background:var(--m-brush),linear-gradient(180deg,#b9ffe0,#3ddc97 40%,#1f9d66);color:#06301c;
+  box-shadow:0 0 0 3px #3ddc97,0 0 26px #3ddc97,inset 0 1px 0 #fff}
+.lsj-ui.metal .lsj-btn.go::after{border-color:#06301c55}
+
 /* barra de força */
 .lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
 .lsj-power .hd b{color:var(--ui-gold)}
@@ -291,7 +329,9 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
-  if (!new URLSearchParams(location.search).has('molduras')) root.classList.add('glass');
+  const qs = new URLSearchParams(location.search);
+  if (!qs.has('molduras')) root.classList.add('glass');
+  if (!qs.has('vidro')) root.classList.add('metal'); // botões de molinete premium (?vidro = estilo antigo)
   for (const k of FRAME_TYPES) root.style.setProperty(`--frame-${k}`, `url("${UI_ART}/frame-${k}.png")`);
   // baixa as letras e ícones antes: a primeira vez não aparece vazia
   for (const w of ['fisgue', 'otimo', 'salto', 'cortou', 'enroscou', 'escapou', 'na-caixa', 'especie-nova']) { const im = new Image(); im.src = wordSrc(w); }
@@ -321,7 +361,9 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   const boxBtn = el('button', 'lsj-pill');
   boxBtn.type = 'button';
   boxBtn.setAttribute('aria-label', 'Abrir caixa de pesca');
-  const muteBtn = el('button', 'lsj-pill round', '🔊');
+  const SPEAKER = (off) => '<svg viewBox="0 0 24 24"' + (off ? ' class="off"' : '') + '><path d="M4 9h4l5-4v14l-5-4H4z"/>'
+    + (off ? '<path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>';
+  const muteBtn = el('button', 'lsj-pill round', SPEAKER(false));
   muteBtn.type = 'button';
   muteBtn.setAttribute('aria-label', 'Mutar / desmutar áudio');
   const right = el('div', 'lsj-hud-right');
@@ -347,7 +389,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   let muted = false;
   muteBtn.addEventListener('click', () => {
     muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.innerHTML = SPEAKER(muted);
     onMuteToggle(muted);
   });
 
