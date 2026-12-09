@@ -99,10 +99,11 @@ export function createBoxRenderer({
     if (box.contract.text) inner.appendChild(contractLine(box.contract));
 
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
+    const spotRow = el('div', 'lsj-spot-row');
     const scn = el('div', 'lsj-scn');
     for (const s of scenarios) {
       const look = LIGHT_LOOK[box.lights[s.id]] || LIGHT_LOOK.golden;
-      const b = el('button', box.scenario === s.id ? 'sel' : '', `<i class="lsj-scn-bg"></i><span>${s.name}<small>${look.icon} ${look.name} • ${s.sub}</small></span>`);
+      const b = el('button', box.scenario === s.id ? 'sel' : '', `<i class="lsj-scn-bg"></i><span>${s.name}<small>${s.sub}</small></span>`);
       b.type = 'button';
       const bg = b.querySelector('.lsj-scn-bg');
       bg.style.backgroundImage = `url(${s.img})`;
@@ -111,12 +112,13 @@ export function createBoxRenderer({
       b.addEventListener('click', () => { box.scenario = s.id; renderBox(); });
       scn.appendChild(b);
     }
-    inner.appendChild(scn);
+    spotRow.appendChild(scn);
+    spotRow.appendChild(el('div', 'lsj-weather-spot',
+      `<span class="lsj-ws-ic" aria-hidden="true">${spotLook.icon}</span>`
+      + `<div class="lsj-ws-tx"><b>${spotLook.name}</b><small>${spotLook.hint}</small></div>`));
+    inner.appendChild(spotRow);
 
-    inner.appendChild(el('div', 'lsj-weather-bar',
-      `<span><b>${spotLook.icon} ${spotLook.name}</b> · ${spotLook.hint}</span>`));
-
-    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas por modelo</span><b>${remaining()} / ${boxSize}</b>`));
+    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas por modelo</span><b>${remaining()} / ${boxSize} restantes</b>`));
 
     if (box.locked) {
       const lockBanner = el('div', 'lsj-lock-banner',
@@ -135,6 +137,7 @@ export function createBoxRenderer({
     }
 
     const tray = el('div', `lsj-tray${box.locked ? ' locked' : ''}`);
+    const contractTextLow = !box.contract.done && box.contract.text ? box.contract.text.toLowerCase() : '';
     for (const model of Object.values(MODELS)) {
       const items = jigs.map((jg, i) => ({ jg, i })).filter(({ jg }) => jg.model === model.id);
       if (!items.length) continue;
@@ -142,8 +145,10 @@ export function createBoxRenderer({
       const row = el('div', 'lsj-model-row');
       const selInModel = items.findIndex(({ i }) => i === box.jig);
       const activeIdx = selInModel >= 0 ? selInModel : 0;
+      const isGoalModel = contractTextLow && contractTextLow.includes(model.name.toLowerCase());
+      const goalBadge = isGoalModel ? '<span class="lsj-car-goal" title="Pedido no objetivo atual">🎯</span>' : '';
       const head = el('div', 'lsj-car-head',
-        `<div class="lsj-car-title">${model.name} · ${model.grams} g <small>${selInModel >= 0 ? items[selInModel].jg.color : `${items.length} cores`}</small></div>`);
+        `<div class="lsj-car-title">${model.name} · ${model.grams} g ${goalBadge}</div>`);
       const nav = el('div', 'lsj-car-nav');
       const prevBtn = el('button', '', '‹');
       prevBtn.type = 'button';
@@ -163,10 +168,10 @@ export function createBoxRenderer({
           ? `<span class="lsj-jig-art has-blade"><img class="jig-body" src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}"><img class="jig-blade" src="./assets/jigs/blade-spin.png" alt=""></span>`
           : `<img src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}">`;
         const card = el('button', `lsj-car-item${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
-          `${tagHtml}${artHtml}`
-          + `<span class="cname">${jg.color}</span>`);
+          `${artHtml}${tagHtml}`);
         card.type = 'button';
         card.title = `${jg.name} — ${jg.color}`;
+        card.setAttribute('aria-label', `${jg.name} ${jg.color}${pct !== 0 ? ` (${pct > 0 ? `+${pct}%` : `${pct}%`})` : ''}`);
         card.disabled = box.locked || box.lost[i];
         card.addEventListener('click', () => {
           box.scrollByModel[model.id] = track.scrollLeft;
@@ -206,23 +211,27 @@ export function createBoxRenderer({
       });
     }
 
-    tray.appendChild(el('div', 'lsj-tray-foot',
-      `<span>${box.locked ? 'Jig em campo: recolha para trocar' : 'Arraste para o lado para ver as cores'}</span>`
-      + `<span>Perdeu 1 = −1 isca</span>`));
+    tray.appendChild(el('div', `lsj-tray-foot${box.locked ? '' : ' end'}`,
+      (box.locked ? '<span>Jig em campo: recolha para trocar</span>' : '')
+      + '<span>Perdeu 1 = −1 isca</span>'));
     inner.appendChild(tray);
 
     const [fall, reach, vib] = j.bars;
     inner.appendChild(el('div', 'lsj-card',
-      `<div class="lsj-jig-desc"><b>${j.name} ${j.grams} g</b> (${j.color}) — ${j.note}.</div>`
+      `<div class="lsj-jig-desc"><b>${j.name} ${j.grams} g</b></div>`
       + lightNote(j)
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
 
     const leaderBtn = el('button', `lsj-leader-btn${box.leader ? ' on' : ''}`,
-      `<span class="lsj-leader-tx"><span>🪢 Líder reforçado</span>`
-      + `<small>${box.leader ? '<b>Ativo</b> · corte da Sororoca 35% → 10% · −15% janela de fisgada' : 'Líder padrão · reduz corte da Sororoca, mas deixa peixes mais desconfiados'}</small></span>`
-      + `<span class="lsj-leader-pill">${box.leader ? 'ON' : 'OFF'}</span>`);
+      `<div class="lsj-leader-body">`
+      + `<div class="lsj-leader-head"><span>🪢 Líder reforçado</span>`
+      + `<span class="lsj-switch" aria-hidden="true"><i></i><b>${box.leader ? 'ON' : 'OFF'}</b></span></div>`
+      + `<div class="lsj-leader-metrics">`
+      + `<div class="lsj-lm gain"><span>🛡️ Corte Sororoca</span><b>${box.leader ? '35% → 10%' : '35% risco'}</b><i><u style="width:${box.leader ? 90 : 35}%"></u></i></div>`
+      + `<div class="lsj-lm loss"><span>⏱️ Janela fisgada</span><b>${box.leader ? '−15% tempo' : 'Normal'}</b><i><u style="width:${box.leader ? 70 : 100}%"></u></i></div>`
+      + `</div></div>`);
     leaderBtn.type = 'button';
     leaderBtn.disabled = box.locked;
     leaderBtn.setAttribute('aria-pressed', String(box.leader));
