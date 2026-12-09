@@ -221,6 +221,7 @@ async function start() {
       showSkyArt(scenario, jig.light);
       lightLayers.forEach((n) => { n.tint = LIGHT_LOOK[jig.light].tint; });
       jigView.tint = softTint(LIGHT_LOOK[jig.light].tint);
+      bladeView.tint = jigView.tint;
       applyJig(pick);
       paused = false;
       tip('idle');
@@ -284,6 +285,7 @@ async function start() {
   const jigTextures = Object.fromEntries(await Promise.all(
     LURES.map(async (l) => [l.id, await track(Assets.load(`./assets/jigs/${l.id}.png`))]),
   ));
+  const bladeSpinTex = await track(Assets.load('./assets/jigs/blade-spin.png'));
   const fishTextures = {
     xareu: xareuTex,
     robalo_flecha: robaloTex,
@@ -504,10 +506,19 @@ async function start() {
   let bendNow = rodBend();
   const rodTipNow = { ...idleRodTip(0) };
   const jigView = createJigView(jigTextures[LURES[0].id]);
+  const bladeView = new Sprite(bladeSpinTex);
+  bladeView.anchor.set(0.08, 0.5);
+  const bladeScale = (NOSE * 0.72) / bladeSpinTex.width;
+  bladeView.scale.set(bladeScale);
+  bladeView.visible = false;
+  let bladeSpin = 0;
+  const bladeFlash = createGlowView();
+  bladeFlash.tint = 0xfff4cc;
+  bladeFlash.visible = false;
   const glow = new Graphics();
   glow.blendMode = 'add';
   const lureGlow = createGlowView(); // Pacote 8: halo das cores glow (atrás da isca)
-  world.addChild(water.back, fishLayer, targetLayer, rod, line, glow, lureGlow, jigView, water.front);
+  world.addChild(water.back, fishLayer, targetLayer, rod, line, glow, lureGlow, bladeView, jigView, bladeFlash, water.front);
   const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
 
   app.stage.addChild(world);
@@ -558,8 +569,40 @@ async function start() {
     // Pacote 9: a folha gira de lado na queda e no recolhimento (Slow Jig bem mais que o Short)
     const rolling = !fight && (jig.state === JigState.FALL || jig.state === JigState.RETRIEVE) && !jig.onBottom;
     jigView.scale.y = jigView.scale.x * (rolling ? Math.max(0.25, jig.roll ?? 1) : 1);
-    // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
+    // Blade Jig (Makippa): lâmina traseira gira proporcional à velocidade e dispara flash de luz
     const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
+    const showBlade = jig.profileId === 'blade' && !fight && jig.state !== JigState.IDLE;
+    bladeView.visible = showBlade;
+    if (showBlade) {
+      const cos = Math.cos(jig.angle);
+      const sin = Math.sin(jig.angle);
+      const tailX = jig.x + cos * NOSE * 0.92;
+      const tailY = jig.y + sin * NOSE * 0.92;
+      bladeView.position.set(tailX, tailY);
+      const spinning = !jig.onBottom && (jig.state === JigState.FALL || jig.state === JigState.JERK || jig.state === JigState.RETRIEVE);
+      if (spinning) {
+        bladeSpin += dt * (6 + Math.min(34, jig.speed * 0.14));
+        const flip = Math.cos(bladeSpin);
+        bladeView.rotation = jig.angle + 0.14 * Math.sin(bladeSpin);
+        bladeView.scale.set(bladeScale, bladeScale * Math.max(0.18, Math.abs(flip)) * (flip < 0 ? -1 : 1));
+        const glint = inWater ? Math.pow(Math.max(0, Math.abs(flip) - 0.72) / 0.28, 2) : 0;
+        const lightK = 0.4 + 0.6 * Math.min(1.2, LIGHT_LOOK[jig.light]?.rays ?? 1);
+        const flashAlpha = 0.75 * glint * lightK * Math.min(1, 0.4 + jig.speed / 220);
+        bladeFlash.visible = flashAlpha > 0.02;
+        if (bladeFlash.visible) {
+          bladeFlash.position.set(tailX + cos * 10, tailY + sin * 10);
+          bladeFlash.scale.set((38 * (0.7 + 0.5 * glint)) / 128);
+          bladeFlash.alpha = flashAlpha;
+        }
+      } else {
+        bladeView.rotation = jig.angle;
+        bladeView.scale.set(bladeScale);
+        bladeFlash.visible = false;
+      }
+    } else {
+      bladeFlash.visible = false;
+    }
+    // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
     const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
     lureGlow.visible = gs > 0.01;
     if (lureGlow.visible) {

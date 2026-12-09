@@ -101,6 +101,15 @@ const SLOW_COLORS = [ // tabela aprovada pelo Nik em 08/12
   c(6, 'Prata', 'cintila', 1.15, 1.05, 0.95, 0.85),
 ];
 
+const BLADE_COLORS = [ // Megabass MAKIPPA 30g (assets/jigs/blade-1..6.png + blade-spin.png)
+  c(1, 'Sardinha prata', 'cintila', 1.15, 1.05, 0.95, 0.85),
+  c(2, 'Pink Iwashi', 'reflexo', 1.15, 1.1, 0.95, 0.85),
+  c(3, 'Rosa fluorescente', 'sólida', 1.05, 1.05, 1.1, 0.9),
+  c(4, 'Akakin dourado', 'sólida', 1.1, 1.15, 1.0, 0.85),
+  c(5, 'Lilás holográfica', 'reflexo', 1.15, 1.1, 0.95, 0.8),
+  c(6, 'Zebra glow', 'glow', 0.9, 1.0, 1.1, 1.2),
+];
+
 // Campos de cada modelo:
 //   fall      queda: sinkSpeed (px/s), flutterWidth (px), flutterSpeed (rad/s), leaf 0..1, tilt (rad), settle 0..1
 //   jerk      puxada: vx, vy (px/s), time (s)
@@ -138,6 +147,19 @@ export const MODELS = Object.freeze({
     lure: { JERK: 0.85, FALL: 1.25, RETRIEVE: 1.0 },
     species: { xareu: 0.75, robalo_flecha: 1.2, sororoca: 0.95, olho_de_boi: 1.25 }, // Pacote 10: sororoca 0.65→0.95, olho_de_boi 1.6→1.25
     bars: [0.35, 0.85, 0.9],
+  },
+  blade: {
+    id: 'blade', name: 'Blade Jig', grams: 30, art: 'blade', colors: BLADE_COLORS,
+    note: 'lâmina traseira gira e pisca flash na queda e no recolhimento contínuo (Makippa)',
+    fall: { sinkSpeed: 78, flutterWidth: 16, flutterSpeed: 3.4, leaf: 0.18, tilt: 0.35, settle: 0.5 },
+    jerk: { vx: -195, vy: -110, time: 0.45 },
+    retrieve: { speed: 190, wobble: 0.18, freq: 14, sway: 14 },
+    roll: { fall: 0.18, retrieve: 0.14 },
+    rhythm: { span: 2.8, steps: [[0.9, 1.5], [1.0, 1.7]], label: 'lift + recolher' },
+    cast: [1380, 1660],
+    lure: { JERK: 0.9, FALL: 1.05, RETRIEVE: 1.45 },
+    species: { xareu: 1.2, robalo_flecha: 1.15, sororoca: 1.35, olho_de_boi: 0.8 },
+    bars: [0.65, 0.9, 0.85],
   },
 });
 
