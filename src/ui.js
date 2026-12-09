@@ -213,10 +213,12 @@ const CSS = `
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
 .lsj-btn.steel{border:none;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:contain;box-shadow:none;min-height:76px;backdrop-filter:none;-webkit-backdrop-filter:none}
 .lsj-btn.steel.big{min-height:84px}
-.lsj-btn.steel svg,.lsj-btn.steel span,.lsj-btn.steel small{opacity:0;pointer-events:none}
+.lsj-btn.steel svg{display:none}
+.lsj-btn.steel span,.lsj-btn.steel small{position:relative;z-index:1;text-shadow:0 1px 3px #000,0 0 6px #000c;pointer-events:none}
 .lsj-btn.steel.b-cast{background-image:url('./assets/ui/btn-cast.png')}
 .lsj-btn.steel.b-jerk{background-image:url('./assets/ui/btn-jerk.png')}
 .lsj-btn.steel.b-reel,.lsj-btn.steel.b-fightreel{background-image:url('./assets/ui/btn-reel.png')}
+.lsj-btn.steel.b-give{background-image:url('./assets/ui/btn-give.png')}
 .lsj-btn.steel.on{transform:translateY(2px);filter:brightness(1.12)}
 .lsj-btn:disabled{opacity:.5}
 .lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
@@ -589,7 +591,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   const btnJerk = hold('steel b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
     down: () => handlers.onJerk?.(),
   });
-  const btnGive = hold('b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
+  const btnGive = hold('steel b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
     down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
   });
   const btnFightReel = hold('steel big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
