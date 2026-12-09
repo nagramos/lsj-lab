@@ -507,13 +507,12 @@ async function start() {
   const rodTipNow = { ...idleRodTip(0) };
   const jigView = createJigView(jigTextures[LURES[0].id]);
   const bladeView = new Sprite(bladeSpinTex);
-  bladeView.anchor.set(0.08, 0.5);
-  const bladeScale = (NOSE * 0.72) / bladeSpinTex.width;
+  bladeView.anchor.set(0.06, 0.48); // girador esquerdo do blade-spin.png (220×105)
+  const bladeScale = (NOSE * 0.85) / bladeSpinTex.width;
   bladeView.scale.set(bladeScale);
   bladeView.visible = false;
   let bladeSpin = 0;
   const bladeFlash = createGlowView();
-  bladeFlash.tint = 0xfff4cc;
   bladeFlash.visible = false;
   const glow = new Graphics();
   glow.blendMode = 'add';
@@ -569,38 +568,43 @@ async function start() {
     // Pacote 9: a folha gira de lado na queda e no recolhimento (Slow Jig bem mais que o Short)
     const rolling = !fight && (jig.state === JigState.FALL || jig.state === JigState.RETRIEVE) && !jig.onBottom;
     jigView.scale.y = jigView.scale.x * (rolling ? Math.max(0.25, jig.roll ?? 1) : 1);
-    // Blade Jig (Makippa): lâmina traseira gira proporcional à velocidade e dispara flash de luz
+    // Blade Jig (Makippa): corpo estável; a lâmina na argola traseira gira com a velocidade e pisca
     const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
     const showBlade = jig.profileId === 'blade' && !fight && jig.state !== JigState.IDLE;
     bladeView.visible = showBlade;
+    bladeFlash.visible = false;
     if (showBlade) {
       const cos = Math.cos(jig.angle);
       const sin = Math.sin(jig.angle);
-      const tailX = jig.x + cos * NOSE * 0.92;
-      const tailY = jig.y + sin * NOSE * 0.92;
+      // argola em (447, 110.6) do blade-1.png (450×292) = local (+0.96, −0.15)·NOSE, seguindo o roll da isca
+      const ly = -NOSE * 0.15 * (jigView.scale.y / jigView.scale.x);
+      const tailX = jig.x + cos * NOSE * 0.96 - sin * ly;
+      const tailY = jig.y + sin * NOSE * 0.96 + cos * ly;
       bladeView.position.set(tailX, tailY);
       const spinning = !jig.onBottom && (jig.state === JigState.FALL || jig.state === JigState.JERK || jig.state === JigState.RETRIEVE);
       if (spinning) {
-        bladeSpin += dt * (6 + Math.min(34, jig.speed * 0.14));
+        // giro ∝ velocidade: vivo no recolhimento, calmo na queda
+        const k = jig.state === JigState.RETRIEVE ? 0.17 : 0.1;
+        bladeSpin += dt * Math.min(36, 4 + jig.speed * k);
         const flip = Math.cos(bladeSpin);
-        bladeView.rotation = jig.angle + 0.14 * Math.sin(bladeSpin);
+        bladeView.rotation = jig.angle + 0.09 * Math.sin(bladeSpin * 0.5);
         bladeView.scale.set(bladeScale, bladeScale * Math.max(0.18, Math.abs(flip)) * (flip < 0 ? -1 : 1));
-        const glint = inWater ? Math.pow(Math.max(0, Math.abs(flip) - 0.72) / 0.28, 2) : 0;
-        const lightK = 0.4 + 0.6 * Math.min(1.2, LIGHT_LOOK[jig.light]?.rays ?? 1);
-        const flashAlpha = 0.75 * glint * lightK * Math.min(1, 0.4 + jig.speed / 220);
-        bladeFlash.visible = flashAlpha > 0.02;
-        if (bladeFlash.visible) {
-          bladeFlash.position.set(tailX + cos * 10, tailY + sin * 10);
-          bladeFlash.scale.set((38 * (0.7 + 0.5 * glint)) / 128);
+        // flash nítido só quando a lâmina fica de frente (|flip| > 0,8), proporcional à luz do cenário
+        const glint = inWater ? Math.pow(Math.max(0, Math.abs(flip) - 0.8) / 0.2, 3) : 0;
+        const lightK = 0.35 + 0.65 * Math.min(1.2, LIGHT_LOOK[jig.light]?.rays ?? 1);
+        const flashAlpha = 0.85 * glint * lightK * Math.min(1, 0.4 + jig.speed / 220);
+        if (flashAlpha > 0.02) {
+          const half = NOSE * 0.42; // meio da lâmina
+          bladeFlash.visible = true;
+          bladeFlash.tint = jig.lureId === 'blade-4' ? 0xffe8a3 : 0xf5fbff; // Akakin dourado reflete quente
+          bladeFlash.position.set(tailX + Math.cos(bladeView.rotation) * half, tailY + Math.sin(bladeView.rotation) * half);
+          bladeFlash.scale.set((34 * (0.7 + 0.5 * glint)) / 128);
           bladeFlash.alpha = flashAlpha;
         }
       } else {
         bladeView.rotation = jig.angle;
         bladeView.scale.set(bladeScale);
-        bladeFlash.visible = false;
       }
-    } else {
-      bladeFlash.visible = false;
     }
     // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
     const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
@@ -818,8 +822,18 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
       fishManager.setReeling(held);
       return;
     }
+    const before = jig.state;
     if (held) jig.startRetrieve();
     else jig.stopRetrieve();
+    // stop-and-go (Blade Jig): só conta quando o recolhimento começou/parou de verdade
+    if (!rhythm.stopGo || jig.state === before) return;
+    if (!held) { rhythm.onRetrieveStop(); return; }
+    const res = rhythm.onRetrieveStart();
+    if (!res) return;
+    ui.rhythmFeedback(res.hit ? 'ÓTIMO!' : (res.timing === 'cedo' ? 'CEDO' : 'TARDE'), res.hit);
+    jig.appeal = rhythm.appeal;
+    if (res.hit) fx.flash = 1;
+    ui.setRhythm({ ...rhythmView(rhythm), flash: res.hit });
   };
   const jerk = () => {
     if (fishManager.getFightInfo()) return;
