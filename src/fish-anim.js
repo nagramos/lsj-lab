@@ -65,8 +65,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 //        e a cauda estala para o outro lado, amortecendo em `time` s.
 //  STRIKE_FX: no bote o corpo estica (sx) e afina (sy), e a cabeça inclina para onde o peixe mergulha/sobe.
 // Pacote 9: mais forte (no celular não aparecia) e a chicotada também sai a cada arrancada da briga.
-export const KICK = Object.freeze({ time: 0.6, amp: 0.2, bend: 0.09, cycles: 1.6 });
-export const STRIKE_FX = Object.freeze({ sx: 0.2, sy: 0.12, lean: 0.08, rate: 10 });
+// Pacote 10: o Nik ainda não via no celular. A chicotada não é mais reduzida pela pose desenhada
+// (artScale cortava para 25%), ficou mais ampla e o bote estica mais; main.js solta bolhas na arrancada e no bote.
+export const KICK = Object.freeze({ time: 0.7, amp: 0.28, bend: 0.12, cycles: 1.6 });
+export const STRIKE_FX = Object.freeze({ sx: 0.3, sy: 0.15, lean: 0.12, rate: 12 });
 
 // Pacote 9: quanto cada espécie ondula (1 = padrão). A sororoca é longa e fina: precisa de mais onda para aparecer.
 export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85 });
@@ -84,6 +86,7 @@ export class FishAnim {
     this.strikeK = 0;  // 0 → 1 enquanto está no bote (estica e inclina)
     this.lean = 0;
     this.prevBurst = false;
+    this.burstNow = false; // true só no frame em que a arrancada começa (main.js solta bolhas)
   }
 
   /** Dispara a chicotada de cauda (também chamada sozinha pelo update na troca de estado). */
@@ -107,7 +110,8 @@ export class FishAnim {
     this.pose = pose;
     // arrancada: entrou em fuga, começou um rasante ou uma corrida na briga
     const burst = state === 'FLEE' || raiding || (hooked && running);
-    if (burst && !this.prevBurst) this.startKick(Math.sin(2 * Math.PI * (this.t + this.phase)) >= 0 ? -1 : 1);
+    this.burstNow = burst && !this.prevBurst;
+    if (this.burstNow) this.startKick(Math.sin(2 * Math.PI * (this.t + this.phase)) >= 0 ? -1 : 1);
     this.prevBurst = burst;
     this.kick = Math.max(0, this.kick - dt / KICK.time);
     const ks = Math.min(1, STRIKE_FX.rate * dt);
@@ -144,7 +148,7 @@ export class FishAnim {
     }
     // bote: cabeça inclina para onde o peixe vai (y para baixo = mergulho)
     const lean = this.lean * clamp(u + 0.5, 0, 1) ** 2;
-    return (wave + arch + head + kick) * this.artScale + lean;
+    return (wave + arch + head) * this.artScale + kick + lean;
   }
 }
 

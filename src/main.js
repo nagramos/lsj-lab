@@ -85,6 +85,18 @@ function createFishView(species, fishTextures, poseTextures = {}) {
   return container;
 }
 
+// Pacote 10: bolhas da arrancada e do bote (definido quando a água existe)
+let fishBubbles = null;
+
+/** Ponta da cauda do peixe no mundo e para onde a cauda empurra a água. */
+function tailOf(f) {
+  const len = (SPECIES[f.species]?.len || 64) * (f.scale / (SPECIES[f.species]?.scale || 1));
+  const face = (f.face ?? (f.flipX ? -1 : 1)) < 0 ? -1 : 1;
+  const cx = Math.cos(f.angle) * face;
+  const cy = Math.sin(f.angle) * face;
+  return { x: f.x - cx * len * 0.5, y: f.y - cy * len * 0.5, dx: -cx, dy: -cy };
+}
+
 /** Aplica pose e deformação de um frame ao peixe. */
 function animateFishView(view, f, dt) {
   const fa = view.fishAnim;
@@ -92,6 +104,15 @@ function animateFishView(view, f, dt) {
   const pose = poseFor(f);
   const art = fa.poses[pose];
   fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
+  if (fishBubbles) {
+    if (fa.anim.burstNow) { const t = tailOf(f); fishBubbles(t.x, t.y, 12, t.dx, t.dy); }
+    // rastro do bote: poucas bolhas atrás da cauda enquanto ataca
+    if (pose === 'strike' && !f.hooked && (fa.trailT = (fa.trailT || 0) - dt) <= 0) {
+      fa.trailT = 0.05;
+      const t = tailOf(f);
+      fishBubbles(t.x, t.y, 2, t.dx * 0.5, t.dy * 0.5);
+    }
+  }
   const tex = art || fa.swim;
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
@@ -293,6 +314,7 @@ async function start() {
     skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t, skyArtHorizon(scenario, light)); });
   };
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
+  fishBubbles = (x, y, n, dx, dy) => water.bubble(x, y, n, dx, dy);
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {

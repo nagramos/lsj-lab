@@ -117,6 +117,7 @@ export class WaterScene {
     this.rayGain = 1; // luz do cenário: sol forte, nublado fraco, noite sem raios
     this.particles = [];
     this.drops = [];
+    this.bubbles = []; // Pacote 10: bolhas da arrancada e do bote dos peixes
 
     this.#buildSky();
     this.#buildColumn();
@@ -371,6 +372,15 @@ export class WaterScene {
     }
   }
 
+  /** Pacote 10: bolhas soltas pela cauda (arrancada) ou rastro do bote. dir = para onde a cauda empurra a água. */
+  bubble(x, y, n = 8, dirX = 0, dirY = 0) {
+    if (this.bubbles.length > 160) return;
+    for (let i = 0; i < n; i++) {
+      this.bubbles.push({ x: x + rand(-6, 6), y: y + rand(-6, 6), vx: dirX * rand(40, 140) + rand(-25, 25), vy: dirY * rand(40, 140) + rand(-30, 10),
+        r: rand(1.8, 4.2), life: rand(0.5, 1.1), t: 0 });
+    }
+  }
+
   update(dt) {
     this.time += dt;
     this.waterShader.resources.water.uniforms.uTime = this.time;
@@ -399,6 +409,18 @@ export class WaterScene {
       d.y += d.vy * dt;
       if (d.vy > 0 && d.y > WATER) this.drops.splice(i, 1);
       else this.splashes.circle(d.x, d.y, d.r).fill({ color: 0xe8fbff, alpha: 0.9 });
+    }
+    for (let i = this.bubbles.length - 1; i >= 0; i--) {
+      const b = this.bubbles[i];
+      b.t += dt;
+      const k = Math.exp(-3 * dt);
+      b.vx *= k;
+      b.vy = b.vy * k - 60 * dt; // sobem
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.t >= b.life || b.y < WATER + 2) { this.bubbles.splice(i, 1); continue; }
+      const a = 0.75 * (1 - b.t / b.life);
+      this.splashes.circle(b.x, b.y, b.r * (1 + 0.4 * b.t)).stroke({ width: 1.2, color: 0xe8fbff, alpha: a });
     }
   }
 }

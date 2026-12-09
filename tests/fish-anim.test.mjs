@@ -134,3 +134,17 @@ test('A7: no bote a cabeça inclina para o lado do mergulho', () => {
   };
   assert.ok(head(250) > 0.02 && head(-250) < -0.02);
 });
+
+test('Pacote 10: a chicotada não é reduzida pela pose desenhada e marca o frame da arrancada', async () => {
+  const { FishAnim } = await import('../src/fish-anim.js');
+  const peak = (hasArt) => {
+    const a = new FishAnim(0);
+    a.update(1 / 60, 'swim', { hasArt, state: 'PATROL' });
+    a.update(1 / 60, 'swim', { hasArt, state: 'FLEE' });
+    assert.equal(a.burstNow, true);
+    let m = 0;
+    for (let i = 0; i < 20; i++) { a.update(1 / 60, 'swim', { hasArt, state: 'FLEE' }); m = Math.max(m, Math.abs(a.offset(-0.5))); }
+    return m;
+  };
+  assert.ok(peak(true) > peak(false) * 0.6, `${peak(true)} vs ${peak(false)}`);
+});
