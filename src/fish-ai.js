@@ -134,7 +134,7 @@ export const FLEE = Object.freeze({
  */
 export const APPROACH = Object.freeze({
   ambush: { speed: 1.3, dx: 0.7, dy: 0.9, hesitate: [0.25, 0.5], ramp: 0.2 },
-  chase: { speed: 2.2, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
+  chase: { speed: 1.55, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
 });
 const APPROACH_OF = Object.freeze({
   robalo_flecha: APPROACH.ambush, olho_de_boi: APPROACH.ambush,
@@ -502,7 +502,7 @@ export class FishManager {
       if (this.rng() < PATROL.arriveGlide) f.glideT = this._rand(...PATROL.glide);
     }
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt);
+    this._orient(f, f.vx, f.vy, dt, 4);
 
     if (this._maybeRaid(f)) return;
 
@@ -596,9 +596,9 @@ export class FishManager {
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
     const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
     this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
-      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 6 : 4);
+      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 4 : 2.5);
     this._contain(f);
-    this._orient(f, jig.x - f.x, jig.y - f.y, dt);
+    this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
@@ -667,14 +667,14 @@ export class FishManager {
   _flee(f, dt) {
     const u = this.u;
     const t = f.stateTime;
-    const v0 = SPECIES[f.species].speed * 2.5 * trait(f, 'speedFactor') * u;
+    const v0 = Math.min(SPECIES[f.species].speed * 2.1, 260) * trait(f, 'speedFactor') * u;
     const speed = v0 * Math.max(FLEE.floor, Math.exp(-t / FLEE.tau));
     const theta = lerp(FLEE.angle[0], FLEE.angle[1], Math.min(1, t / FLEE.turn));
     const down = clamp((f.ty - f.y) / (60 * u), -1, 1); // para de descer ao chegar no refúgio
     const dir = f.fleeDir || 1;
-    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 4);
+    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 3);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt);
+    this._orient(f, f.vx, f.vy, dt, 5);
     if (t > FLEE.duration) {
       this._newPatrolTarget(f);
       this._setState(f, FishState.PATROL);

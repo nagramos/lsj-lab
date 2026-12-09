@@ -117,7 +117,10 @@ export class FishAnim {
     this.lean += (leanT - this.lean) * ks;
     const base = pose === 'swim' && hooked ? MODES.fight : MODES[pose] || MODES.swim;
     const target = { ...base };
-    if (pose === 'swim' && !hooked) target.freq = 1.0 + clamp(speed, 0, 400) / 120; // mais rápido, mais batida
+    if (pose === 'swim' && !hooked) {
+      target.freq = 0.9 + clamp(speed, 0, 350) / 130; // mais rápido, mais batida
+      target.amp = base.amp * (0.65 + 0.75 * clamp(speed / 220, 0, 1));
+    }
     const k = Math.min(1, 9 * dt);
     for (const key of Object.keys(target)) this.cur[key] += (target[key] - this.cur[key]) * k;
     this.artScale += ((hasArt ? 0.25 : 1) - this.artScale) * k;
