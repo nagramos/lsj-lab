@@ -11,12 +11,15 @@ export const WORLD_EXT = Object.freeze({ left: -400, right: 2320, top: -600, bot
 // horizon puxa o enquadramento vertical para a linha d'água (0 = só o jig).
 // Zoom < 1 abre o plano além do mundo: o cenário desenha faixas extras de céu
 // e água (WORLD_EXT) e a câmera nunca mostra nada fora delas.
+// time (opcional): segundos da transição AO ENTRAR no plano (zoom e horizonte juntos).
+// FALL e JERK têm o mesmo enquadramento: o jigging alterna os dois a cada toque e
+// qualquer diferença viraria um "bombeamento" de zoom.
 const SHOTS = {
   IDLE:     { zoom: 0.8,  horizon: 0.75 }, // pronto p/ arremessar: costão, céu e água
   CAST:     { zoom: 0.62, horizon: 0.8 },  // panorama durante o voo do jig
-  FALL:     { zoom: 1.6,  horizon: 0.0 },
-  JERK:     { zoom: 1.5,  horizon: 0.0 },
-  RETRIEVE: { zoom: 1.3,  horizon: 0.3 },
+  FALL:     { zoom: 1.55, horizon: 0.0, time: 1.6 }, // entrada na água: fecha devagar
+  JERK:     { zoom: 1.55, horizon: 0.0, time: 1.6 },
+  RETRIEVE: { zoom: 1.4,  horizon: 0.2, time: 1.4 },
   FIGHT:    { zoom: 1.3,  horizon: 0.2 },
 };
 
@@ -59,7 +62,7 @@ export class Camera25D {
     this.power = 0;       // força do arremesso (0..1): começa no jig e abre até o panorama
     this.insetBottom = 0; // px da base da tela reservados aos botões
     this.horizon = SHOTS.IDLE.horizon;
-    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
+    this.vel = { logZoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
     this.leadX = 0; // antecipação suavizada (A13a: a velocidade do jig cai de repente no splash)
     this.leadY = 0;
     this.leadTime = 0.35;
@@ -108,10 +111,16 @@ export class Camera25D {
   update(dt, target) {
     const shot = this.shotFor(target);
     dt = Math.min(dt, 0.05);
-    // zoom e enquadramento seguem molas: transições longas e sem quebra
-    smooth(this, 'zoom', shot.zoom, this.zoomTime, dt);
-    smooth(this, 'horizon', shot.horizon, this.zoomTime * 0.7, dt);
-    this.zoom = Math.max(this.minZoom, finite(this.zoom, 1));
+    // zoom e enquadramento seguem molas: transições longas e sem quebra.
+    // O zoom anda em escala log (0,62→1,55 parece uniforme, sem "puxão" no começo) e o
+    // horizonte usa o MESMO tempo: chegam juntos, sem o y correr na frente do zoom.
+    const shotTime = shot.time ?? this.zoomTime;
+    const minZoom = this.minZoom;
+    this.logZoom = Math.log(Math.max(minZoom, finite(this.zoom, 1)));
+    smooth(this, 'logZoom', Math.log(Math.max(minZoom, shot.zoom)), shotTime, dt);
+    this.zoom = Math.max(minZoom, finite(Math.exp(this.logZoom), 1));
+    if (this.zoom === minZoom && this.vel.logZoom < 0) this.vel.logZoom = 0;
+    smooth(this, 'horizon', shot.horizon, shotTime, dt);
 
     smooth(this, 'leadX', finite(target.vx, 0) * this.lookAhead, this.leadTime, dt);
     smooth(this, 'leadY', finite(target.vy, 0) * this.lookAhead, this.leadTime, dt);
@@ -119,8 +128,11 @@ export class Camera25D {
     this.leadY = finite(this.leadY, 0);
     const tx = finite(target.x, this.x) + this.leadX;
     const ty = finite(target.y, this.y) + this.leadY;
-    smooth(this, 'x', tx, this.followTime, dt);
-    smooth(this, 'y', ty + (WORLD.waterY - ty) * this.horizon, this.followTime, dt);
+    // limite "macio": o ALVO já vem preso ao mundo, então a mola desacelera até a borda
+    // em vez de bater nela; o #clampToWorld fica só como rede de segurança.
+    const soft = this.#clampPoint(tx, ty + (WORLD.waterY - ty) * this.horizon);
+    smooth(this, 'x', soft.x, this.followTime, dt);
+    smooth(this, 'y', soft.y, this.followTime, dt);
     this.#clampToWorld();
   }
 
@@ -129,7 +141,7 @@ export class Camera25D {
     const shot = this.shotFor(target);
     this.zoom = Math.max(this.minZoom, shot.zoom);
     this.horizon = shot.horizon;
-    this.vel = { zoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
+    this.vel = { logZoom: 0, x: 0, y: 0, horizon: 0, leadX: 0, leadY: 0 };
     this.leadX = 0;
     this.leadY = 0;
     this.x = target.x;
@@ -161,10 +173,22 @@ export class Camera25D {
     this.zoom = Math.max(this.minZoom, finite(this.zoom, 1));
     this.x = finite(this.x, WORLD.width / 2);
     this.y = finite(this.y, WORLD.height / 2);
-    if (!(this.scale > 0)) return; // canvas ainda sem tamanho
+    const c = this.#clampPoint(this.x, this.y);
+    // bateu no limite: zera a velocidade que empurra para fora, senão a mola guarda
+    // esse resto e devolve num tranco quando o zoom ou o estado mudam
+    if (c.x !== this.x && Math.sign(this.vel.x) === Math.sign(this.x - c.x)) this.vel.x = 0;
+    if (c.y !== this.y && Math.sign(this.vel.y) === Math.sign(this.y - c.y)) this.vel.y = 0;
+    this.x = c.x;
+    this.y = c.y;
+  }
+
+  #clampPoint(x, y) {
+    if (!(this.scale > 0)) return { x, y }; // canvas ainda sem tamanho
     const halfW = this.viewWidth / (2 * this.scale);
     const halfH = this.usableHeight / (2 * this.scale);
-    this.x = clampAxis(this.x, halfW, 0, WORLD.width, WORLD_EXT.left, WORLD_EXT.right);
-    this.y = clampAxis(this.y, halfH, 0, WORLD.height, WORLD_EXT.top, WORLD_EXT.bottom);
+    return {
+      x: clampAxis(x, halfW, 0, WORLD.width, WORLD_EXT.left, WORLD_EXT.right),
+      y: clampAxis(y, halfH, 0, WORLD.height, WORLD_EXT.top, WORLD_EXT.bottom),
+    };
   }
 }

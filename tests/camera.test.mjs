@@ -96,3 +96,31 @@ test('A14: viewRect cobre exatamente a área útil da tela (+ margem)', () => {
   assert.equal(m.left, r.left - 100);
   assert.equal(m.bottom, r.bottom + 100);
 });
+
+test('sem tranco na sequência CAST → FALL → fundo → JERK/RETRIEVE perto da borda', () => {
+  const cam = new Camera25D();
+  cam.resize(390, 844);
+  cam.insetBottom = 120;
+  cam.snap({ x: 300, y: 280, state: 'IDLE' });
+  const seq = [];
+  for (let i = 0; i < 60; i++) seq.push({ x: 300 + i * 25, y: 300, vx: 1500, vy: 0, state: 'CAST' });
+  for (let i = 0; i < 240; i++) seq.push({ x: 1800, y: 360 + Math.min(i * 4, 700), vx: 0, vy: i < 175 ? 240 : 0, state: 'FALL' });
+  for (let k = 0; k < 6; k++) {
+    for (let i = 0; i < 24; i++) seq.push({ x: 1800 - k * 40 - i, y: 1000 - i * 3, vx: -60, vy: -180, state: 'JERK' });
+    for (let i = 0; i < 30; i++) seq.push({ x: 1776 - k * 40, y: 930 + i, vx: 0, vy: 60, state: 'FALL' });
+  }
+  for (let i = 0; i < 200; i++) seq.push({ x: 1500 - i * 3, y: 950 - i * 2, vx: -180, vy: -120, state: 'RETRIEVE' });
+  const pts = [];
+  let worst = 0;
+  seq.forEach((t, n) => {
+    cam.insetBottom += ((t.state === 'CAST' ? 120 : 230) - cam.insetBottom) * (1 - Math.exp(-(1 / 60) / 0.4));
+    cam.update(1 / 60, t);
+    const s = cam.scale;
+    pts.push([960 * s - cam.x * s, 700 * s + cam.usableHeight / 2 - cam.y * s]);
+    if (n > 63 && pts.length >= 3) {
+      const [a, b, c] = pts.slice(-3);
+      worst = Math.max(worst, Math.hypot(c[0] - 2 * b[0] + a[0], c[1] - 2 * b[1] + a[1]));
+    }
+  });
+  assert.ok(worst < 3, `aceleração de tela ${worst.toFixed(2)} px/quadro²`);
+});
