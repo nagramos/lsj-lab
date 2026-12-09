@@ -21,10 +21,10 @@ export const DEFAULT_LIGHT = 'golden';
 //   css    filtro do card do ponto de pesca na Caixa
 //   weight chance no sorteio
 export const LIGHT_LOOK = Object.freeze({
-  sol: Object.freeze({ name: 'Sol', tint: 0xf4fbff, rays: 1.35, glow: 0.25, css: 'saturate(1.15) brightness(1.08)', weight: 0.3 }),
-  golden: Object.freeze({ name: 'Hora dourada', tint: 0xffffff, rays: 1.0, glow: 0.4, css: 'none', weight: 0.3 }),
-  nublado: Object.freeze({ name: 'Nublado', tint: 0xa7b2ba, rays: 0.3, glow: 0.65, css: 'saturate(.45) brightness(.82)', weight: 0.2 }),
-  noite: Object.freeze({ name: 'Noite', tint: 0x6478a3, rays: 0, glow: 1.0, css: 'saturate(.6) brightness(.55) hue-rotate(15deg)', weight: 0.2 }), // Pacote 9: clareada (estava escura demais no celular)
+  sol: Object.freeze({ name: 'Sol', icon: '☀️', hint: 'Xaréu e Sororoca ativos', tint: 0xf4fbff, rays: 1.35, glow: 0.25, css: 'saturate(1.15) brightness(1.08)', weight: 0.3 }),
+  golden: Object.freeze({ name: 'Hora dourada', icon: '🌅', hint: 'Todas as espécies em atividade', tint: 0xffffff, rays: 1.0, glow: 0.4, css: 'none', weight: 0.3 }),
+  nublado: Object.freeze({ name: 'Nublado', icon: '☁️', hint: 'Robalo e Olho-de-boi mais ativos', tint: 0xa7b2ba, rays: 0.3, glow: 0.65, css: 'saturate(.45) brightness(.82)', weight: 0.2 }),
+  noite: Object.freeze({ name: 'Noite', icon: '🌙', hint: 'Robalo caça no raso; glow brilha', tint: 0x6478a3, rays: 0, glow: 1.0, css: 'saturate(.6) brightness(.55) hue-rotate(15deg)', weight: 0.2 }), // Pacote 9: clareada (estava escura demais no celular)
 });
 
 // Pacote 9: céu (costão) e arte da praia pintados por luz. Só entram aqui os arquivos que já existem em
@@ -62,13 +62,17 @@ function rollOne(rng) {
 }
 
 /**
- * Luz de cada ponto de pesca nesta expedição. `need` = { light, scenario } do contrato:
- * se o contrato pede uma luz, ela aparece em pelo menos um ponto (no ponto pedido, se houver).
+ * Luz/clima de cada ponto de pesca nesta expedição. `need` = { light, scenario } do objetivo:
+ * se o objetivo pede uma luz, ela aparece em pelo menos um ponto (no ponto pedido, se houver).
  */
 export function rollLights(rng = Math.random, need = {}) {
-  const out = Object.fromEntries(Object.keys(SCENARIO_LIGHT).map((k) => [k, rollOne(rng)]));
+  const keys = Object.keys(SCENARIO_LIGHT);
+  const out = Object.fromEntries(keys.map((k) => [k, rollOne(rng)]));
+  if (keys.length > 1 && out[keys[0]] === out[keys[1]] && rng() < 0.75) {
+    const others = LIGHTS.filter((l) => l !== out[keys[0]]);
+    out[keys[1]] = others[Math.floor(rng() * others.length) % others.length];
+  }
   if (need.light && !Object.values(out).includes(need.light)) {
-    const keys = Object.keys(out);
     const k = need.scenario && out[need.scenario] ? need.scenario : keys[Math.floor(rng() * keys.length) % keys.length];
     out[k] = need.light;
   } else if (need.light && need.scenario && out[need.scenario] !== need.light) out[need.scenario] = need.light;

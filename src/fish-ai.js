@@ -47,6 +47,42 @@ export const SPECIES = Object.freeze({
   sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 220 },
 });
 
+// Diferenciação comportamental por clima/luz (sol, golden, nublado, noite):
+//   activity   multiplicador de atração/interesse
+//   depthShift deslocamento na coluna d'água (- = mais raso, + = mais fundo)
+//   window     multiplicador da janela de fisgada
+export const SPECIES_WEATHER = Object.freeze({
+  xareu: Object.freeze({
+    sol: Object.freeze({ activity: 1.25, depthShift: 0.06, window: 1.05 }),
+    golden: Object.freeze({ activity: 1.0, depthShift: 0.0, window: 1.0 }),
+    nublado: Object.freeze({ activity: 0.85, depthShift: 0.0, window: 0.95 }),
+    noite: Object.freeze({ activity: 0.6, depthShift: 0.1, window: 0.85 }),
+  }),
+  robalo_flecha: Object.freeze({
+    sol: Object.freeze({ activity: 0.65, depthShift: 0.12, window: 0.9 }),
+    golden: Object.freeze({ activity: 1.0, depthShift: 0.0, window: 1.0 }),
+    nublado: Object.freeze({ activity: 1.25, depthShift: -0.08, window: 1.1 }),
+    noite: Object.freeze({ activity: 1.35, depthShift: -0.12, window: 1.15 }),
+  }),
+  sororoca: Object.freeze({
+    sol: Object.freeze({ activity: 1.3, depthShift: -0.05, window: 1.05 }),
+    golden: Object.freeze({ activity: 1.0, depthShift: 0.0, window: 1.0 }),
+    nublado: Object.freeze({ activity: 0.85, depthShift: 0.06, window: 0.95 }),
+    noite: Object.freeze({ activity: 0.55, depthShift: 0.12, window: 0.85 }),
+  }),
+  olho_de_boi: Object.freeze({
+    sol: Object.freeze({ activity: 0.85, depthShift: 0.05, window: 0.95 }),
+    golden: Object.freeze({ activity: 1.0, depthShift: 0.0, window: 1.0 }),
+    nublado: Object.freeze({ activity: 1.25, depthShift: -0.08, window: 1.05 }),
+    noite: Object.freeze({ activity: 1.1, depthShift: -0.1, window: 1.0 }),
+  }),
+});
+
+const NEUTRAL_WEATHER = Object.freeze({ activity: 1, depthShift: 0, window: 1 });
+export function weatherMod(species, light = 'golden') {
+  return SPECIES_WEATHER[species]?.[light] || NEUTRAL_WEATHER;
+}
+
 // Onde o anzol prende (fração do comprimento do corpo; x>0 = rumo à boca, y>0 = barriga/lado).
 export const HOOK_TYPES = Object.freeze({
   mouth: { chance: 0.7, x: 0.47, y: 0.03 },
@@ -239,6 +275,7 @@ export class FishManager {
     this.time = 0;
     this.nextId = 1;
     this.attackPause = 0; // pausa global: nenhum predador começa a investigar enquanto > 0
+    this.light = 'golden';
   }
 
   /** true enquanto o jogador segura o toque/espaço durante a briga. */
@@ -284,6 +321,7 @@ export class FishManager {
     dt = clamp(dt || 0, 0, 0.05);
     this.bounds = waterBounds;
     this.u = (waterBounds.bottom - waterBounds.top) / 500;
+    if (jig?.light) this.light = jig.light;
     this.time += dt;
     this.dtLast = dt;
     this.attackPause = Math.max(0, this.attackPause - dt);
@@ -467,10 +505,20 @@ export class FishManager {
 
   // ---------- comportamento ----------
 
+  _zoneOf(f, s) {
+    const shift = weatherMod(f.species, this.light).depthShift;
+    return [clamp(s.zone[0] + shift, 0, 0.92), clamp(s.zone[1] + shift, 0.08, 1)];
+  }
+
+  _homeOf(f, s) {
+    const shift = weatherMod(f.species, this.light).depthShift;
+    return [clamp(s.home[0] + shift, 0.04, 0.92), clamp(s.home[1] + shift, 0.1, 0.98)];
+  }
+
   _newPatrolTarget(f) {
     const s = SPECIES[f.species];
     f.tx = this._rand(this.bounds.left, this.bounds.right);
-    f.ty = this._depthY(this._rand(...s.home));
+    f.ty = this._depthY(this._rand(...this._homeOf(f, s)));
   }
 
   _jigInWater(jig) {
@@ -515,7 +563,8 @@ export class FishManager {
 
     const appeal = this._appeal(f, s, jig);
     const depth = this._depthOf(jig.y);
-    if (!appeal || depth < s.zone[0] || depth > s.zone[1]) return;
+    const [zMin, zMax] = this._zoneOf(f, s);
+    if (!appeal || depth < zMin || depth > zMax) return;
     // isca do agrado da espécie (modelo da isca) é notada de mais longe
     const pref = jig.species?.[f.species] ?? 1;
     if (Math.hypot(jig.x - f.x, jig.y - f.y) > s.sense * this.u * pref) return;
@@ -614,10 +663,11 @@ export class FishManager {
     }
   }
 
-  /** Atração do jig sobre este peixe: fase × modelo da isca (fase e espécie) × cor na luz × ritmo × ousadia individual. */
+  /** Atração do jig sobre este peixe: fase × modelo da isca (fase e espécie) × cor na luz × clima × ritmo × ousadia individual. */
   _appeal(f, s, jig, bold = true) {
     const model = (jig.lure?.[jig.state] ?? 1) * (jig.species?.[f.species] ?? 1) * (jig.colorAppeal ?? 1);
-    return (s.triggers[jig.state] || 0) * model * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
+    const activity = weatherMod(f.species, jig?.light || this.light).activity;
+    return (s.triggers[jig.state] || 0) * model * activity * (jig.appeal || 1) * (bold ? trait(f, 'boldness') : 1) * (1 - (f.wariness || 0));
   }
 
   _giveUp(f) {
@@ -687,7 +737,8 @@ export class FishManager {
     // paciência individual: ±10% na duração da mordida (metade do desvio do traço)
     const p = f ? 1 + (trait(f, 'patience') - 1) * 0.5 : 1;
     const w = 1 - (f?.wariness || 0) * WARINESS.windowCut;
-    return s.window * p * w * (this.leader ? LEADER_WINDOW_FACTOR : 1);
+    const wm = f ? weatherMod(f.species, this.light).window : 1;
+    return s.window * p * w * wm * (this.leader ? LEADER_WINDOW_FACTOR : 1);
   }
 
   /** Chance de este peixe cortar a linha. `toothy: true` = sempre (sem líder). */
