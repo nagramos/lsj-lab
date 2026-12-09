@@ -8,10 +8,10 @@ import { RHYTHM_PROFILES } from '../src/rhythm.js';
 
 const SPECIES = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
 
-test('dois modelos, seis cores cada, todos os campos', () => {
-  assert.deepEqual(Object.keys(MODELS), ['short', 'slow']);
+test('três modelos, seis cores cada, todos os campos', () => {
+  assert.deepEqual(Object.keys(MODELS), ['short', 'slow', 'blade']);
   for (const m of Object.values(MODELS)) assert.equal(m.colors.length, 6, m.id);
-  assert.equal(LURES.length, 12);
+  assert.equal(LURES.length, 18);
   for (const m of Object.values(MODELS)) {
     for (const k of ['fall', 'jerk', 'retrieve', 'rhythm', 'cast', 'lure', 'species', 'bars']) assert.ok(m[k], `${m.id}.${k}`);
     for (const ph of ['JERK', 'FALL', 'RETRIEVE']) assert.ok(m.lure[ph] > 0);
@@ -25,6 +25,7 @@ test('toda isca tem PNG e resolve para o seu modelo', () => {
     assert.ok(existsSync(new URL(`../assets/jigs/${l.id}.png`, import.meta.url)), l.id);
     assert.equal(modelOf(l.id).id, l.model);
   }
+  assert.ok(existsSync(new URL('../assets/jigs/blade-spin.png', import.meta.url)), 'blade-spin.png');
   assert.ok(BOX_LURES.every(Boolean) && BOX_LURES.some((l) => l.model === 'short') && BOX_LURES.some((l) => l.model === 'slow'));
 });
 
