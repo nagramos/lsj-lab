@@ -113,7 +113,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
       goalPill.className = `lsj-goal-pill${box.contract.done ? ' done' : ''}`;
       goalPill.innerHTML = box.contract.done
         ? `<b>✓ Objetivo cumprido</b> <span>${box.contract.text}</span>`
-        : `<span>🎯 ${box.contract.text}</span>${box.contract.need > 1 ? ` <b>${box.contract.have}/${box.contract.need}</b>` : ''}`;
+        : `<img class="lsj-goal-ic" src="${UI_ART}/btn-contract.png" alt=""><span>${box.contract.text}</span>${box.contract.need > 1 ? ` <b>${box.contract.have}/${box.contract.need}</b>` : ''}`;
     }
   }
 
@@ -137,6 +137,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     iconSrc,
     remaining,
     onCloseConfirm: () => api.closeBox(true),
+    onClose: () => api.closeBox(false),
     onRenderBtn: renderBoxBtn,
     onEndExpedition,
     onForceRetrieve,
@@ -355,7 +356,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
         + (badges ? `<div class="lsj-catch-badges">${badges}</div>` : '')
         + `<h3>Capturado!</h3><div class="nm">${fishLabel}</div>`
         + `<img src="${image || `./assets/peixes/${species}.png`}" alt="">`
-        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">` : '🎯 '}${seal}</div>`
+        + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">` : `<img class="lsj-seal-ic" src="${UI_ART}/btn-contract.png" alt="">`}${seal}</div>`
         + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
         + `<div><small>Pontos</small>+${points}</div></div><div class="next"></div></div>`;
       const next = catchBox.querySelector('.next');
@@ -365,7 +366,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
         b.addEventListener('click', () => { catchBox.classList.remove('open'); fn(); });
         next.appendChild(b);
       };
-      mk('🧰 Caixa', '', onBox);
+      mk(`<img class="lsj-btn-ic" src="${UI_ART}/btn-lure-box.png" alt=""><span>Caixa</span>`, '', onBox);
       mk('Arremessar de novo ▸', 'go', onAgain);
       catchBox.classList.add('open');
       return points;
@@ -378,7 +379,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
       const endInner = el('div', 'lsj-box-in lsj-end');
       endInner.appendChild(el('h2', '', `<img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Expedição encerrada`));
       endInner.appendChild(el('div', 'lsj-card', reason));
-      endInner.appendChild(contractLine(contract, '🎯 Objetivo não cumprido'));
+      endInner.appendChild(contractLine(contract, 'Objetivo não cumprido'));
       const list = el('ul');
       if (!catches.length) list.appendChild(el('li', '', 'Nenhum peixe desta vez'));
       for (const c of catches) list.appendChild(el('li', '', `<span>${c.label}</span><b>${c.weightKg} kg</b>`));

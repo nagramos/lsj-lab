@@ -12,16 +12,19 @@ export function el(tag, cls, html) {
   return node;
 }
 
+const UI_ART = './assets/ui';
+const uiBtnSrc = (name) => `${UI_ART}/btn-${name}.png`;
+
 export function contractLine(c, missLabel = 'Objetivo') {
   return el('div', `lsj-contract${c.done ? ' done' : ''}`,
-    `<span class="lsj-ct-badge">${c.done ? '✓ Cumprido' : `🎯 ${missLabel}`}</span>`
+    `<span class="lsj-ct-badge">${c.done ? '✓ Cumprido' : `<img class="lsj-ct-ic" src="${uiBtnSrc('contract')}" alt="">${missLabel}`}</span>`
     + `<span class="lsj-ct-tx">${c.text}</span>`
-    + `<span class="lsj-ct-num">${c.done ? '🏆' : `${c.have}/${c.need}`}</span>`);
+    + `<span class="lsj-ct-num">${c.done ? `<img class="lsj-ct-done-ic" src="${UI_ART}/icon-trophy.png" alt="Cumprido">` : `${c.have}/${c.need}`}</span>`);
 }
 
 export function createBoxRenderer({
   overlay, inner, box, jigs, scenarios, boxSize, iconSrc, remaining,
-  onCloseConfirm, onRenderBtn, onEndExpedition, onForceRetrieve,
+  onCloseConfirm, onClose = () => overlay.classList.remove('open'), onRenderBtn, onEndExpedition, onForceRetrieve,
 }) {
   function lightNote(j) {
     const light = box.lights[box.scenario];
@@ -43,7 +46,7 @@ export function createBoxRenderer({
     inner.innerHTML = '';
     inner.classList.add('lsj-rec');
     const top = el('div', 'lsj-box-top', `<h2><img class="lsj-h-ic" src="${iconSrc('trophy')}" alt="">Recordes</h2>`);
-    const back = el('button', 'lsj-back', '◂ Caixa');
+    const back = el('button', 'lsj-back', `<img class="lsj-btn-ic" src="${uiBtnSrc('back')}" alt=""><span>Caixa</span>`);
     back.type = 'button';
     back.addEventListener('click', () => { box.view = 'box'; renderBox(); overlay.scrollTop = 0; });
     top.appendChild(back);
@@ -51,7 +54,7 @@ export function createBoxRenderer({
     inner.appendChild(el('div', 'lsj-rec-stats',
       `<div>${p.expeditionsDone}<small>expedições</small></div><div>${p.fish}<small>peixes</small></div>`
       + `<div>${p.contractsDone}<small>objetivos</small></div>`));
-    inner.appendChild(el('h3', '', 'RECORDE POR ESPÉCIE'));
+    inner.appendChild(el('h3', '', `<img class="lsj-sec-ic" src="${uiBtnSrc('peixes')}" alt="">RECORDE POR ESPÉCIE`));
     const rec = el('ul');
     for (const sp of ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi']) {
       const r = p.records[sp];
@@ -87,12 +90,16 @@ export function createBoxRenderer({
     inner.innerHTML = '';
 
     const top = el('div', 'lsj-box-top',
-      `<h2><img class="lsj-h-ic" src="./assets/icons/icon-192.png" alt="" style="border-radius:50%">Caixa de pesca</h2>`);
+      `<h2><img class="lsj-h-ic" src="${uiBtnSrc('lure-box')}" alt="">Caixa de pesca</h2>`);
     const topR = el('div', 'lsj-box-top-r', `<span>Exp. #${box.expedition}</span>`);
-    const recMini = el('button', 'lsj-rec-mini', '🏆 Recordes');
+    const recMini = el('button', 'lsj-rec-mini', `<img class="lsj-btn-ic" src="${uiBtnSrc('peixes')}" alt=""><span>Recordes</span>`);
     recMini.type = 'button';
     recMini.addEventListener('click', () => { box.view = 'records'; renderBox(); overlay.scrollTop = 0; });
-    topR.appendChild(recMini);
+    const closeBtn = el('button', 'lsj-box-close', `<img src="${uiBtnSrc('close')}" alt="">`);
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Fechar caixa de pesca');
+    closeBtn.addEventListener('click', () => onClose());
+    topR.append(recMini, closeBtn);
     top.appendChild(topR);
     inner.appendChild(top);
 
@@ -118,7 +125,7 @@ export function createBoxRenderer({
       + `<div class="lsj-ws-tx"><b>${spotLook.name}</b><small>${spotLook.hint}</small></div>`));
     inner.appendChild(spotRow);
 
-    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas por modelo</span><b>${remaining()} / ${boxSize} restantes</b>`));
+    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${uiBtnSrc('jigs')}" alt="">Iscas por modelo</span><b>${remaining()} / ${boxSize} restantes</b>`));
 
     if (box.locked) {
       const lockBanner = el('div', 'lsj-lock-banner',
@@ -147,7 +154,7 @@ export function createBoxRenderer({
       const selInModel = items.findIndex(({ i }) => i === box.jig);
       const activeIdx = selInModel >= 0 ? selInModel : 0;
       const isGoalModel = contractTextLow && contractTextLow.includes(model.name.toLowerCase());
-      const goalBadge = isGoalModel ? '<span class="lsj-car-goal" title="Pedido no objetivo atual">🎯</span>' : '';
+      const goalBadge = isGoalModel ? `<span class="lsj-car-goal" title="Pedido no objetivo atual"><img src="${uiBtnSrc('contract')}" alt="Objetivo"></span>` : '';
       const head = el('div', 'lsj-car-head',
         `<div class="lsj-car-title">${model.name} · ${model.grams} g ${goalBadge}</div>`);
       const nav = el('div', 'lsj-car-nav');
@@ -254,7 +261,7 @@ export function createBoxRenderer({
     const actions = el('div', `lsj-box-actions${box.locked || !onEndExpedition ? ' single' : ''}`);
     if (!box.locked && onEndExpedition) {
       const restart = el('button', `lsj-restart${box.confirmEnd ? ' warn' : ''}`,
-        box.confirmEnd ? 'Confirmar?' : 'Recomeçar');
+        `<img class="lsj-btn-ic" src="${uiBtnSrc('exit')}" alt=""><span>${box.confirmEnd ? 'Confirmar?' : 'Recomeçar'}</span>`);
       restart.type = 'button';
       restart.addEventListener('click', () => {
         if (!box.confirmEnd) { box.confirmEnd = true; renderBox(); return; }
@@ -265,7 +272,8 @@ export function createBoxRenderer({
       });
       actions.appendChild(restart);
     }
-    const cta = el('button', 'lsj-cta', box.locked ? 'Voltar ▸' : 'Pescar! ▸');
+    const cta = el('button', 'lsj-cta',
+      box.locked ? `<img class="lsj-btn-ic" src="${uiBtnSrc('back')}" alt=""><span>Voltar</span>` : 'Pescar! ▸');
     cta.type = 'button';
     cta.addEventListener('click', () => onCloseConfirm());
     actions.appendChild(cta);

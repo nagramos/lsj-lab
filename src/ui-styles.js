@@ -22,6 +22,7 @@ export const CSS = `
 .lsj-goal-pill{align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);background:rgba(4,28,44,.78);border:1.5px solid rgba(255,215,94,.58);
   border-radius:999px;padding:4px 11px;font-size:11px;font-weight:800;color:#fff7d6;
   display:flex;align-items:center;gap:6px;box-shadow:0 3px 12px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lsj-goal-ic{width:18px;height:18px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0008)}
 .lsj-goal-pill b{color:var(--ui-gold);font-weight:900}
 .lsj-goal-pill.done{border-color:#3ddc97;background:rgba(8,46,34,.82);color:#d7ffed}
 .lsj-goal-pill.done b{color:#3ddc97}
@@ -54,15 +55,17 @@ export const CSS = `
 .lsj-catch h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#8fd1d0}
 .lsj-catch .nm{font-size:26px;font-weight:900;margin:2px 0}
 .lsj-catch img{width:100%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 8px #0004)}
+.lsj-catch img.lsj-seal-ic{width:20px;height:20px;max-height:none;filter:drop-shadow(0 1px 3px #0006)}
 .lsj-catch .selo{margin:8px 0;padding:6px 10px;border-radius:10px;font-weight:800;font-size:13px;
-  background:#ffffff14;color:#bfe8e4}
+  background:#ffffff14;color:#bfe8e4;display:flex;align-items:center;justify-content:center;gap:5px}
 .lsj-catch .selo.done{background:linear-gradient(180deg,#ffe88a,#ffc83d);color:#5b3b00}
 .lsj-catch .stats{display:flex;gap:6px;margin-bottom:10px}
 .lsj-catch .stats div{flex:1;background:#ffffff10;border-radius:10px;padding:6px 4px;font-weight:900;font-size:16px}
 .lsj-catch .stats small{display:block;font-size:10px;font-weight:700;opacity:.75}
 .lsj-catch .next{display:flex;gap:8px}
 .lsj-catch .next button{flex:1;padding:11px 8px;border-radius:14px;font-weight:900;font-size:14px;
-  background:var(--ui-glass);border:1px solid var(--ui-line)}
+  background:var(--ui-glass);border:1px solid var(--ui-line);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.lsj-catch .next button img.lsj-btn-ic{width:22px;height:22px;max-height:none;filter:drop-shadow(0 2px 4px #0007)}
 .lsj-catch .next .go{background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));border-color:#ffd9cf88}
 
 /* ---------- fim de expedição ---------- */
@@ -84,10 +87,13 @@ export const CSS = `
 .lsj-box-in{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:8px}
 .lsj-box h2{font-size:22px;font-style:italic;letter-spacing:.4px;text-shadow:0 2px 4px #003a52;display:flex;align-items:center;gap:6px}
 .lsj-box-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.lsj-box-top-r{display:flex;align-items:center;gap:8px}
+.lsj-box-top-r{display:flex;align-items:center;gap:6px}
 .lsj-box-top span{font-size:11px;color:#bfe8e4;font-weight:700}
 .lsj-rec-mini{border:1px solid #ffd75e88;border-radius:999px;padding:4px 9px;background:#06384ae8;
-  color:var(--ui-gold);font-weight:800;font-size:11px}
+  color:var(--ui-gold);font-weight:800;font-size:11px;display:inline-flex;align-items:center;gap:5px}
+.lsj-box-close{width:34px;height:34px;border:none;background:none;padding:0;display:grid;place-items:center;flex:none}
+.lsj-box-close img{width:34px;height:34px;object-fit:contain;display:block;filter:drop-shadow(0 2px 5px #0008)}
+.lsj-btn-ic{width:20px;height:20px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px #0007)}
 .lsj-sec{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#bfe8e4;
   display:flex;justify-content:space-between;align-items:center;margin:2px 2px -2px}
 .lsj-sec b{color:var(--ui-gold)}
@@ -117,7 +123,8 @@ export const CSS = `
 .lsj-model-row{display:flex;flex-direction:column;gap:4px}
 .lsj-car-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px}
 .lsj-car-title{font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#12323a;display:flex;align-items:center;gap:5px}
-.lsj-car-goal{font-size:12px;line-height:1}
+.lsj-car-goal{display:inline-flex;align-items:center;line-height:1}
+.lsj-car-goal img{width:15px;height:15px;object-fit:contain;filter:drop-shadow(0 1px 2px #0004)}
 .lsj-car-nav{display:flex;align-items:center;gap:5px}
 .lsj-car-nav button{width:34px;height:28px;border-radius:8px;border:1px solid #1c535b44;background:rgba(255,255,255,.68);
   color:#12323a;font-size:16px;font-weight:900;line-height:1;display:grid;place-items:center}
@@ -180,7 +187,10 @@ export const CSS = `
   background:linear-gradient(135deg,rgba(8,56,74,.94),rgba(14,72,88,.88));color:#fff7d6;
   display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px #0004}
 .lsj-contract .lsj-ct-badge{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;
-  color:#4f3200;background:linear-gradient(180deg,#ffe88a,#ffc83d);padding:2px 7px;border-radius:999px;flex:none}
+  color:#4f3200;background:linear-gradient(180deg,#ffe88a,#ffc83d);padding:2px 7px;border-radius:999px;flex:none;
+  display:inline-flex;align-items:center;gap:4px}
+.lsj-ct-ic{width:14px;height:14px;object-fit:contain;flex:none}
+.lsj-ct-done-ic{width:18px;height:18px;object-fit:contain;display:block}
 .lsj-contract .lsj-ct-tx{flex:1;text-align:left;line-height:1.25}
 .lsj-contract .lsj-ct-num{font-size:12px;font-weight:900;color:var(--ui-gold);flex:none}
 .lsj-contract.done{border-color:#3ddc97;background:linear-gradient(135deg,rgba(8,54,40,.94),rgba(12,72,54,.88));color:#d7ffed}
@@ -189,16 +199,18 @@ export const CSS = `
 .lsj-box-actions{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch}
 .lsj-box-actions.single{grid-template-columns:1fr}
 .lsj-restart{border:1.5px solid #ffffff38;border-radius:14px;padding:12px 14px;font:800 13px "Trebuchet MS",Arial;
-  background:rgba(6,56,74,.55);color:#cfe7ef}
+  background:rgba(6,56,74,.55);color:#cfe7ef;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .lsj-restart.warn{border-color:#ff7054;color:#ffd9cf;background:#5a1d14e8}
 .lsj-cta{border:1.5px solid #ffd9cf88;border-radius:14px;padding:13px 14px;font:900 17px "Trebuchet MS",Arial;
   color:#fff;background:linear-gradient(180deg,rgba(255,112,84,.94),rgba(220,70,48,.94));
-  box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%}
+  box-shadow:0 4px 14px #0007,0 0 18px #ef593f66,inset 0 1px 0 #ffffff55;width:100%;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .lsj-cta:active{transform:translateY(2px)}
 .lsj-rec-btn{width:100%;border:2px solid var(--ui-gold);border-radius:14px;padding:9px 12px;background:#06384ae8;
   color:var(--ui-gold);font-weight:900;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 .lsj-rec-btn small{font-size:11px;font-weight:700;color:var(--ui-dim)}
-.lsj-rec h3{font-size:13px;letter-spacing:.5px;color:var(--ui-dim);margin-top:4px}
+.lsj-rec h3{font-size:13px;letter-spacing:.5px;color:var(--ui-dim);margin-top:4px;display:flex;align-items:center;gap:6px}
+.lsj-sec-ic{width:18px;height:18px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0007)}
 .lsj-rec-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
 .lsj-rec-stats div{background:#06384ae8;border:2px solid #ffffff33;border-radius:12px;padding:7px 4px;font:900 18px "Trebuchet MS",Arial;color:var(--ui-gold)}
 .lsj-rec-stats small{display:block;font-size:10px;font-weight:800;color:var(--ui-dim)}
@@ -208,7 +220,8 @@ export const CSS = `
 .lsj-rec li b{color:var(--ui-gold);font-size:14px;grid-row:span 2}
 .lsj-rec li small{font-size:10px;color:var(--ui-dim)}
 .lsj-rec li.none{opacity:.55}
-.lsj-back{border:1.5px solid #ffffff44;border-radius:12px;padding:8px 12px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
+.lsj-back{border:1.5px solid #ffffff44;border-radius:12px;padding:7px 11px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px;
+  display:inline-flex;align-items:center;gap:6px}
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
 .lsj-status{position:relative;align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
