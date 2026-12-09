@@ -1,5 +1,5 @@
 // Simulação em lote (sem navegador) para ajustar o equilíbrio com número.
-//   node tools/sim-balance.mjs [--casts 200] [--seed 7] [--scenario costao|praia] [--leader] [--hit 0.7] [--ai caminho/fish-ai.js] [--react-min 0.5] [--react-max 1.1] [--light sol|golden|nublado|noite]
+//   node tools/sim-balance.mjs [--casts 200] [--seed 7] [--scenario costao|praia] [--leader] [--hit 0.7] [--ai caminho/fish-ai.js] [--react-min 0.5] [--react-max 1.1] [--light sol|golden|nublado|noite] [--raso]
 // --light: roda as 6 iscas da Caixa (modelo × cor) nessa luz; sem ele, roda só os modelos com cor neutra.
 // Um "jogador robô" arremessa, trabalha a isca no ritmo (acerta o verde com a taxa --hit),
 // fisga com tempo de reação humano (0,5–1,1 s, medido em vídeo de teste real: ~1 s) e briga mantendo a tensão no meio.
@@ -18,6 +18,8 @@ const SCENARIO = arg('scenario', 'costao');
 const LEADER = Boolean(arg('leader', false));
 const HIT = +arg('hit', 0.7);
 const LIGHT = arg('light', null);
+// --raso: imita quem trabalha a isca logo abaixo da superfície e recolhe cedo (Pacote 10: robalo sumia no celular)
+const RASO = Boolean(arg('raso', false));
 if (LIGHT && !LIGHTS.includes(LIGHT)) throw new Error(`--light: use ${LIGHTS.join('|')}`);
 const REACT = [+arg('react-min', 0.5), +arg('react-max', 1.1)]; // reação humana à mordida (s)
 
@@ -53,7 +55,7 @@ function runJig(jigId) {
     let reactAt = 0;
     let nextJerkAt = 0;
     let retrieving = false;
-    const workDepth = 0.1 + 0.85 * rng(); // deixa afundar até aqui e só então começa a trabalhar a isca
+    const workDepth = RASO ? 0.05 + 0.25 * rng() : 0.1 + 0.85 * rng(); // deixa afundar até aqui e só então começa a trabalhar a isca
     const castStart = t;
     while (t - castStart < 120) {
       const fight = fm.getFightInfo();
@@ -98,7 +100,7 @@ function runJig(jigId) {
             nextJerkAt = t + 0.5;
           }
         }
-        if (jerks >= 8 && jig.state === JigState.FALL) retrieving = true;
+        if (jerks >= (RASO ? 5 : 8) && jig.state === JigState.FALL) retrieving = true;
       }
     }
     if (fm.hooked) fm.hooked = null;
@@ -112,7 +114,7 @@ for (const id of LIGHT ? BOX_LURES.map((l) => l.id) : Object.keys(JIG_PROFILES))
 
 const f1 = (n) => n.toFixed(1);
 const out = [];
-out.push(`# Equilíbrio (simulação) — ${CASTS} arremessos por isca, seed ${SEED}, cenário ${SCENARIO}${LIGHT ? `, luz ${LIGHT}` : ''}, líder ${LEADER ? 'sim' : 'não'}, acerto do ritmo ${Math.round(HIT * 100)}%`);
+out.push(`# Equilíbrio (simulação) — ${CASTS} arremessos por isca, seed ${SEED}, cenário ${SCENARIO}${LIGHT ? `, luz ${LIGHT}` : ''}, líder ${LEADER ? 'sim' : 'não'}, acerto do ritmo ${Math.round(HIT * 100)}%${RASO ? ', jogador raso' : ''}`);
 out.push('');
 out.push('Ataque = o peixe entrou em `strike`. Fisgada/ataque = quanto dos ataques viraram briga. Capturas/min inclui só briga vencida.');
 out.push('');

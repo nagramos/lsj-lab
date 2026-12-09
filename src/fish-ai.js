@@ -24,8 +24,10 @@ export const SPECIES = Object.freeze({
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 268,
-    zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75 },
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 60, strikeSpeed: 300, sense: 268,
+    // Pacote 10: subiu para meia-água (zona 0,4 → 0,2; home 0,5–0,8 → 0,35–0,72) e nada um pouco mais:
+    // quem trabalha a isca raso quase não via o robalo.
+    zone: [0.2, 0.92], home: [0.35, 0.72], triggers: { FALL: 1.0, JERK: 0.75 },
     window: 1.0, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
