@@ -33,6 +33,7 @@ export const LIGHT_LOOK = Object.freeze({
 export const SKY_ART = Object.freeze({
   costao: Object.freeze({
     noite: Object.freeze({ file: 'costao-ceu-noite.jpg', horizon: 893 / 1024 }),
+    nublado: Object.freeze({ file: 'costao-ceu-nublado.jpg', horizon: 848 / 1024 }),
   }),
   praia: Object.freeze({}),
 });
