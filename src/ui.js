@@ -211,7 +211,8 @@ const CSS = `
 .lsj-btn.big{min-height:60px;font-size:16px}
 .lsj-btn.on{transform:translateY(2px);background:rgba(125,211,252,.28)}
 .lsj-btn.accent.on{background:linear-gradient(180deg,#e04a32,#c23c28);box-shadow:0 1px 6px #0008,0 0 24px #ff9a7a}
-.lsj-btn.steel{border:none;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;box-shadow:none}
+.lsj-btn.steel{border:none;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:contain;box-shadow:none;min-height:76px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-btn.steel.big{min-height:84px}
 .lsj-btn.steel svg,.lsj-btn.steel span,.lsj-btn.steel small{opacity:0;pointer-events:none}
 .lsj-btn.steel.b-cast{background-image:url('./assets/ui/btn-cast.png')}
 .lsj-btn.steel.b-jerk{background-image:url('./assets/ui/btn-jerk.png')}
@@ -279,6 +280,7 @@ const CSS = `
 .lsj-rhythm .fb.bad{color:#ffd75e}
 .lsj-btn.go{box-shadow:0 0 0 4px #3ddc97,0 0 28px #3ddc97;background:linear-gradient(180deg,#3ddc97,#1f9d66);border-color:#c9ffe6}
 .lsj-btn.go small{font-weight:900;font-size:12px}
+.lsj-btn.steel.go{background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:contain;box-shadow:none;filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
 
 /* barra de força */
 .lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
