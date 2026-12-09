@@ -23,9 +23,12 @@ const SIL = Object.freeze({
   alpha: [0.32, 0.5],
   kinds: {
     // width: largura no mundo (px); speed px/s; bob: amplitude/frequência da onda vertical;
-    // beat: batida de asa/nadadeira (variação de scale.y)
-    manta:  { width: [210, 300], speed: [55, 85], bobAmp: [18, 34], bobFreq: [0.18, 0.3], beatAmp: 0.16, beatFreq: [0.45, 0.65] },
-    turtle: { width: [110, 160], speed: [35, 55], bobAmp: [10, 22], bobFreq: [0.15, 0.25], beatAmp: 0.07, beatFreq: [0.55, 0.8] },
+    // beat: batida de asa/nadadeira (variação de scale.y); tilt: quanto inclina na curva
+    manta:     { width: [210, 300], speed: [55, 85],  bobAmp: [18, 34], bobFreq: [0.18, 0.30], beatAmp: 0.16, beatFreq: [0.45, 0.65], tilt: 0.8 },
+    turtle:    { width: [110, 160], speed: [35, 55],  bobAmp: [10, 22], bobFreq: [0.15, 0.25], beatAmp: 0.07, beatFreq: [0.55, 0.80], tilt: 0.8 },
+    shark:     { width: [240, 340], speed: [48, 72],  bobAmp: [8, 16],  bobFreq: [0.14, 0.22], beatAmp: 0.03, beatFreq: [0.30, 0.50], tilt: 0.6 },
+    dolphin:   { width: [180, 250], speed: [80, 120], bobAmp: [26, 44], bobFreq: [0.25, 0.38], beatAmp: 0.04, beatFreq: [0.40, 0.60], tilt: 0.85, yMax: 720 },
+    jellyfish: { width: [70, 110],  speed: [12, 24],  bobAmp: [32, 55], bobFreq: [0.12, 0.20], beatAmp: 0.14, beatFreq: [0.55, 0.75], tilt: 0.12 },
   },
 });
 
@@ -135,8 +138,9 @@ export class DistantLifeLayer {
 
     // --- Silhuetas: pool fixo de 2 slots ---
     const kinds = [];
-    if (textures.manta) kinds.push('manta');
-    if (textures.turtle) kinds.push('turtle');
+    for (const k of ['manta', 'turtle', 'shark', 'dolphin', 'jellyfish']) {
+      if (textures[k]) kinds.push(k);
+    }
     this.kinds = kinds;
     if (farNode && kinds.length) {
       for (let i = 0; i < SIL.slots; i++) {
@@ -148,7 +152,7 @@ export class DistantLifeLayer {
           sprite, textures, active: false,
           wait: this.#r(1, SIL.firstWaitMax) + i * 6, // slots desencontrados
           kind: kinds[0], x: 0, baseY: 0, dir: 1, speed: 0,
-          bobAmp: 0, bobW: 0, beatAmp: 0, beatW: 0, phase: 0, sx: 1, sy: 1,
+          bobAmp: 0, bobW: 0, beatAmp: 0, beatW: 0, tilt: 0.8, phase: 0, sx: 1, sy: 1,
         });
       }
     }
@@ -194,12 +198,13 @@ export class DistantLifeLayer {
     s.sprite.texture = tex;
     s.dir = this.random() < 0.5 ? 1 : -1;
     s.x = s.dir > 0 ? SIL.xFrom : SIL.xTo;
-    s.baseY = this.#r(SIL.yMin + cfg.bobAmp[1], SIL.yMax - cfg.bobAmp[1]);
+    s.baseY = this.#r(SIL.yMin + cfg.bobAmp[1], (cfg.yMax ?? SIL.yMax) - cfg.bobAmp[1]);
     s.speed = this.#r(cfg.speed[0], cfg.speed[1]);
     s.bobAmp = this.#r(cfg.bobAmp[0], cfg.bobAmp[1]);
     s.bobW = this.#r(cfg.bobFreq[0], cfg.bobFreq[1]) * TAU;
     s.beatAmp = cfg.beatAmp;
     s.beatW = this.#r(cfg.beatFreq[0], cfg.beatFreq[1]) * TAU;
+    s.tilt = cfg.tilt ?? 0.8;
     s.phase = this.random() * TAU;
     const scale = this.#r(cfg.width[0], cfg.width[1]) / (tex.width || 1);
     s.sx = scale;
@@ -255,7 +260,7 @@ export class DistantLifeLayer {
       const sp = s.sprite;
       sp.x = s.x;
       sp.y = s.baseY + s.bobAmp * Math.sin(a);
-      sp.rotation = s.dir * Math.atan(vy / s.speed) * 0.8;
+      sp.rotation = s.dir * Math.atan(vy / s.speed) * s.tilt;
       sp.scale.x = s.sx * s.dir;
       sp.scale.y = s.sy * (1 + s.beatAmp * Math.sin(s.beatW * t + s.phase));
       if ((s.dir > 0 && s.x > SIL.xTo) || (s.dir < 0 && s.x < SIL.xFrom)) {

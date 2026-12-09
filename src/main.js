@@ -295,16 +295,22 @@ async function start() {
     skyCache[url] ??= opt(url);
     skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t, skyArtHorizon(scenario, light)); });
   };
-  // vida marinha distante (opcional: manta, tartaruga, cardume)
-  const [mantaRaw, turtleRaw, schoolRaw] = await Promise.all([
+  // vida marinha distante (opcional: manta, tartaruga, tubarão, golfinho, água-viva, cardume)
+  const [mantaRaw, turtleRaw, sharkRaw, dolphinRaw, jellyfishRaw, schoolRaw] = await Promise.all([
     opt('./assets/vida-distante/manta.png'),
     opt('./assets/vida-distante/turtle.png'),
+    opt('./assets/vida-distante/shark.png'),
+    opt('./assets/vida-distante/dolphin.png'),
+    opt('./assets/vida-distante/jellyfish.png'),
     opt('./assets/vida-distante/cardume.png'),
   ]);
   const bake = (t, o) => (t ? bakeDistantTexture(t, o) : null);
   const distant = {
     manta: bake(mantaRaw),
     turtle: bake(turtleRaw, { maxWidth: 160 }),
+    shark: bake(sharkRaw, { maxWidth: 224 }),
+    dolphin: bake(dolphinRaw, { maxWidth: 192 }),
+    jellyfish: bake(jellyfishRaw, { maxWidth: 112 }),
     schoolFish: bake(schoolRaw, { maxWidth: 64, blurPx: 1.5 }),
   };
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props, distant });

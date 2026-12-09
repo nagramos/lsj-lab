@@ -95,3 +95,17 @@ test('cardumes respeitam limite de 24 peixes e setVisible alterna visibilidade s
   layer.setVisible(true);
   assert.ok(midNode.children.some((s) => s.visible));
 });
+
+test('suporta todas as 5 silhuetas (manta, turtle, shark, dolphin, jellyfish)', () => {
+  const farNode = new MockContainer();
+  const midNode = new MockContainer();
+  const tex = { width: 200, height: 100 };
+  const layer = new DistantLifeLayer({
+    farNode,
+    midNode,
+    textures: { manta: tex, turtle: tex, shark: tex, dolphin: tex, jellyfish: tex, schoolFish: null },
+  });
+  assert.deepEqual(layer.kinds, ['manta', 'turtle', 'shark', 'dolphin', 'jellyfish']);
+  for (let step = 0; step < 150; step++) layer.update(0.1);
+  assert.ok(farNode.children.some((s) => s.visible));
+});
