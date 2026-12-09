@@ -143,3 +143,41 @@ test('Pacote 10: ondulação acompanha a velocidade fora da briga (planando vs r
   assert.ok(fast.cur.amp > slow.cur.amp * 2, `amp ${fast.cur.amp.toFixed(4)} vs ${slow.cur.amp.toFixed(4)}`);
 });
 
+import { turnTransform, TURN_MIN_SCALE_X } from '../src/fish-anim.js';
+
+test('Pacote 11: fitPose ajusta front/back pela altura do nado (swimH)', () => {
+  const f = fitPose(512, 512, 879, 256, 'front');
+  assert.equal(f.h, 256);
+  assert.equal(f.w, 256);
+  const b = fitPose(400, 500, 879, 250, 'back');
+  assert.equal(b.h, 250);
+  assert.equal(b.w, 200);
+});
+
+test('Pacote 11: poseFor troca para front/back na virada e faz fallback se faltar arte', () => {
+  assert.equal(poseFor({ face: 0.2, species: 'sororoca' }), 'swim');
+  assert.equal(poseFor({ face: 0.2, species: 'sardinha', state: 'FLEE' }), 'fight');
+  assert.equal(poseFor({ face: 0.2 }, { poses: { front: true } }), 'front');
+  assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true, back: true } }), 'back');
+  assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true } }), 'front');
+  assert.equal(poseFor({ face: 0.2, jumping: true }, { poses: { front: true } }), 'jump');
+});
+
+test('Pacote 11: turnTransform evita efeito papel (sem achatar front/back e piso suave no fallback)', () => {
+  const front = turnTransform(-0.2, 'front', 1);
+  assert.equal(front.sx, -1);
+  assert.equal(front.sy, 1);
+  assert.equal(front.rotOffset, 0);
+
+  const fallback = turnTransform(0.1, 'swim', 1);
+  assert.equal(fallback.sx, TURN_MIN_SCALE_X);
+  assert.ok(fallback.sy < 1 && fallback.sy > 0.9);
+  assert.ok(Math.abs(fallback.rotOffset) > 0.05);
+
+  const normal = turnTransform(1, 'swim', 1.2);
+  assert.equal(normal.sx, 1.2);
+  assert.equal(normal.sy, 1.2);
+  assert.equal(normal.rotOffset, 0);
+});
+
+

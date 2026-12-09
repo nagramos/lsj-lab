@@ -17,7 +17,7 @@ import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve, idleRodTip, ROD } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
-import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
+import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor, turnTransform } from './fish-anim.js';
 import { bakeDistantTexture } from './distant-life.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
@@ -90,12 +90,12 @@ function createFishView(species, fishTextures, poseTextures = {}) {
 /** Aplica pose e deformação de um frame ao peixe. */
 function animateFishView(view, f, dt) {
   const fa = view.fishAnim;
-  if (!fa) return;
-  const pose = poseFor(f);
+  if (!fa) return 'swim';
+  const pose = poseFor(f, { poses: fa.poses });
   const art = fa.poses[pose];
   fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
   const tex = art || fa.swim;
-  const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
+  const { w, h } = fitPose(tex.width, tex.height, fa.swim.width, fa.swim.height, pose);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
   const data = fa.buf.data;
   const cols = fa.cols || MESH_COLS;
@@ -109,6 +109,7 @@ function animateFishView(view, f, dt) {
     }
   }
   fa.buf.update();
+  return pose;
 }
 
 function createJigView(texture) {
@@ -716,13 +717,13 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;
-    // virada suave: o corpo achata ao virar (face −1…1), sem sumir no meio
     const face = f.face ?? (f.flipX ? -1 : 1);
-    view.scale.set((face < 0 ? -1 : 1) * Math.max(0.2, Math.abs(face)) * k, k);
-    view.rotation = f.angle;
+    const pose = animateFishView(view, f, dt);
+    const t = turnTransform(face, pose, k);
+    view.scale.set(t.sx, t.sy);
+    view.rotation = f.angle + t.rotOffset;
     const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
     if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }
-    animateFishView(view, f, dt);
   }
   for (const [id, view] of fishViews.entries()) {
     if (!alive.has(id)) {

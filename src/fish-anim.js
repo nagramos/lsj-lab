@@ -9,7 +9,9 @@
 // Convenção de arquivo: assets/peixes/<especie>_<pose>.png, mesmo tamanho do sprite de nado,
 // peixe virado para a DIREITA, fundo transparente.
 
-export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike']);
+export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike', 'front', 'back']);
+export const TURN_FACE_THRESHOLD = 0.55;
+export const TURN_MIN_SCALE_X = 0.48;
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
 const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch']);
@@ -33,31 +35,59 @@ export const FISH_DEFORM = true;
 
 /**
  * Poses podem ter proporção de tela diferente da imagem de nado (ex.: 2:1 contra 3,9:1).
- * Ajusta pela LARGURA do sprite de nado: o corpo mantém o comprimento e só a altura muda.
+ * Poses laterais mantêm a largura do nado (`swimW`); vistas `front`/`back` ajustam pela altura (`swimH`).
  */
-export function fitPose(texW, texH, swimW) {
+export function fitPose(texW, texH, swimW, swimH = 0, pose = 'swim') {
+  if ((pose === 'front' || pose === 'back') && swimH > 0) {
+    return { w: swimH * (texW / texH), h: swimH };
+  }
   return { w: swimW, h: swimW * (texH / texW) };
 }
 
-/** Pose a partir do que o FishManager informa em getRenderables(). */
-export function poseFor(r) {
+/** Pose a partir do que o FishManager informa em getRenderables(), com fallback automático. */
+export function poseFor(r, opts = {}) {
   if (r.jumping) return 'jump';
   if (r.shaking) return 'shake';
   if (r.hooked && r.stamina !== undefined && r.stamina < 0.25) return 'tired';
   if (r.state === 'STRIKE' || r.raiding) return 'strike'; // ataque à isca ou rasante no cardume
+  const face = r.face ?? (r.flipX ? -1 : 1);
+  if (Math.abs(face) < TURN_FACE_THRESHOLD) {
+    const has = (p) => (opts.poses ? Boolean(opts.poses[p]) : Boolean(POSE_ART[r.species]?.includes(p)));
+    const want = r.turnBack ? 'back' : 'front';
+    const alt = want === 'back' ? 'front' : 'back';
+    if (has(want)) return want;
+    if (has(alt)) return alt;
+  }
   if (r.species === 'sardinha' && r.state === 'FLEE') return 'fight'; // fuga rápida: batida de cauda acelerada
   return 'swim';
+}
+
+/** Escala e inclinação da virada: usa vista cheia para front/back e piso suave + inclinação no fallback. */
+export function turnTransform(face, pose, k = 1) {
+  const sign = face < 0 ? -1 : 1;
+  if (pose === 'front' || pose === 'back') {
+    return { sx: sign * k, sy: k, rotOffset: 0 };
+  }
+  const absF = Math.abs(face);
+  const turn = absF < TURN_FACE_THRESHOLD ? 1 - absF / TURN_FACE_THRESHOLD : 0;
+  return {
+    sx: sign * Math.max(TURN_MIN_SCALE_X, absF) * k,
+    sy: (1 - 0.06 * turn) * k,
+    rotOffset: sign * turn * 0.14,
+  };
 }
 
 // Parâmetros de cada modo, em comprimentos de corpo (L).
 //  amp: amplitude da onda (cauda mais que cabeça) | freq: Hz | arch: arco do salto | whip: chicote da cabeça
 const MODES = {
-  swim:  { amp: 0.035, freq: 1.4, arch: 0,    whip: 0 },
-  fight: { amp: 0.06,  freq: 3.2, arch: 0,    whip: 0 },
-  shake: { amp: 0.05,  freq: 3.0, arch: 0,    whip: 0.11 },
-  jump:  { amp: 0.03,  freq: 5.0, arch: 0.11, whip: 0 },
-  tired: { amp: 0.018, freq: 0.7, arch: 0,    whip: 0 },
-  strike: { amp: 0.03, freq: 4.0, arch: 0,    whip: 0 },
+  swim:   { amp: 0.035, freq: 1.4, arch: 0,    whip: 0 },
+  fight:  { amp: 0.06,  freq: 3.2, arch: 0,    whip: 0 },
+  shake:  { amp: 0.05,  freq: 3.0, arch: 0,    whip: 0.11 },
+  jump:   { amp: 0.03,  freq: 5.0, arch: 0.11, whip: 0 },
+  tired:  { amp: 0.018, freq: 0.7, arch: 0,    whip: 0 },
+  strike: { amp: 0.03,  freq: 4.0, arch: 0,    whip: 0 },
+  front:  { amp: 0.008, freq: 1.6, arch: 0,    whip: 0 },
+  back:   { amp: 0.008, freq: 1.6, arch: 0,    whip: 0 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
