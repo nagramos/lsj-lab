@@ -27,7 +27,7 @@ const JIG_LEN = 40;  // comprimento do jig em px
 const NOSE = JIG_LEN / 2; // distância do centro do jig até a argola da linha
 
 const HINTS = {
-  [JigState.IDLE]: 'Segure para dar força • solte para lançar',
+  [JigState.IDLE]: '',
   [JigState.CAST]: 'Arremesso…',
   [JigState.FALL]: 'Queda… quase todo ataque vem agora',
   [JigState.JERK]: 'Jerk!',
@@ -445,6 +445,11 @@ async function start() {
         tip('hooked');
         messages.clear('action'); // a janela do FISGUE! acabou
         say('action', TEXT.hooked(SPECIES_LABEL[e.species], e.weightKg, e.hookType), { sec: 2.0, ...MSG_ART.hooked });
+        ui.setMode('fight');
+        if (ui.showFightGuide(() => { paused = false; })) {
+          paused = true;
+          ctl?.cancelInput();
+        }
       } else if (e.type === 'jump') {
         say('action', TEXT.jump(), { sec: 1.2, key: 'jump', ...MSG_ART.jump });
         haptics.play('jump');
