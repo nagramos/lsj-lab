@@ -17,7 +17,7 @@ export const TURN_MIN_SCALE_X = 0.48;
 const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch']);
 export const POSE_ART = {
   sororoca: ALL_POSES,
-  xareu: ALL_POSES,
+  xareu: Object.freeze([...ALL_POSES, 'front', 'back']),
   robalo_flecha: ALL_POSES,
   olho_de_boi: ALL_POSES,
 };

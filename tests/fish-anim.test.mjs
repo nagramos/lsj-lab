@@ -157,6 +157,8 @@ test('Pacote 11: fitPose ajusta front/back pela altura do nado (swimH)', () => {
 test('Pacote 11: poseFor troca para front/back na virada e faz fallback se faltar arte', () => {
   assert.equal(poseFor({ face: 0.2, species: 'sororoca' }), 'swim');
   assert.equal(poseFor({ face: 0.2, species: 'sardinha', state: 'FLEE' }), 'fight');
+  assert.equal(poseFor({ face: 0.2, species: 'xareu' }), 'front');
+  assert.equal(poseFor({ face: -0.2, species: 'xareu', turnBack: true }), 'back');
   assert.equal(poseFor({ face: 0.2 }, { poses: { front: true } }), 'front');
   assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true, back: true } }), 'back');
   assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true } }), 'front');
