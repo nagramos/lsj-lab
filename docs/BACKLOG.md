@@ -63,5 +63,5 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] Patrulha, investigação, rasante, bote e fuga suavizados: histerese de lado na investigação, `flipThreshold` maior, agilidade e tetos de velocidade ajustados para nada cruzar a tela rápido demais. CL
 - [x] Ondulação por velocidade em `FishAnim` com diferença nítida entre planagem lenta e fuga/perseguição. CL
 - [x] Equilíbrio validado em 3 seeds (7, 11, 12) por luz (`sol`, `golden`, `nublado`, `noite`) e entre modelos (`±15%`). AG
-- [ ] Confirmar no celular: peixes fora da briga parecem fluidos (sem viradas secas nem travessias rápidas demais)? A planagem e a arrancada têm batida de cauda proporcional?
+- [x] Teste no celular (09/12): chicotada/bote, Slow Jig × Short, robalo, céus e HUD aprovados; na virada o achatamento em `scale.x` gera "efeito papel" e a briga ainda pode ser mais natural → resolvido no Pacote 11 com vistas `front`/`back` (`fitPose` por altura) + padrão replicável de N vistas para novos peixes.
 
