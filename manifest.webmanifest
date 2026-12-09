@@ -1,24 +1,32 @@
 {
+  "id": "./",
   "name": "LSJ Lab — Light Shore Jigging 2.5D",
   "short_name": "LSJ Lab",
   "description": "Simulador 2.5D de Light Shore Jigging no costão e na praia.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#061018",
   "theme_color": "#061018",
   "icons": [
     {
-      "src": "./assets/icons/icon-192.png",
+      "src": "./assets/ui/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./assets/icons/icon-512.png",
+      "src": "./assets/ui/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/ui/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
