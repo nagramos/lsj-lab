@@ -271,12 +271,19 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   let lastDepthBottom = false;
 
   const fightGuide = el('div', 'lsj-fight-guide',
-    '<div class="lsj-fg-card"><h3>Como brigar com o peixe</h3><ul>'
-    + '<li><b>Barra de Tensão:</b> mantenha no <b>verde</b> (vermelho estoura, amarelo solta).</li>'
-    + '<li><b>RECOLHER (esq.):</b> segure para enrolar quando o peixe acalmar.</li>'
-    + '<li><b>CEDER (centro):</b> segure quando o peixe correr forte ou saltar.</li>'
-    + '<li><b>PUXAR (dir.):</b> toque quando ele descansar para trazer o peixe.</li>'
-    + '</ul><button type="button" class="go">Entendi, brigar! ▸</button></div>');
+    '<div class="lsj-fg-card">'
+    + '<h3>Como brigar com o peixe</h3>'
+    + '<div class="lsj-fg-tension">'
+    + '<div class="lsj-fg-bar"><span class="lo">Solta</span><span class="ok">Ideal</span><span class="hi">Estoura</span></div>'
+    + '<div class="lsj-fg-note">Mantenha a tensão na <b>zona verde</b></div>'
+    + '</div>'
+    + '<div class="lsj-fg-cols">'
+    + '<div class="lsj-fg-col"><i class="fg-ico reel"></i><b>RECOLHER</b><small>Segure quando acalmar</small></div>'
+    + '<div class="lsj-fg-col"><i class="fg-ico give"></i><b>CEDER</b><small>Segure se correr ou saltar</small></div>'
+    + '<div class="lsj-fg-col"><i class="fg-ico pump"></i><b>PUXAR</b><small>Toque quando descansar</small></div>'
+    + '</div>'
+    + '<button type="button" class="go">Entendi, brigar! ▸</button>'
+    + '</div>');
   const fightGuideBtn = fightGuide.querySelector('.go');
   root.appendChild(fightGuide);
   const FIGHT_GUIDE_KEY = 'lsj-fight-guide-v1';

@@ -253,7 +253,7 @@ export const CSS = `
 .lsj-panel{margin:0 4px 10px}
 .lsj-panel:empty{display:none}
 /* grade fixa de 3 colunas: RECOLHER sempre à esquerda, ação de vara (JERK/FISGAR/PUXAR) sempre à direita, CEDER surge no centro */
-.lsj-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;max-width:390px;margin:0 auto}
+.lsj-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:start;max-width:390px;margin:0 auto}
 .lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
   border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -281,26 +281,41 @@ export const CSS = `
 .lsj-btn.steel.on::before{transform:translateY(2px) scale(.96);filter:brightness(1.12)}
 .lsj-btn.steel.b-reel.on::before,.lsj-btn.steel.b-fightreel.on::before,.lsj-btn.steel.b-give.on::before{transform:scaleX(-1) translateY(2px) scale(.96)}
 .lsj-btn:disabled{opacity:.5}
-.lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
+.lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1;grid-row:1}
 .lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=strike] .b-reel,
-.lsj-dock[data-mode=fight] .b-fightreel{display:flex;grid-column:1}
-.lsj-dock[data-mode=fight] .b-give{display:flex;grid-column:2}
+.lsj-dock[data-mode=fight] .b-fightreel{display:flex;grid-column:1;grid-row:1}
+.lsj-dock[data-mode=fight] .b-give{display:flex;grid-column:2;grid-row:1}
 .lsj-dock[data-mode=water] .b-jerk,.lsj-dock[data-mode=strike] .b-jerk,
-.lsj-dock[data-mode=fight] .b-pump{display:flex;grid-column:3}
+.lsj-dock[data-mode=fight] .b-pump{display:flex;grid-column:3;grid-row:1}
 .lsj-dock[data-mode=strike] .b-jerk{animation:none}
 .lsj-dock[data-mode=strike] .b-jerk::before{animation:lsj-strike-steel .35s infinite alternate}
 @keyframes lsj-strike-steel{to{filter:drop-shadow(0 0 10px #ffd75e) drop-shadow(0 0 4px #ffd75e)}}
 .lsj-dock[data-mode=fight] .b-pump.ready::before{filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
 /* guia transparente da 1ª fisgada (fundo translúcido, peixe e botões visíveis) */
 .lsj-fight-guide{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
-  padding:16px 16px 210px;background:rgba(2,16,28,.44);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:auto}
+  padding:16px 14px 200px;background:rgba(2,16,28,.44);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:auto}
 .lsj-fight-guide.open{display:flex}
-.lsj-fg-card{width:100%;max-width:340px;background:rgba(4,28,44,.76);border:1.5px solid rgba(125,211,252,.52);
-  border-radius:16px;padding:12px 14px;box-shadow:0 8px 26px #0009;display:flex;flex-direction:column;gap:8px;color:#e8f4f2}
-.lsj-fg-card h3{font-size:14px;font-weight:900;color:var(--ui-gold);text-align:center}
-.lsj-fg-card ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.3}
-.lsj-fg-card li b{color:#fff}
-.lsj-fg-card .go{margin-top:4px;border:1.5px solid #ffd9cf88;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;
+.lsj-fg-card{width:100%;max-width:380px;background:rgba(4,28,44,.86);border:1.5px solid rgba(125,211,252,.52);
+  border-radius:16px;padding:14px 14px 12px;box-shadow:0 8px 26px #0009;display:flex;flex-direction:column;gap:10px;color:#e8f4f2}
+.lsj-fg-card h3{font-size:15px;font-weight:900;color:var(--ui-gold);text-align:center}
+.lsj-fg-tension{display:flex;flex-direction:column;gap:4px}
+.lsj-fg-bar{display:grid;grid-template-columns:1fr 2fr 1fr;height:20px;border-radius:10px;overflow:hidden;
+  border:1px solid rgba(125,211,252,.33);font-size:10px;font-weight:900;text-align:center;line-height:20px;color:#fff;text-shadow:0 1px 2px #000}
+.lsj-fg-bar .lo{background:repeating-linear-gradient(90deg,#0000 0 5px,#ffffff26 5px 7px),#efb72d99}
+.lsj-fg-bar .ok{background:#259957cc}
+.lsj-fg-bar .hi{background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff38 4px 7px),#e74935b8}
+.lsj-fg-note{font-size:11px;text-align:center;color:var(--ui-dim)}
+.lsj-fg-note b{color:#9ef7cc}
+.lsj-fg-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:stretch}
+.lsj-fg-col{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(125,211,252,.18);border-radius:12px;padding:8px 4px}
+.lsj-fg-col .fg-ico{display:block;width:54px;height:54px;background-position:center;background-repeat:no-repeat;background-size:contain;flex:none}
+.lsj-fg-col .fg-ico.reel{background-image:url('./assets/ui/btn-reel.png');transform:scaleX(-1)}
+.lsj-fg-col .fg-ico.give{background-image:url('./assets/ui/btn-give.png');transform:scaleX(-1)}
+.lsj-fg-col .fg-ico.pump{background-image:url('./assets/ui/btn-jerk.png')}
+.lsj-fg-col b{font-size:12px;font-weight:900;letter-spacing:.3px;color:#fff}
+.lsj-fg-col small{font-size:10.5px;line-height:1.25;color:var(--ui-dim)}
+.lsj-fg-card .go{margin-top:2px;border:1.5px solid #ffd9cf88;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;
   background:linear-gradient(180deg,#ff7054,#dc4630);color:#fff;box-shadow:0 4px 12px #0006}
 .lsj-fg-card .go:disabled{opacity:.6;cursor:default}
 .lsj-dock[data-mode=fight][data-jump="1"] .b-give::before{animation:lsj-strike-steel .35s infinite alternate}
