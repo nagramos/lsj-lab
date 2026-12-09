@@ -69,5 +69,6 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] `src/fish-anim.js` + `src/main.js`: `fitPose` ajusta `front`/`back` por `swimH`, `poseFor` tem fallback automático quando falta arte, e `turnTransform` evita efeito papel (`|face| < 0.55` usa `front`/`back` quando houver, ou piso 0.48 + leve inclinação no fallback). CL + AG
 - [x] `docs/PROMPTS_ARTE.md`: padrão em 2 níveis (figurantes 1–2 vistas; predadores caçados: `swim` + 5 poses + `front`/`back`) e 1º prompt pronto do piloto (`xareu`). AG
 - [x] `src/fish-ai.js`: `smoothSide` + arco vertical em U (`uTurnArc`, `sideRate`) na troca de `runSide` durante a briga. CL
-- [ ] ChatGPT + celular: gerar `xareu_front.png` e `xareu_back.png` e validar a virada + curva em U da briga no celular.
+- [x] ChatGPT: `front` e `back` gerados e integrados para os 4 predadores (`xareu`, `robalo_flecha`, `olho_de_boi`, `sororoca`). GPT + AG
+- [ ] Celular: validar a virada com `front`/`back` e a curva em U da briga no celular.
 
