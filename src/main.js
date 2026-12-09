@@ -358,11 +358,21 @@ async function start() {
       ui.openBox();
     });
   }
-  function showCatchCard(e) {
+  let catchTimer = 0;
+  let catchSkip = null;
+  function clearPendingCatch() {
+    if (catchTimer) { clearTimeout(catchTimer); catchTimer = 0; }
+    if (catchSkip) { window.removeEventListener('pointerdown', catchSkip, true); catchSkip = null; }
+  }
+  function showCatchCard(e, extra = {}) {
+    clearPendingCatch();
     const { text: seal, done } = contractSeal(contract, catches);
     paused = true;
     ctl.cancelInput();
-    ui.showCatch({ species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species], weightKg: e.weightKg, seal, sealDone: done }, {
+    ui.showCatch({
+      species: e.species, image: catchImage(e.species), label: SPECIES_LABEL[e.species],
+      weightKg: e.weightKg, seal, sealDone: done, ...extra,
+    }, {
       onBox: () => ui.openBox(),
       onAgain: () => { paused = false; },
     });
@@ -409,7 +419,13 @@ async function start() {
         if (view.done) progress = recordContract(progress, contract.id);
         syncProgress();
         ui.setContract(view);
-        showCatchCard(e);
+        // Respiro visual para o jogador ver a palavra de pincel ("NA CAIXA!" / "ESPÉCIE NOVA!") antes do card
+        const delayMs = isNew || rec.newRecord ? 1650 : 1300;
+        const extra = { isNew, isRecord: rec.newRecord };
+        const openNow = () => showCatchCard(e, extra);
+        catchSkip = () => openNow();
+        window.addEventListener('pointerdown', catchSkip, true);
+        catchTimer = setTimeout(openNow, delayMs);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
           loseLure(TEXT.biteOff(SPECIES_LABEL[e.species]), MSG_ART.biteOff);
@@ -578,18 +594,50 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
   }
 }
 
+function quadPoint(base, ctrl, tip, t) {
+  const mt = 1 - t;
+  return {
+    x: mt * mt * base.x + 2 * mt * t * ctrl.x + t * t * tip.x,
+    y: mt * mt * base.y + 2 * mt * t * ctrl.y + t * t * tip.y,
+  };
+}
+
 function drawRod(g, { base, ctrl, tip }) {
-  // cabo grosso + blank afinando (duas passadas) + ponteira clara
-  const gx = base.x + (ctrl.x - base.x) * 0.22;
-  const gy = base.y + (ctrl.y - base.y) * 0.22;
+  const gripEnd = quadPoint(base, ctrl, tip, 0.18);
+  const seat = quadPoint(base, ctrl, tip, 0.14);
+  const dx = ctrl.x - base.x;
+  const dy = ctrl.y - base.y;
+  const len = Math.hypot(dx, dy) || 1;
+  // normal apontando para baixo do cabo (onde fica o molinete)
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny < 0) { nx = -nx; ny = -ny; }
+
   g.clear()
+    // blank principal + brilho metálico
     .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
-    .stroke({ width: 3.4, color: 0x1d2329, cap: 'round' })
+    .stroke({ width: 3.4, color: 0x161d24, cap: 'round' })
     .moveTo(base.x, base.y).quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y)
-    .stroke({ width: 1.1, color: 0x9aa7b3, alpha: 0.7, cap: 'round' })
-    .moveTo(base.x, base.y).lineTo(gx, gy)
-    .stroke({ width: 6, color: 0x2a2a2a, cap: 'round' })
-    .circle(tip.x, tip.y, 1.8).fill({ color: 0xffffff, alpha: 0.85 });
+    .stroke({ width: 1.1, color: 0x9fb8c9, alpha: 0.72, cap: 'round' })
+    // cabo em EVA seguindo a curva inicial
+    .moveTo(base.x, base.y).lineTo(gripEnd.x, gripEnd.y)
+    .stroke({ width: 6.8, color: 0x1e252c, cap: 'round' })
+    .moveTo(base.x, base.y).lineTo(gripEnd.x, gripEnd.y)
+    .stroke({ width: 2.0, color: 0x3f4c59, cap: 'round' })
+    // pé e carretel do molinete
+    .moveTo(seat.x, seat.y).lineTo(seat.x + nx * 6.5, seat.y + ny * 6.5)
+    .stroke({ width: 2.2, color: 0x8ea0ad, cap: 'round' })
+    .circle(seat.x + nx * 8.5, seat.y + ny * 8.5, 4.4).fill({ color: 0x26313b })
+    .circle(seat.x + nx * 8.5, seat.y + ny * 8.5, 2.5).stroke({ width: 1.2, color: 0xd0e2ed, alpha: 0.85 });
+
+  // passadores ao longo da curva
+  for (const t of [0.34, 0.54, 0.74, 0.90]) {
+    const p = quadPoint(base, ctrl, tip, t);
+    g.circle(p.x + nx * 2.2, p.y + ny * 2.2, 1.5).stroke({ width: 1.1, color: 0xb8cdd9, alpha: 0.85 });
+  }
+  // ponteira de alta visibilidade
+  g.circle(tip.x, tip.y, 2.2).fill({ color: 0xff8a65, alpha: 0.95 })
+    .circle(tip.x, tip.y, 1.1).fill({ color: 0xffffff, alpha: 0.95 });
 }
 
 function drawLine(line, jig, tautFight = false) {
@@ -655,10 +703,15 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
     fishManager.setGiving(held);
     if (held) fishManager.setReeling(false);
   };
+  const pump = () => {
+    if (!fishManager.getFightInfo()) return;
+    fishManager.setGiving(false);
+    fishManager.pump();
+  };
 
   Object.assign(ui.handlers, {
     onCastDown: startCharge, onCastUp: releaseCast,
-    onReel: reel, onJerk: jerk, onGive: give,
+    onReel: reel, onJerk: jerk, onGive: give, onPump: pump,
   });
 
   // ----- desktop: Espaço = arremessar / jerk (toque curto) / recolher (segurar) -----
