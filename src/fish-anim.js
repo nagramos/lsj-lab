@@ -15,11 +15,12 @@ export const TURN_MIN_SCALE_X = 0.48;
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
 const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch']);
+const ALL_WITH_TURN = Object.freeze([...ALL_POSES, 'front', 'back']);
 export const POSE_ART = {
   sororoca: ALL_POSES,
-  xareu: Object.freeze([...ALL_POSES, 'front', 'back']),
-  robalo_flecha: ALL_POSES,
-  olho_de_boi: ALL_POSES,
+  xareu: ALL_WITH_TURN,
+  robalo_flecha: ALL_WITH_TURN,
+  olho_de_boi: ALL_WITH_TURN,
 };
 
 /** 'catch' não é pose do mar: é a imagem da cartela de captura. */
