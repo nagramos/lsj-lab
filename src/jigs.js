@@ -119,7 +119,7 @@ export const MODELS = Object.freeze({
     rhythm: { span: 2.6, steps: [[0.5, 0.9], [0.5, 0.9], [1.6, 2.2]], label: '2 jerks + queda' },
     cast: [1400, 1680],
     lure: { JERK: 1.15, FALL: 0.85, RETRIEVE: 1.1 },
-    species: { xareu: 1.25, robalo_flecha: 0.95, sororoca: 1.5, olho_de_boi: 0.7 }, // Pacote 9: robalo 0.85 → 0.95 (sumia com o Short)
+    species: { xareu: 1.25, robalo_flecha: 0.95, sororoca: 1.9, olho_de_boi: 0.55 }, // Pacote 10: sororoca 1.5→1.9, olho_de_boi 0.7→0.55
     bars: [0.85, 0.95, 0.4],
   },
   slow: {
@@ -132,7 +132,7 @@ export const MODELS = Object.freeze({
     rhythm: { span: 3.4, steps: [[1.8, 2.8]], label: 'lift curto + queda longa' },
     cast: [1340, 1600],
     lure: { JERK: 0.85, FALL: 1.25, RETRIEVE: 1.0 },
-    species: { xareu: 0.75, robalo_flecha: 1.2, sororoca: 0.65, olho_de_boi: 1.6 },
+    species: { xareu: 0.75, robalo_flecha: 1.2, sororoca: 0.95, olho_de_boi: 1.25 }, // Pacote 10: sororoca 0.65→0.95, olho_de_boi 1.6→1.25
     bars: [0.35, 0.85, 0.9],
   },
 });
