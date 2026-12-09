@@ -83,9 +83,9 @@ export function contractText({ kind, n, where }) {
   return tail ? `${head} ${tail}` : head;
 }
 
-/** Selo curto para a cartela: "Contrato: 1/3 espécies" ou "Contrato cumprido". */
+/** Selo curto para a cartela: "Objetivo: 1/3 espécies" ou "Objetivo cumprido". */
 export function contractSeal(contract, catches) {
   const p = contractProgress(contract, catches);
-  return p.done ? { text: `Contrato cumprido: ${contractText(contract)}`, done: true }
-    : { text: `Contrato: ${p.have}/${p.need} · ${contractText(contract)}`, done: false };
+  return p.done ? { text: `Objetivo cumprido: ${contractText(contract)}`, done: true }
+    : { text: `Objetivo: ${p.have}/${p.need} · ${contractText(contract)}`, done: false };
 }
