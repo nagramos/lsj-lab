@@ -92,7 +92,7 @@ Arquivos: novo `src/contracts.js`, `src/jigs.js`, `src/ui.js`, `src/main.js`, `s
 | 5 | Docs | AG | Plano, backlog, equilíbrio por luz e prompt do próximo pacote. |
 
 ## Pacote 9 — Teste no celular, progresso salvo e céu por luz (08/12)
-> **Status (08/12):** feito na branch `feat/pacote-9-celular-progresso`, falta o reteste no celular e o PR. Prompt da conversa seguinte: `docs/prompts/pacote-10-fluidez.md`.
+> **Status (09/12):** mergeado (PR #20). Reteste no celular feito no Pacote 10.
 Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/physics-lsj.js`, `src/jigs.js`, `src/scene-water.js`, `src/ui.js`, `src/messages.js`, `src/main.js`; testes `tests/progress.test.mjs`, `tests/fight-motion.test.mjs`, `tests/jigs.test.mjs`; arte `assets/cenarios/costao-ceu-noite.jpg`, `costao-ceu-nublado.jpg`, `praia-noite.jpg`, `praia-nublado.jpg`.
 
 | # | Item | Dono | O que ficou |
@@ -101,6 +101,19 @@ Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/phy
 | 2 | Progresso salvo | AG | `src/progress.js` (localStorage `lsj-lab:progress`, v1, à prova de storage bloqueado ou JSON quebrado): 10 troféus, recorde por espécie, contratos cumpridos (um por expedição), nº da expedição e totais. Aviso "Recorde de …" ao bater uma marca. Tela 🏆 Recordes na Caixa. `?zerar` apaga. |
 | 3 | Céu por luz | GPT + CL | `SKY_ART` em `jigs.js` ({ file, horizon }): céu noturno e nublado do costão e praia noturna e nublada. Carga sob demanda ao abrir o ponto; cada arte alinha pelo próprio horizonte; com arte própria o céu recebe só 25% do tint. Sol e golden seguem com a arte original. |
 | 4 | Docs | AG | Plano, backlog, equilíbrio e prompt do Pacote 10. |
+
+## Pacote 10 — Reteste do Pacote 9 e fluidez dos peixes (09/12)
+> **Status (09/12):** feito na branch `feat/pacote-10-fluidez`, falta o teste no celular e o PR. O Nik preferiu esperar a investigação do Antigravity (`docs/prompts/antigravity-fluidez-peixes.md`) antes dos ajustes de chicotada, Slow Jig e robalo; uma versão pronta deles ficou na branch `feat/pacote-10-ajustes-celular` para comparar. Prompt da conversa seguinte: `docs/prompts/pacote-11.md`.
+Arquivos: `src/fish-ai.js`; teste `tests/fight-motion.test.mjs`.
+
+| # | Item | Dono | O que ficou |
+|---|---|---|---|
+| 1 | Reteste do Pacote 9 | AG | Respostas no BACKLOG: briga melhorou mas desigual entre espécies; chicotada e bote não aparecem; Slow quase igual ao Short; robalo raro; céus e Recordes ok. |
+| 2 | Fluidez fora da briga | CL | `SWIM_MOVE` em fish-ai.js: patrulha, investigação e fuga nadam com inércia (rumo gira com limite e faz arco; velocidade alcança a desejada aos poucos; o maior da espécie é mais lento). Tetos de cruzeiro (190) e de arranque da fuga (330), em px de lâmina 500. Hesitação antes do bote e o bote seguem precisos. |
+| 3 | Equilíbrio | AG | sim-balance 3 seeds, sem luz e por luz, em EQUILIBRIO.md: tudo dentro de ±15%, sem mexer nos multiplicadores. |
+| 4 | Investigação e docs | AG | Prompt do Antigravity; plano, backlog, equilíbrio, prompt do Pacote 11. |
+
+Pistas já achadas (detalhe na branch `feat/pacote-10-ajustes-celular`): a chicotada é multiplicada por `artScale` (25% com pose desenhada); a câmera segue o jig com mola de 0,3 s e apaga o balanço lateral do Slow (61 px na tela do celular; filtrando, 128 px); um jogador que trabalha raso vê metade dos ataques de robalo do simulador.
 
 ---
 
@@ -112,6 +125,7 @@ Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/phy
 | 7 | A7 (parte código), jigs 1, 2, 4, 6, 8, UI da caixa | A6, A7 (animação), jigs 3 | poses das 3 espécies, 6ª isca e revisão das seis |
 | 8 | A12a, A12b, docs | luz do cenário, glow | nada |
 | 9 | progresso salvo, HUD, docs | briga natural, chicotada, roll do Slow Jig, céu por luz | 4 céus/cenas por luz |
+| 10 | reteste, investigação dos peixes, docs | nado com inércia fora da briga | nada |
 
 ## Riscos transversais
 - Sem navegador automatizado, nenhum ganho de game feel é validado antes do usuário; por isso cada pacote termina com 3–4 perguntas objetivas para o teste no celular.

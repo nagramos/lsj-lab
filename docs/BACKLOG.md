@@ -56,6 +56,11 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] Sororoca ondula mais (`SPECIES_WAVE` em fish-anim.js). CL
 - [x] Botão de vibração com ícone em traço branco (o emoji laranja sumia). AG
 - [x] Robalo no Short Jig 0,85 → 0,95. AG
-- [ ] Confirmar no celular: a briga ficou natural (virada, S, arrastado de cabeça)? Chicotada e bote aparecem? O Slow Jig agora se distingue do Short? O robalo voltou? Céus por luz combinam com a cena? Recordes e contrato no HUD claros?
-- [ ] Movimento natural fora da briga (patrulha e investigação) com a mesma virada suave: conferir se basta ou se precisa de mais. CL
+- [x] Reteste no celular (09/12): briga melhorou, mas desigual entre espécies; chicotada e bote não aparecem; Slow melhorou muito pouco; robalo 1 vez em 2 partidas; céus por luz e Recordes/contrato ok.
+- [x] Movimento natural fora da briga: Pacote 10 (`SWIM_MOVE`). CL
+
+## Pacote 10 (09/12) — fluidez e reteste
+- [x] Nado com inércia fora da briga (patrulha, investigação, fuga) e tetos de velocidade. CL
+- [ ] Confirmar no celular: patrulha e fuga suaves? Algum peixe cruza a tela rápido demais?
+- [ ] Investigação do Antigravity (`docs/prompts/antigravity-fluidez-peixes.md`) e depois decidir: chicotada e bote visíveis, Slow diferente do Short na tela, robalo mais presente (versão pronta em `feat/pacote-10-ajustes-celular`), briga desigual entre espécies.
 

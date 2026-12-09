@@ -229,3 +229,21 @@ Por luz (6 iscas da Caixa, 1200 arremessos, seed 7), ataques, com o Pacote 8 ent
 | noite | 413 (502) | 496 (437) | 219 (257) | 368 (327) |
 
 Golden fica dentro de ±15% em tudo. Nas outras luzes a sororoca cai até −17% e o olho-de-boi sobe até +26% num seed só; a média das quatro luzes dá sororoca −12% e olho-de-boi +15% (borda). Como a troca da briga muda a sequência de sorteios, parte disso é ruído de seed (já vimos sororoca 58–84 com o mesmo código). Se no celular o olho-de-boi parecer frequente demais, baixar `species.olho_de_boi` do Slow Jig de 1,6 para 1,45.
+
+## Pacote 10: nado com inércia fora da briga (09/12)
+Única mudança que mexe na simulação: `SWIM_MOVE` (patrulha, investigação e fuga com virada limitada e aceleração; tetos de cruzeiro e de fuga). A primeira versão (patrulha com virada de 1,4 rad/s) deslocou o equilíbrio (xaréu +26%, olho-de-boi −17%): os peixes passeavam mais longe da própria faixa. Com a patrulha em `accel 2, turn 3` ficou dentro de ±5%.
+
+Sem luz (2 modelos, 200 arremessos), ataques, média dos seeds 7, 11 e 12: antes xaréu 132, robalo 158, sororoca 76, olho-de-boi 129; depois 125 (−5%), 162 (+3%), 77 (+1%), 126 (−2%).
+
+Por luz (6 iscas da Caixa, 200 arremessos por isca), ataques, média dos seeds 7, 11 e 12, com a main (Pacote 9) entre parênteses:
+
+| Luz | xaréu | robalo-flecha | sororoca | olho-de-boi |
+|---|---|---|---|---|
+| sol | 405 (408) | 502 (468) | 226 (241) | 358 (388) |
+| golden | 401 (397) | 482 (482) | 231 (233) | 371 (378) |
+| nublado | 408 (405) | 483 (466) | 223 (231) | 373 (385) |
+| noite | 394 (403) | 485 (483) | 231 (230) | 349 (361) |
+
+Tudo dentro de ±8% da main. Na média de 3 seeds, a sororoca e o olho-de-boi variam no máximo 4% entre as luzes: o "+15% / −12%" do Pacote 9 era ruído de um seed só. Nenhum multiplicador de modelo foi mexido.
+
+Jogador raso (branch `feat/pacote-10-ajustes-celular`, `sim-balance --raso`: isca trabalhada a 0,05–0,3 da lâmina, 5 jerks): o robalo cai para cerca de metade (64–77 ataques contra 158) e a sororoca dobra. Explica o "robalo raro" do celular; a decisão fica para depois do relatório do Antigravity.
