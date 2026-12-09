@@ -55,9 +55,14 @@ const CSS = `
 .lsj-catch{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
   padding:16px;background:rgba(2,12,28,.45);pointer-events:auto}
 .lsj-catch.open{display:flex}
-.lsj-catch-in{width:100%;max-width:380px;background:rgba(4,26,46,.88);color:var(--ui-ink);text-align:center;
+.lsj-catch.open .lsj-catch-in{animation:lsj-catch-in .26s cubic-bezier(.2,.85,.3,1)}
+@keyframes lsj-catch-in{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+.lsj-catch-in{width:100%;max-width:380px;background:rgba(4,26,46,.9);color:var(--ui-ink);text-align:center;
   border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:14px;backdrop-filter:blur(10px);
   box-shadow:0 10px 30px #0008}
+.lsj-catch-badges{display:flex;justify-content:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.lsj-catch-badge{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;padding:3px 9px;border-radius:999px;
+  background:linear-gradient(180deg,#ffe88a,#ffc83d);color:#4f3200;box-shadow:0 2px 8px #0005}
 .lsj-catch h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#8fd1d0}
 .lsj-catch .nm{font-size:26px;font-weight:900;margin:2px 0}
 .lsj-catch img{width:100%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 8px #0004)}
@@ -195,11 +200,12 @@ const CSS = `
 .lsj-ui.glass .lsj-status[data-type=catch]{border-color:#ffd34dcc;background:rgba(80,60,6,.32)}
 @keyframes lsj-pulse{to{transform:scale(1.05)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:12px 14px max(20px,env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,transparent 0,#021423f2 14px);pointer-events:none}
+  background:linear-gradient(180deg,transparent 0,rgba(2,18,32,.36) 100%);pointer-events:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 10px}
 .lsj-panel:empty{display:none}
 .lsj-row{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:end;max-width:340px;margin:0 auto}
+.lsj-dock[data-mode=fight] .lsj-row{grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:390px}
 .lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
   border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -219,7 +225,7 @@ const CSS = `
 .lsj-btn.steel span,.lsj-btn.steel small{position:relative;z-index:1;line-height:1.1;text-shadow:0 1px 3px #000,0 0 6px #000c;pointer-events:none}
 .lsj-btn.steel span{font-size:13px;letter-spacing:.4px}
 .lsj-btn.steel.b-cast::before{background-image:url('./assets/ui/btn-cast.png')}
-.lsj-btn.steel.b-jerk::before{background-image:url('./assets/ui/btn-jerk.png')}
+.lsj-btn.steel.b-jerk::before,.lsj-btn.steel.b-pump::before{background-image:url('./assets/ui/btn-jerk.png')}
 .lsj-btn.steel.b-reel::before,.lsj-btn.steel.b-fightreel::before{background-image:url('./assets/ui/btn-reel.png')}
 .lsj-btn.steel.b-give::before{background-image:url('./assets/ui/btn-give.png')}
 .lsj-btn.steel.on{background:none;transform:none}
@@ -228,20 +234,29 @@ const CSS = `
 .lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
 .lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=water] .b-jerk,
 .lsj-dock[data-mode=strike] .b-reel,.lsj-dock[data-mode=strike] .b-jerk{display:flex}
-.lsj-dock[data-mode=fight] .b-give,.lsj-dock[data-mode=fight] .b-fightreel{display:flex}
+.lsj-dock[data-mode=fight] .b-give,.lsj-dock[data-mode=fight] .b-pump,.lsj-dock[data-mode=fight] .b-fightreel{display:flex}
 .lsj-dock[data-mode=strike] .b-jerk{animation:none}
 .lsj-dock[data-mode=strike] .b-jerk::before{animation:lsj-strike-steel .35s infinite alternate}
 @keyframes lsj-strike-steel{to{filter:drop-shadow(0 0 10px #ffd75e) drop-shadow(0 0 4px #ffd75e)}}
+.lsj-dock[data-mode=fight] .b-pump.ready::before{filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
+.lsj-dock[data-mode=fight][data-jump="1"] .b-give::before{animation:lsj-strike-steel .35s infinite alternate}
 .lsj-dock[data-mode=idle] .b-cast.is-charging{background:none}
 .lsj-dock[data-mode=idle] .b-cast.is-charging::before{filter:drop-shadow(0 0 10px #ff7054) brightness(1.12)}
 
 /* barra de tensão (briga) */
+.lsj-tension{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:14px;padding:8px 10px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px #0006}
+.lsj-fight-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;margin-bottom:5px;color:var(--ui-dim)}
+.lsj-fight-meta .state{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#e8fff6;font-weight:900}
+.lsj-fight-meta .state.warn{background:rgba(255,215,94,.22);color:var(--ui-gold)}
+.lsj-fight-meta .state.go{background:rgba(61,220,151,.22);color:#9ef7cc}
 .lsj-tension .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px;color:#e8fff6}
 .lsj-tension .hd b{color:var(--ui-gold)}
 .lsj-tension .hd b.bad{color:#ff8a78}
-.lsj-tension .bar{position:relative;height:20px;border-radius:11px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden}
+.lsj-tension .bar{position:relative;height:18px;border-radius:10px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.lsj-tension.jump .bar{border-color:#ffd75e;box-shadow:0 0 12px rgba(255,215,94,.45)}
 .lsj-tension .zones{position:absolute;inset:0;background:linear-gradient(90deg,#efb72d55 0 20%,#259957 20% 85%,#e7493588 85%);opacity:.55}
-.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px 4px 4px 11px;background:#3ddc97;box-shadow:0 0 12px currentColor}
+.lsj-tension .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:10px 4px 4px 10px;background:#3ddc97;box-shadow:0 0 12px currentColor}
 .lsj-tension .lim{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
 /* A10: perigo não só por cor — hachura nas pontas, ícone e padrão no preenchimento */
 .lsj-tension .hz{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:11px;font-weight:900;
@@ -250,12 +265,8 @@ const CSS = `
 .lsj-tension .hz.hi{right:0;width:15%;background:repeating-linear-gradient(135deg,#0000 0 4px,#ffffff47 4px 7px)}
 .lsj-tension .fill.slack{background-image:repeating-linear-gradient(90deg,#0000 0 5px,#0006 5px 7px)!important}
 .lsj-tension .fill.danger{background-image:repeating-linear-gradient(135deg,#0000 0 4px,#0007 4px 7px)!important}
-.lsj-tension .stam{height:7px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
+.lsj-tension .stam{height:6px;border-radius:4px;background:#02111dcc;margin-top:5px;overflow:hidden;border:1px solid rgba(125,211,252,.2)}
 .lsj-tension .stam i{display:block;height:100%;width:0;background:#38bdf8}
-.lsj-frame{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
-  box-shadow:inset 0 0 0 5px #ffd75e,inset 0 0 60px #ffd75e99}
-.lsj-ui.jump .lsj-frame{opacity:1;animation:lsj-frame .45s infinite alternate}
-@keyframes lsj-frame{to{box-shadow:inset 0 0 0 8px #fff2a8,inset 0 0 90px #ffd75ecc}}
 
 /* faixa de ritmo */
 .lsj-rhythm{position:absolute;right:14px;top:42%;width:46px;height:250px;margin-top:-135px;pointer-events:none;display:none}
@@ -291,11 +302,14 @@ const CSS = `
 .lsj-btn.steel.go{background:none;box-shadow:none}
 .lsj-btn.steel.go::before{filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
 
-/* barra de força */
+/* barra de força (flutuante sob demanda ao segurar o arremesso) */
+.lsj-power{display:none;background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:14px;padding:8px 12px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px #0006}
+.lsj-dock[data-charging="1"] .lsj-power{display:block}
 .lsj-power .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px}
 .lsj-power .hd b{color:var(--ui-gold)}
-.lsj-power .bar{height:22px;border-radius:12px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;position:relative}
-.lsj-power .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3ddc97,#efb72d 70%,#ef593f);border-radius:12px}
+.lsj-power .bar{height:18px;border-radius:10px;background:#02111dcc;border:1px solid rgba(125,211,252,.33);overflow:hidden;position:relative}
+.lsj-power .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3ddc97,#efb72d 70%,#ef593f);border-radius:10px}
 `;
 
 const el = (tag, cls, html) => {
@@ -595,8 +609,11 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   const btnJerk = hold('steel b-jerk', label(ICON.up, 'JERK', 'no ritmo verde'), {
     down: () => handlers.onJerk?.(),
   });
-  const btnGive = hold('steel b-give', label(ICON.left, 'CEDER', 'segure p/ dar linha'), {
+  const btnGive = hold('steel b-give', label(ICON.left, 'CEDER', 'dar linha'), {
     down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
+  });
+  const btnPump = hold('steel b-pump', label(ICON.up, 'BOMBEAR', 'puxar vara'), {
+    down: () => handlers.onPump?.(),
   });
   const btnFightReel = hold('steel big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
     down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
@@ -625,17 +642,18 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
   let sweetFlash = 0;
 
   const tensionEl = el('div', 'lsj-tension',
-    '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
+    '<div class="lsj-fight-meta"><span class="dist">📍 ~15 m</span><span class="state">Fisgado</span></div>'
+    + '<div class="hd"><span>TENSÃO DA LINHA</span><b>ideal: zona verde</b></div>'
     + '<div class="bar"><div class="zones"></div><div class="fill"></div>'
     + '<span class="lim" style="left:20%"></span><span class="lim" style="left:85%"></span>'
     + '<span class="hz lo" aria-hidden="true">≈</span><span class="hz hi" aria-hidden="true">⚠</span></div>'
     + '<div class="stam"><i></i></div>');
+  const tDist = tensionEl.querySelector('.lsj-fight-meta .dist');
+  const tState = tensionEl.querySelector('.lsj-fight-meta .state');
   const tFill = tensionEl.querySelector('.fill');
   const tTag = tensionEl.querySelector('.hd b');
   const tStam = tensionEl.querySelector('.stam i');
   root.appendChild(rhythmEl); // ao lado do jig: dá para ver o jig e o ritmo juntos
-  const frame = el('div', 'lsj-frame');
-  root.appendChild(frame);
 
   const handlers = {};
   let mode = 'idle';
@@ -649,7 +667,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     for (const [b, up] of [...active]) { active.delete(b); b.classList.remove('on'); up?.(); }
     mode = next;
     dock.dataset.mode = next;
-    if (next !== 'fight') root.classList.remove('jump');
+    if (next !== 'fight') dock.dataset.jump = '0';
     btnCast.disabled = next === 'cast';
     panel.replaceChildren(...(PANELS[next] ?? []));
     rhythmEl.style.display = next === 'water' || next === 'strike' ? 'block' : 'none';
@@ -685,11 +703,17 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     },
     remaining,
     /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
-    showCatch({ species, image, label, weightKg, seal, sealDone }, { onBox, onAgain }) {
+    showCatch({ species, image, label, weightKg, seal, sealDone, isNew = false, isRecord = false }, { onBox, onAgain }) {
       const cm = Math.round(41 * Math.cbrt(weightKg));
       const points = Math.round(weightKg * 80 + 50) + (sealDone ? 100 : 0);
       const kg = String(weightKg).replace('.', ',');
-      catchBox.innerHTML = `<div class="lsj-catch-in"><h3>Capturado!</h3><div class="nm">${label}</div>`
+      const badges = [
+        isNew ? '<span class="lsj-catch-badge">★ Espécie nova</span>' : '',
+        isRecord ? '<span class="lsj-catch-badge">🏆 Novo recorde</span>' : '',
+      ].filter(Boolean).join('');
+      catchBox.innerHTML = `<div class="lsj-catch-in">`
+        + (badges ? `<div class="lsj-catch-badges">${badges}</div>` : '')
+        + `<h3>Capturado!</h3><div class="nm">${label}</div>`
         + `<img src="${image || `./assets/peixes/${species}.png`}" alt="">`
         + `<div class="selo${sealDone ? ' done' : ''}">${sealDone ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">` : '🎯 '}${seal}</div>`
         + `<div class="stats"><div><small>Peso</small>${kg} kg</div><div><small>Comprimento</small>${cm} cm</div>`
@@ -772,6 +796,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     setPower(p, meters) {
       powerFill.style.width = `${Math.round(p * 100)}%`;
       powerLabel.textContent = `≈ ${meters} m`;
+      dock.dataset.charging = p > 0 ? '1' : '0';
       btnCast.classList.toggle('is-charging', p > 0);
     },
     /** Configura a faixa verde (uma vez) e atualiza marcador / sequência. */
@@ -812,8 +837,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
         rhythmHist.innerHTML = history.map((h) => `<i class="${h ? '' : 'miss'}"></i>`).join('');
       }
     },
-    /** Briga: zonas frouxa (<20%), segura e risco (>85%) + energia do peixe. */
-    setTension({ tension, stamina, jumping }) {
+    /** Briga: zonas frouxa (<20%), segura e risco (>85%) + energia do peixe + distância/estado. */
+    setTension({ tension, stamina, jumping, running = false, distance = 0 }) {
       tFill.style.width = `${Math.round(tension * 100)}%`;
       const color = tension > 0.85 ? '#ef4444' : (tension < 0.2 ? '#f59e0b' : '#3ddc97');
       tFill.style.background = color;
@@ -821,16 +846,30 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
       tFill.classList.toggle('danger', tension > 0.85);
       tFill.classList.toggle('slack', tension < 0.2);
       tStam.style.width = `${Math.round(stamina * 100)}%`;
+      const meters = Math.max(1, Math.round(distance / 14));
+      tDist.textContent = `📍 ~${meters} m`;
+      const pumpReady = !jumping && (!running || stamina < 0.35);
+      btnPump.classList.toggle('ready', pumpReady);
+      let stateText = '⚡ Saltando! Ceda';
+      let stateCls = 'state warn';
+      if (!jumping) {
+        if (running && stamina >= 0.35) { stateText = '💨 Correndo'; stateCls = 'state warn'; }
+        else if (stamina < 0.28) { stateText = '😮‍💨 Cansado — Bombeie!'; stateCls = 'state go'; }
+        else { stateText = '🎣 Brecha: Bombeie!'; stateCls = 'state go'; }
+      }
+      if (tState.textContent !== stateText) tState.textContent = stateText;
+      if (tState.className !== stateCls) tState.className = stateCls;
       let tag = 'ideal: zona verde';
       let bad = false;
-      if (jumping) { tag = '⚠ risco de soltar: linha tensa!'; bad = true; }
+      if (jumping) { tag = '⚠ salto: ceda a linha!'; bad = true; }
       else if (tension > 0.85) { tag = 'risco de estourar: ceda'; bad = true; }
       else if (tension < 0.2) { tag = 'frouxa: recolha'; bad = true; }
       if (tTag.textContent !== tag) tTag.textContent = tag;
       tTag.classList.toggle('bad', bad);
-      root.classList.toggle('jump', Boolean(jumping));
+      tensionEl.classList.toggle('jump', Boolean(jumping));
+      dock.dataset.jump = jumping ? '1' : '0';
     },
-    clearJumpFrame() { root.classList.remove('jump'); },
+    clearJumpFrame() { dock.dataset.jump = '0'; tensionEl.classList.remove('jump'); },
     rhythmFeedback(text, good) {
       if (good) rhythmFb.innerHTML = `<img src="${wordSrc('otimo')}" alt="${text}">`;
       else rhythmFb.textContent = text;

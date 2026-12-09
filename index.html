@@ -32,67 +32,98 @@
       align-items: center;
       justify-content: center;
     }
-    /* Tela de abertura — estilo aço escovado fosco */
+    /* Tela de abertura — identidade Vidro Escuro + Aço Fosco + CTA Coral */
     #splash {
       position: fixed; inset: 0; z-index: 50;
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
       padding: 0 24px max(48px, env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(4,16,28,.12) 0%, rgba(4,16,28,.48) 54%, #050d16 88%),
-        url('./assets/cenarios/costao-rochoso.png') center 30% / cover no-repeat, #061018;
+      background: linear-gradient(180deg, rgba(4,16,28,.08) 0%, rgba(4,16,28,.38) 56%, #050d16 92%),
+        url('./assets/cenarios/costao-rochoso.png') 10% 30% / cover no-repeat, #061018;
       color: #e8f1f5; text-align: center; font-family: "Trebuchet MS", Arial, sans-serif;
       transition: opacity .35s;
+      overflow: hidden;
     }
     @media (orientation: portrait) {
       #splash {
-        background-position: 0 0, 18% 28%;
+        background-position: 0 0, 6% 28%;
       }
     }
     #splash.out { opacity: 0; pointer-events: none; }
-    #splash .splash-emblem {
-      width: 92px; height: 92px; margin-bottom: 12px; border-radius: 50%;
-      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .65));
+    #splash-angler {
+      position: absolute;
+      left: clamp(10px, 5vw, 64px);
+      bottom: clamp(230px, 34vh, 360px);
+      width: clamp(96px, 24vw, 156px);
+      height: auto;
+      pointer-events: none;
+      opacity: .92;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .7));
     }
-    #splash h1 { font-size: 46px; font-weight: 900; font-style: italic; letter-spacing: 1.5px; text-shadow: 0 4px 16px #000c; }
+    #splash .splash-emblem {
+      width: 84px; height: 84px; margin-bottom: 10px; border-radius: 50%;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .65));
+      position: relative; z-index: 2;
+    }
+    #splash h1 { position: relative; z-index: 2; font-size: 46px; font-weight: 900; font-style: italic; letter-spacing: 1.5px; text-shadow: 0 4px 16px #000c; }
     #splash h1 b { color: #7dd3fc; }
-    #splash p { margin: 6px 0 26px; font-size: 14px; font-weight: 700; color: #b8cdd6; text-shadow: 0 1px 4px #000; }
+    #splash p { position: relative; z-index: 2; margin: 6px 0 24px; font-size: 14px; font-weight: 700; color: #b8cdd6; text-shadow: 0 1px 4px #000; }
     #splash button {
+      position: relative; z-index: 2; overflow: hidden;
       width: min(300px, 100%); height: 56px; padding: 0 22px; border-radius: 14px;
-      border: 1px solid rgba(203, 219, 230, .42);
-      font: 900 16px "Trebuchet MS", Arial, sans-serif; letter-spacing: 1px; text-transform: uppercase;
-      color: #f1f6f9; cursor: pointer;
-      background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
-        linear-gradient(180deg, #4b5763 0%, #2d3640 48%, #1e252d 52%, #29323c 100%);
+      border: 1.5px solid #ffd9cf88;
+      font: 900 17px "Trebuchet MS", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase;
+      color: #fff; cursor: pointer;
+      background: linear-gradient(180deg, rgba(255,112,84,.94), rgba(220,70,48,.94));
       box-shadow:
-        0 8px 20px rgba(0, 0, 0, .55),
-        inset 0 1px 0 rgba(255, 255, 255, .28),
-        inset 0 -1px 0 rgba(0, 0, 0, .45);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
+        0 6px 18px rgba(0, 0, 0, .55),
+        0 0 20px rgba(239, 89, 63, .45),
+        inset 0 1px 0 rgba(255, 255, 255, .36);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
       transition: transform .1s, filter .15s, border-color .2s, box-shadow .2s;
     }
-    #splash button:not(:disabled) {
-      border-color: rgba(125, 211, 252, .55);
-      box-shadow:
-        0 8px 22px rgba(0, 0, 0, .6),
-        0 0 16px rgba(125, 211, 252, .16),
-        inset 0 1px 0 rgba(255, 255, 255, .32),
-        inset 0 -1px 0 rgba(0, 0, 0, .45);
-    }
-    #splash button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.1); }
+    #splash button:active:not(:disabled) { transform: translateY(2px); filter: brightness(1.08); }
     #splash button:disabled {
       cursor: default;
-      color: #9cb0bc;
-      border-color: rgba(160, 180, 194, .22);
-      background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px),
-        linear-gradient(180deg, #333c45 0%, #222930 50%, #191f25 100%);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .14);
+      color: #cde3ed;
+      border-color: rgba(125, 211, 252, .38);
+      background: rgba(3, 18, 32, .72);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .14);
     }
+    #splash button:disabled::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(125, 211, 252, .16) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: splash-load 1.4s infinite ease-in-out;
+    }
+    @keyframes splash-load { to { transform: translateX(100%); } }
   </style>
 </head>
 <body>
   <div id="game-container"></div>
   <div id="splash">
+    <svg id="splash-angler" viewBox="0 0 180 150" aria-hidden="true">
+      <!-- Pescador de shore jigging no costão -->
+      <g fill="#0c1824" stroke="#7dd3fc" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Pernas apoiadas na pedra -->
+        <path d="M44 138 L52 104 L62 104 L68 138 Z" />
+        <path d="M28 138 L42 104 L52 104 L42 138 Z" />
+        <!-- Tronco + mochila -->
+        <path d="M36 66 Q48 62 60 68 L62 105 L40 105 Z" />
+        <path d="M27 71 Q34 68 38 74 L38 97 Q30 98 27 92 Z" />
+        <!-- Cabeça + boné -->
+        <circle cx="51" cy="52" r="9.5" />
+        <path d="M42 49 Q52 42 64 49 L70 51 L43 52 Z" />
+        <!-- Braço segurando o caniço -->
+        <path d="M55 72 L73 79 L76 74 L60 66 Z" />
+      </g>
+      <!-- Caniço curvado e linha -->
+      <path d="M62 84 Q108 58 158 26" fill="none" stroke="#1b2632" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M62 84 Q108 58 158 26" fill="none" stroke="#9fd8e8" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" />
+      <circle cx="74" cy="79" r="3.4" fill="#cbd5e1" />
+      <path d="M158 26 Q163 72 168 122" fill="none" stroke="#bae6fd" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="3 2" />
+    </svg>
     <img class="splash-emblem" src="./assets/icons/icon-192.png" alt="LSJ Lab" />
     <h1>LSJ <b>Lab</b></h1>
     <p>Light Shore Jigging no costão e na praia</p>

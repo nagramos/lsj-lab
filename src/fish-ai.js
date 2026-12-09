@@ -288,6 +288,26 @@ export class FishManager {
     this.giving = Boolean(held);
   }
 
+  /** Bombeada (3ª ação na briga): puxa o peixe quando não está saltando/correndo forte. */
+  pump() {
+    const f = this.hooked;
+    if (!f) return { ok: false };
+    const surging = f.jump !== null || (f.running && f.stamina > 0.35);
+    if (surging) {
+      f.tension = clamp(f.tension + 0.22, 0, 1);
+      return { ok: false, reason: 'surge' };
+    }
+    const dx = this.rodTip.x - f.x;
+    const dy = this.rodTip.y - f.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const step = Math.min(dist * 0.35, 42 * this.u);
+    f.x += (dx / dist) * step;
+    f.y += (dy / dist) * step;
+    f.stamina = Math.max(0, f.stamina - 0.1);
+    f.tension = clamp(f.tension + 0.09, 0, 0.95);
+    return { ok: true };
+  }
+
   /** true durante a janela em que o peixe está mordendo (toque = fisgar). */
   get strikeActive() {
     return !this.hooked && this.fish.some((p) => p.state === FishState.STRIKE);
