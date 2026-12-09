@@ -120,7 +120,7 @@ export const CSS = `
 .lsj-car-nav button{width:34px;height:28px;border-radius:8px;border:1px solid #1c535b44;background:rgba(255,255,255,.68);
   color:#12323a;font-size:16px;font-weight:900;line-height:1;display:grid;place-items:center}
 .lsj-car-nav button:disabled{opacity:.4;cursor:default}
-.lsj-car-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+.lsj-car-track{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;
   padding:2px 14px 4px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 92%,transparent 100%);
   mask-image:linear-gradient(90deg,#000 0,#000 92%,transparent 100%)}

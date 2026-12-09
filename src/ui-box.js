@@ -181,34 +181,28 @@ export function createBoxRenderer({
         track.appendChild(card);
       });
 
-      const stepModel = (dir) => {
-        if (box.locked) return;
-        const avail = items.filter(({ i }) => !box.lost[i]);
-        if (!avail.length) return;
-        const curPos = avail.findIndex(({ i }) => i === box.jig);
-        const nextPos = curPos < 0 ? 0 : (curPos + dir + avail.length) % avail.length;
-        box.jig = avail[nextPos].i;
-        box.scrollByModel[model.id] = null;
-        renderBox();
+      const scrollModel = (dir) => {
+        const cardW = track.firstElementChild ? track.firstElementChild.offsetWidth + 8 : 136;
+        track.scrollBy({ left: dir * cardW, behavior: 'smooth' });
       };
-      prevBtn.disabled = box.locked;
-      nextBtn.disabled = box.locked;
-      prevBtn.addEventListener('click', () => stepModel(-1));
-      nextBtn.addEventListener('click', () => stepModel(1));
+      prevBtn.setAttribute('aria-label', `Rolar ${model.name} para a esquerda`);
+      nextBtn.setAttribute('aria-label', `Rolar ${model.name} para a direita`);
+      prevBtn.addEventListener('click', () => scrollModel(-1));
+      nextBtn.addEventListener('click', () => scrollModel(1));
       track.addEventListener('scroll', () => { box.scrollByModel[model.id] = track.scrollLeft; }, { passive: true });
 
       row.appendChild(track);
       tray.appendChild(row);
 
-      requestAnimationFrame(() => {
-        const saved = box.scrollByModel[model.id];
-        if (typeof saved === 'number') {
-          track.scrollLeft = saved;
-        } else if (selInModel >= 0) {
+      const saved = box.scrollByModel[model.id];
+      if (typeof saved === 'number') {
+        track.scrollLeft = saved;
+      } else if (selInModel >= 0) {
+        requestAnimationFrame(() => {
           const target = track.children[activeIdx];
           if (target) track.scrollLeft = Math.max(0, target.offsetLeft - (track.clientWidth - target.clientWidth) / 2);
-        }
-      });
+        });
+      }
     }
 
     tray.appendChild(el('div', `lsj-tray-foot${box.locked ? '' : ' end'}`,
