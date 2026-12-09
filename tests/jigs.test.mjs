@@ -88,7 +88,7 @@ test('céu por luz: só lista arte que existe; sem arte, o tint inteiro; com art
     for (const [light, { file, horizon }] of Object.entries(byLight)) {
       assert.ok(LIGHTS.includes(light), `${scn}/${light}`);
       assert.ok(existsSync(new URL(`../assets/cenarios/${file}`, import.meta.url)), file);
-      assert.ok(horizon > 0.5 && horizon < 0.95, `${file}: horizonte ${horizon}`);
+      assert.ok(horizon > 0.2 && horizon < 0.95, `${file}: horizonte ${horizon}`);
     }
   }
   assert.equal(skyArtUrl('costao', 'golden'), null);
