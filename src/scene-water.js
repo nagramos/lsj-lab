@@ -4,6 +4,7 @@
 import { WORLD, WORLD_EXT } from './camera.js';
 import { SEABED, PROPS, seabedY } from './seabed.js';
 import { skyTint } from './jigs.js';
+import { DistantLifeLayer } from './distant-life.js';
 
 const { Container, Sprite, Texture, Graphics, Mesh, MeshGeometry, Shader, Rectangle } = globalThis.PIXI;
 
@@ -120,6 +121,9 @@ export class WaterScene {
 
     this.#buildSky();
     this.#buildColumn();
+    const far = this.#parallax(this.back, 0.50);
+    const mid = this.#parallax(this.back, 0.65);
+    this.distantLife = new DistantLifeLayer({ farNode: far, midNode: mid, textures: textures.distant ?? {} });
     this.#buildSeabed();
     this.#buildRays();
     this.#buildParticles(this.back, 90, { size: [1.5, 3], alpha: [0.1, 0.3], factor: 0.85 });
@@ -374,6 +378,7 @@ export class WaterScene {
   update(dt) {
     this.time += dt;
     this.waterShader.resources.water.uniforms.uTime = this.time;
+    this.distantLife.update(dt);
 
     for (const ray of this.rays) {
       const wave = Math.sin(this.time * ray.speed + ray.phase);
