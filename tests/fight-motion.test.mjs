@@ -64,3 +64,27 @@ test('chicotada também na arrancada da briga', () => {
   a.update(dt, 'swim', { hooked: true, running: true });
   assert.ok(a.kick > 0.9);
 });
+
+// Pacote 10: fora da briga o rumo gira com limite (arco) e ninguém cruza a tela rápido demais.
+import { SWIM_MOVE } from '../src/fish-ai.js';
+test('patrulha e fuga: rumo gira no máximo a virada do modo e respeita o teto de velocidade', () => {
+  const fm = new FishManager({ rodTip: ROD_TIP, rng: seeded(5) });
+  fm.update(dt, IDLE, bounds);
+  const u = fm.u;
+  const prev = new Map();
+  for (let i = 0; i < 60 * 30; i++) {
+    fm.update(dt, IDLE, bounds);
+    for (const f of fm.fish) {
+      const v = Math.hypot(f.vx, f.vy);
+      if (f.state === FishState.PATROL && !f.raid && f.stateTime > 1.5) assert.ok(v <= SWIM_MOVE.cruiseMax * u * 1.21 + 1, `${f.species} ${v}`);
+      if (f.state === FishState.FLEE) assert.ok(v <= SWIM_MOVE.fleeMax * u + 1);
+      const h = Math.atan2(f.vy, f.vx);
+      const p = prev.get(f.id);
+      if (p && p.state === f.state && f.state === FishState.PATROL && !f.raid && v > 20 && p.v > 20) {
+        const d = Math.abs(Math.atan2(Math.sin(h - p.h), Math.cos(h - p.h)));
+        assert.ok(d <= SWIM_MOVE.PATROL.turn * SWIM_MOVE.slowTurn * dt + 0.02, `virada ${d}`);
+      }
+      prev.set(f.id, { h, v, state: f.state });
+    }
+  }
+});
