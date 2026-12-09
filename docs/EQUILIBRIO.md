@@ -229,3 +229,23 @@ Por luz (6 iscas da Caixa, 1200 arremessos, seed 7), ataques, com o Pacote 8 ent
 | noite | 413 (502) | 496 (437) | 219 (257) | 368 (327) |
 
 Golden fica dentro de ±15% em tudo. Nas outras luzes a sororoca cai até −17% e o olho-de-boi sobe até +26% num seed só; a média das quatro luzes dá sororoca −12% e olho-de-boi +15% (borda). Como a troca da briga muda a sequência de sorteios, parte disso é ruído de seed (já vimos sororoca 58–84 com o mesmo código). Se no celular o olho-de-boi parecer frequente demais, baixar `species.olho_de_boi` do Slow Jig de 1,6 para 1,45.
+
+---
+
+## Pós-Blade Jig + Polimento (09/12 — 3 modelos: Short × Slow × Blade)
+
+Simulação com `node tools/sim-balance.mjs` (200 arremessos por modelo, seed 7, costão, sem líder, ritmo 70%), após adicionar `RETRIEVE: 0.45` ao `robalo_flecha` ([src/fish-ai.js](file:///home/antigravity/nagramos/lsj-lab/src/fish-ai.js)):
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | cortes |
+|---|---|---|---|---|---|---|---|---|
+| short | 77.6 | 255 | 3.3 | 181 | 71% | 143 | 1.8 | 19 |
+| slow | 89.2 | 265 | 3.0 | 193 | 73% | 155 | 1.7 | 21 |
+| blade | 85.7 | 264 | 3.1 | 209 | 79% | 174 | 2.0 | 13 |
+
+### Por isca × espécie (ataques / fisgadas)
+
+| Isca | xareu | robalo_flecha | sororoca | olho_de_boi |
+|---|---|---|---|---|
+| short | 74 / 49 | 84 / 69 | 82 / 49 | 15 / 14 |
+| slow | 36 / 22 | 79 / 62 | 100 / 63 | 50 / 46 |
+| blade | 59 / 42 | 106 / 97 | 62 / 38 | 37 / 32 |

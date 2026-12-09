@@ -129,7 +129,7 @@ export const CSS = `
 .lsj-jig-art.has-blade .jig-body{width:auto;height:100%;object-fit:contain;filter:none}
 .lsj-jig-art.has-blade .jig-blade{position:absolute;left:95%;top:37.9%;width:43%;height:auto;transform:translateY(-48%);filter:none}
 .lsj-pill .lsj-jig-art.has-blade{height:18px;margin-right:11px;filter:none}
-.lsj-car-item .cname{font-size:10px;font-weight:800;line-height:1.1;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsj-car-item .cname{font-size:10px;font-weight:800;line-height:1.1;text-align:center;color:#0e2d35;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lsj-car-item .ctag{position:absolute;top:4px;left:5px;font-size:9px;font-weight:900;padding:1px 5px;border-radius:999px;background:rgba(4,26,46,.78);color:#ffd75e}
 .lsj-car-item .ctag.neg{color:#ff9a7a}
 .lsj-car-item.sel{outline:3px solid #ff5a35;outline-offset:-3px;background:rgba(255,255,255,.42)}
@@ -338,7 +338,7 @@ export const CSS = `
 .lsj-rhythm .hist i.miss{background:#efb72d;border-radius:1px;transform:rotate(45deg) scale(.85)}
 .lsj-rhythm .l2{position:absolute;right:0;bottom:-36px;white-space:nowrap;font-size:11px;font-weight:900;color:var(--ui-gold);
   text-shadow:0 1px 3px #000}
-.lsj-rhythm .fb{position:absolute;right:52px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
+.lsj-rhythm .fb{position:absolute;right:58px;top:50%;margin-top:-10px;white-space:nowrap;font-size:16px;font-weight:900;
   letter-spacing:1px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s}
 .lsj-rhythm .fb.show{opacity:1}
 .lsj-rhythm .fb.ok{color:#c9ffe6}

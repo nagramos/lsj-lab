@@ -495,8 +495,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
       let stateCls = 'state warn';
       if (!jumping) {
         if (running && stamina >= 0.35) { stateText = '💨 Correndo'; stateCls = 'state warn'; }
-        else if (stamina < 0.28) { stateText = '😮‍💨 Cansado — Bombeie!'; stateCls = 'state go'; }
-        else { stateText = '🎣 Brecha: Bombeie!'; stateCls = 'state go'; }
+        else if (stamina < 0.28) { stateText = '😮‍💨 Cansado — Puxe!'; stateCls = 'state go'; }
+        else { stateText = '🎣 Brecha: Puxe!'; stateCls = 'state go'; }
       }
       if (tState.textContent !== stateText) tState.textContent = stateText;
       if (tState.className !== stateCls) tState.className = stateCls;
