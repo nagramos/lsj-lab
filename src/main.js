@@ -8,7 +8,7 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, skyArtUrl, glowColor, glowStrength } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, skyArtUrl, skyArtHorizon, glowColor, glowStrength } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
 import { loadProgress, saveProgress, recordCatch, recordContract, nextExpedition, progressSummary } from './progress.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
@@ -290,7 +290,7 @@ async function start() {
     const url = skyArtUrl(scenario, light);
     if (!url) { water.setSkyArt(scenario, null); return; }
     skyCache[url] ??= opt(url);
-    skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t); });
+    skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t, skyArtHorizon(scenario, light)); });
   };
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
   const jig = new JigPhysics({

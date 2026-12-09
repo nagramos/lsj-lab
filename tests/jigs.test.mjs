@@ -85,9 +85,10 @@ test('Pacote 8: glow só nas cores glow, mais forte à noite e no fundo', async 
 
 test('céu por luz: só lista arte que existe; sem arte, o tint inteiro; com arte, ajuste fino', () => {
   for (const [scn, byLight] of Object.entries(SKY_ART)) {
-    for (const [light, file] of Object.entries(byLight)) {
+    for (const [light, { file, horizon }] of Object.entries(byLight)) {
       assert.ok(LIGHTS.includes(light), `${scn}/${light}`);
       assert.ok(existsSync(new URL(`../assets/cenarios/${file}`, import.meta.url)), file);
+      assert.ok(horizon > 0.5 && horizon < 0.95, `${file}: horizonte ${horizon}`);
     }
   }
   assert.equal(skyArtUrl('costao', 'golden'), null);

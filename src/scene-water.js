@@ -188,8 +188,8 @@ export class WaterScene {
   }
 
   /** Monta o céu do costão com uma arte qualquer: horizonte na mesma fração, mesma altura na cena, espelhado sem emenda. */
-  #fillSky(tex, topColor) {
-    const horizon = Math.round(tex.height * SKY_HORIZON_FRAC);
+  #fillSky(tex, topColor, frac = SKY_HORIZON_FRAC) {
+    const horizon = Math.round(tex.height * frac);
     const scale = SKY_SHOWN / horizon;
     const top = WATER - SKY_SHOWN;
     this.skySolid.position.set(XL - 600, YT - 600);
@@ -210,14 +210,14 @@ export class WaterScene {
    * Pacote 9: troca a arte do céu (costão) ou da praia pela da luz; tex = null volta à original.
    * A cor acima da arte vem da primeira linha dela (sem emenda no topo).
    */
-  setSkyArt(scenario, tex) {
+  setSkyArt(scenario, tex, horizon = SKY_HORIZON_FRAC) {
     if (this.skyArt[scenario] === tex) return;
     this.skyArt[scenario] = tex;
     const use = tex || (scenario === 'costao' ? this.textures.sky : this.textures.beach);
     if (!use) return;
     const fallback = scenario === 'costao' ? SKY_TOP_COLOR : 0x2f6fb4;
     const color = tex ? topRowColor(use) ?? fallback : fallback;
-    if (scenario === 'costao') this.#fillSky(use, color);
+    if (scenario === 'costao') this.#fillSky(use, color, tex ? horizon : SKY_HORIZON_FRAC);
     else if (this.beachBg) {
       this.beachBg.texture = use;
       this.beachBg.width = W;

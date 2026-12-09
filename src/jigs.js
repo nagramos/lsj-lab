@@ -29,14 +29,18 @@ export const LIGHT_LOOK = Object.freeze({
 
 // Pacote 9: céu (costão) e arte da praia pintados por luz. Só entram aqui os arquivos que já existem em
 // assets/cenarios; luz sem arte própria continua só com o tint. Com arte própria o tint vira ajuste fino (skyTint).
+// Cada arte: { file, horizon } — horizon = linha do horizonte em fração da altura (o código alinha à cena).
 export const SKY_ART = Object.freeze({
-  costao: Object.freeze({}),
+  costao: Object.freeze({
+    noite: Object.freeze({ file: 'costao-ceu-noite.jpg', horizon: 893 / 1024 }),
+  }),
   praia: Object.freeze({}),
 });
 export const skyArtUrl = (scenario, light) => {
-  const f = SKY_ART[scenario]?.[light];
-  return f ? `./assets/cenarios/${f}` : null;
+  const a = SKY_ART[scenario]?.[light];
+  return a ? `./assets/cenarios/${a.file}` : null;
 };
+export const skyArtHorizon = (scenario, light) => SKY_ART[scenario]?.[light]?.horizon ?? null;
 /** Tint do céu: arte própria da luz recebe só 25% do tint (a cor já vem pintada); sem arte, o tint inteiro. */
 export function skyTint(tint, hasArt) {
   if (!hasArt) return tint;
