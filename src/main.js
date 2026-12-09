@@ -859,6 +859,7 @@ function bindControls({ ui, jig, fishManager, rhythm, fx }) {
       } else if (mode === 'water' || mode === 'strike') {
         rhythm.update(dt);
         ui.setRhythm(rhythmView(rhythm));
+        ui.setDepth(jig.depth, jig.onBottom);
       }
       ui.setStrikeLabel(mode === 'strike');
       ui.setBoxLocked(mode !== 'idle');
