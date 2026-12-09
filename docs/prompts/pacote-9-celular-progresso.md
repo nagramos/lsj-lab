@@ -1,6 +1,6 @@
 # Prompt salvo — Pacote 9 (fechar o teste no celular + progresso salvo + céu por luz)
 
-**Status (08/12):** pronto para rodar depois do merge do Pacote 8.
+**Status (09/12):** executado no Pacote 9 (branch feat/pacote-9-celular-progresso).
 
 Cole em uma conversa nova, no Claude:
 

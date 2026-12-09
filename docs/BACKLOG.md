@@ -13,7 +13,7 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 
 ## Câmera e arremesso
 - [x] Início com zoom no jig; afastar conforme a força do arremesso sobe até o panorama atual. CL
-- [~] "Degrau"/corte na transição do jig entrando na água: água freia o jig em ~0,3 s e a câmera suaviza a antecipação (Pacote 6, A13a). Falta confirmar no celular. CL
+- [x] "Degrau"/corte na transição do jig entrando na água: água freia o jig em ~0,3 s e a câmera suaviza a antecipação (Pacote 6, A13a). Confirmado no celular (08/12). CL
 - [x] Caniço desenhado em curva, vergando com força, tensão e jerk (Pacote 6, A13b). CL
 - [x] Peixe do fundo some atrás dos botões: reservar a base da tela (viewport com margem inferior) e mostrar o fundo acima dos botões. CL
 
@@ -25,28 +25,37 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [~] Parâmetros de cadência derivados do comportamento real de cada modelo (futuros Shimano Ocea etc.). AG
 
 ## Anotado após o teste do Pacote 3 (08/12)
-- [ ] **Trocar os jigs** (plano pronto em docs/PLANO_JIGS.md, sem código): mesma quantidade total (seis), cada um com comportamento próprio no jerk, na queda e no recolhimento e atração diferente por espécie (hoje: 5 perfis em `JIG_PROFILES` e `RHYTHM_PROFILES`). AG + CL + GPT
+- [x] **Trocar os jigs** (feito no Pacote 7: Short Jig × Slow Jig, 6 cores cada; plano pronto em docs/PLANO_JIGS.md, sem código): mesma quantidade total (seis), cada um com comportamento próprio no jerk, na queda e no recolhimento e atração diferente por espécie (hoje: 5 perfis em `JIG_PROFILES` e `RHYTHM_PROFILES`). AG + CL + GPT
 - [x] **Robalo-flecha escasso** e **xaréu demais** ao redor da isca, às vezes. Na simulação o robalo ataca ~240 por 1000 arremessos contra ~510 do xaréu. Reduzir xaréus ativos perto do jig, subir a atração/zona do robalo. AG
 - [x] Sistema de mensagens com tipos (dica, ação, perda, captura), textos curtos e molduras provisórias em CSS (Pacote 4). AG
 - [x] Molduras, ícones e letras de pincel (FISGUE!, ÓTIMO!, SALTO!...) integrados (Pacote 6, A9). GPT + AG
-- [~] (corrigido no Pacote 4, falta confirmar no celular) Peixes do fundo ainda passam atrás da barra de força e da barra de tensão. CL
+- [x] (corrigido no Pacote 4, confirmado no celular em 08/12) Peixes do fundo ainda passam atrás da barra de força e da barra de tensão. CL
 - [x] Regenerar `docs/EQUILIBRIO.md` com as janelas de mordida e o ritmo novos. AG
 
 ## Pacote 6 (08/12) — confirmar no celular
-- [ ] Peixes cortados acima das barras? Se não, remover `fishLayer.mask` (A14 economiza mais).
-- [ ] Degrau na entrada da água sumiu?
-- [ ] Molduras e letras de pincel legíveis ao sol; zonas de tensão distinguíveis sem cor.
-- [ ] Slow Jig: queda de ~15 s longa demais? Recolhimento ondulando aparece?
+- [x] Peixes cortados acima das barras? Não (teste 08/12). Máscara mantida: é ela que impede o peixe de passar atrás da base.
+- [x] Degrau na entrada da água sumiu? Sim (08/12).
+- [x] Molduras e letras de pincel legíveis ao sol; zonas de tensão distinguíveis sem cor (08/12).
+- [x] Slow Jig: queda de ~15 s ok; ondulação não aparecia (quase igual ao Short). Pacote 9: a folha gira de lado (`roll` em jigs.js) e balança mais.
 
 ## Pacote 7 (08/12) — confirmar no celular
-- [ ] Cardume se move junto e o rasante dispersa as sardinhas sem travar?
-- [ ] Chicotada de cauda no início da fuga e bote esticado aparecem?
+- [x] Cardume se move junto e o rasante dispersa as sardinhas sem travar (08/12).
+- [x] Chicotada e bote não apareciam. Pacote 9: mais fortes, e a chicotada sai a cada arrancada da briga.
 
 ## Pacote 8 (08/12) — progressão e luz
 - [x] Contrato gira por expedição, sem repetir o anterior (A12a). AG
 - [x] Botão "Encerrar expedição" na Caixa, com confirmação (A12b). AG
 - [x] Luz do cenário sorteada por expedição (sol, golden, nublado, noite), com tint, raios e superfície; nome no card; atração da cor valendo. CL + AG
 - [x] Glow como efeito no motor nas cores glow. CL
-- [ ] Confirmar no celular: a noite está escura demais? O halo do glow aparece sem poluir? O contrato e o botão de encerrar ficam claros?
-- [ ] Céu e costa desenhados por luz (hoje só tint): céu noturno e nublado do costão e da praia. GPT + AG
-- [ ] Salvar progresso (troféus, recordes por espécie, contratos cumpridos) entre sessões. AG
+- [x] Teste no celular (08/12): noite escura demais (clareada no Pacote 9), halo ok, contrato não era visto (agora fica no botão da Caixa).
+- [x] Céu e costa desenhados por luz: céu noturno e nublado do costão e praia noturna e nublada (`SKY_ART` em jigs.js; o tint vira ajuste fino). GPT + AG
+- [x] Salvar progresso (troféus, recordes por espécie, contratos cumpridos, nº da expedição) em localStorage + tela de Recordes na Caixa (`src/progress.js`; `?zerar` apaga). AG
+
+## Pacote 9 (08/12) — teste no celular e ajustes
+- [x] Briga mais natural: virada suave, corrida em S com inércia por peso, troca de lado, cabeça para a linha quando arrastado (`FIGHT_MOVE`, `TURN_RATE` em fish-ai.js). CL
+- [x] Sororoca ondula mais (`SPECIES_WAVE` em fish-anim.js). CL
+- [x] Botão de vibração com ícone em traço branco (o emoji laranja sumia). AG
+- [x] Robalo no Short Jig 0,85 → 0,95. AG
+- [ ] Confirmar no celular: a briga ficou natural (virada, S, arrastado de cabeça)? Chicotada e bote aparecem? O Slow Jig agora se distingue do Short? O robalo voltou? Céus por luz combinam com a cena? Recordes e contrato no HUD claros?
+- [ ] Movimento natural fora da briga (patrulha e investigação) com a mesma virada suave: conferir se basta ou se precisa de mais. CL
+
