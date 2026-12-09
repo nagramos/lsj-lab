@@ -30,7 +30,7 @@ export const SPECIES = Object.freeze({
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
   },
   sororoca: {
-    len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 150, strikeSpeed: 460, sense: 290,
+    len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 125, strikeSpeed: 380, sense: 290,
     zone: [0, 0.6], home: [0.1, 0.38], triggers: { JERK: 1.0, RETRIEVE: 0.85, FALL: 0.15 },
     window: 0.85, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
     dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
@@ -44,7 +44,7 @@ export const SPECIES = Object.freeze({
     window: 1.05, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
-  sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 220 },
+  sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 190 },
 });
 
 // Diferenciação comportamental por clima/luz (sol, golden, nublado, noite):
@@ -170,7 +170,7 @@ export const FLEE = Object.freeze({
  */
 export const APPROACH = Object.freeze({
   ambush: { speed: 1.3, dx: 0.7, dy: 0.9, hesitate: [0.25, 0.5], ramp: 0.2 },
-  chase: { speed: 1.55, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
+  chase: { speed: 1.35, dx: 1, dy: 0, hesitate: [0.08, 0.2], ramp: 0.12 },
 });
 const APPROACH_OF = Object.freeze({
   robalo_flecha: APPROACH.ambush, olho_de_boi: APPROACH.ambush,
@@ -229,7 +229,7 @@ export const SCHOOLING = Object.freeze({
   maxSpeed: 1.9,    // teto em múltiplos de sardinha.speed quando em cardume
   cruiseSpeed: 46,  // velocidade de cruzeiro do cardume na faixa
   scatterTime: 2.2, // s de dispersão depois de um rasante
-  scatterBoost: 1.35,
+  scatterBoost: 1.25,
 });
 export const RAID = Object.freeze({
   range: 340,        // px: o predador dá rasante em cardume a esta distância
@@ -482,6 +482,7 @@ export class FishManager {
     f.state = state;
     f.stateTime = 0;
     f.hesitateT = null;
+    f.investigateSide = null;
   }
 
   /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
@@ -625,9 +626,9 @@ export class FishManager {
     const s = SPECIES[f.species];
     r.t += dt;
     const accel = Math.min(1, 0.35 + r.t / 0.3);
-    this._steer(f, r.tx, r.ty, s.strikeSpeed * RAID.speed * accel * this.u, dt, 5);
+    this._steer(f, r.tx, r.ty, s.strikeSpeed * RAID.speed * accel * this.u, dt, 3.5);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt);
+    this._orient(f, f.vx, f.vy, dt, 6);
     if (Math.hypot(f.x - r.school.cx, f.y - r.school.cy) < RAID.threatR * this.u) r.school.scatter = SCHOOLING.scatterTime;
     if (r.t >= r.time) {
       f.raid = null;
@@ -663,13 +664,14 @@ export class FishManager {
 
     // Segue o jig no ponto de espera da espécie (por baixo ou de lado) antes do bote.
     const ap = APPROACH_OF[f.species] || APPROACH.chase;
-    const side = f.x < jig.x ? -1 : 1;
+    if (!f.investigateSide || Math.abs(f.x - jig.x) > 24 * this.u) f.investigateSide = f.x < jig.x ? -1 : 1;
+    const side = f.investigateSide;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
     const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
     this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
-      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 4 : 2.5);
+      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 2.8 : 2.2);
     this._contain(f);
-    this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5);
+    this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5, 12);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
@@ -704,9 +706,9 @@ export class FishManager {
     // acelera até a velocidade do bote (não parte do repouso a 100%)
     const ramp = APPROACH_OF[f.species]?.ramp || 0.12;
     const accel = Math.min(1, 0.4 + 0.6 * (f.stateTime / ramp));
-    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * accel * this.u, dt, 14);
+    this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * accel * this.u, dt, 8);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt);
+    this._orient(f, f.vx, f.vy, dt, 7);
     if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {
       this._emit('missed', f);
       this._addWariness(f, WARINESS.onMiss);
@@ -739,12 +741,12 @@ export class FishManager {
   _flee(f, dt) {
     const u = this.u;
     const t = f.stateTime;
-    const v0 = Math.min(SPECIES[f.species].speed * 2.1, 260) * trait(f, 'speedFactor') * u;
+    const v0 = Math.min(SPECIES[f.species].speed * 2.0, 210) * trait(f, 'speedFactor') * u;
     const speed = v0 * Math.max(FLEE.floor, Math.exp(-t / FLEE.tau));
     const theta = lerp(FLEE.angle[0], FLEE.angle[1], Math.min(1, t / FLEE.turn));
     const down = clamp((f.ty - f.y) / (60 * u), -1, 1); // para de descer ao chegar no refúgio
     const dir = f.fleeDir || 1;
-    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 3);
+    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 2.6);
     this._contain(f);
     this._orient(f, f.vx, f.vy, dt, 5);
     if (t > FLEE.duration) {
@@ -1024,7 +1026,7 @@ export class FishManager {
           // fuga: explode para longe da ameaça (no rasante, mais rápido e cada uma para um lado)
           f.state = FishState.FLEE;
           const v = sp.fleeSpeed * u * (c.scatter > 0 ? S.scatterBoost : 1);
-          const kf = Math.min(1, 12 * dt);
+          const kf = Math.min(1, 6 * dt);
           if (m > 0.01) {
             f.vx += ((fx / m) * v - f.vx) * kf;
             f.vy += ((fy / m) * v - f.vy) * kf;

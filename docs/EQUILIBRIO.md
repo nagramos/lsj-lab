@@ -249,3 +249,31 @@ Simulação com `node tools/sim-balance.mjs` (200 arremessos por modelo, seed 7,
 | short | 74 / 49 | 84 / 69 | 82 / 49 | 15 / 14 |
 | slow | 36 / 22 | 79 / 62 | 100 / 63 | 50 / 46 |
 | blade | 59 / 42 | 106 / 97 | 62 / 38 | 37 / 32 |
+
+---
+
+## Pacote 10: fluidez fora da briga e 3 seeds por luz (09/12)
+
+Mudanças em `src/fish-ai.js` e `src/fish-anim.js`: suavização da investigação, fuga, rasante e bote (sem alterar multiplicadores de `src/jigs.js`, que já traziam o ajuste `sororoca` 1.5→1.9 / 0.65→0.95 e `olho_de_boi` 0.7→0.55 / 1.6→1.25).
+
+### 3 modelos sem `--light` (seed 7, 200 arremessos por modelo, vs Pós-Blade Jig)
+
+| Isca | min | ataques | ataques/min | fisgadas | fisgada/ataque | capturas | capt./min | cortes |
+|---|---|---|---|---|---|---|---|---|
+| short | 81.9 | 259 | 3.2 | 190 | 73% | 159 | 1.9 | 15 |
+| slow | 91.5 | 258 | 2.8 | 199 | 77% | 168 | 1.8 | 19 |
+| blade | 83.7 | 269 | 3.2 | 201 | 75% | 164 | 2.0 | 12 |
+
+Por espécie (soma dos 3 modelos, seed 7): `xareu` 164 (169, −3%), `robalo_flecha` 270 (269, +0.4%), `sororoca` 235 (244, −3.7%), `olho_de_boi` 117 (102, +14.7%). Tudo dentro de ±15%.
+
+### Por luz — média de 3 seeds (7, 11, 12), 6 iscas da Caixa (1200 arremessos/seed)
+
+| Luz | xaréu | robalo-flecha | sororoca | olho-de-boi |
+|---|---|---|---|---|
+| sol | 425 | 422 | 532 | 217 |
+| golden | 335 | 526 | 449 | 244 |
+| nublado | 300 | 527 | 429 | 243 |
+| noite | 297 | 493 | 354 | 290 |
+
+Olho-de-boi (217–290) e sororoca (354–532) equilibrados e respondendo ao clima conforme esperado (`sol`: xaréu e sororoca no topo; `nublado`/`noite`: robalo-flecha e olho-de-boi sobem).
+

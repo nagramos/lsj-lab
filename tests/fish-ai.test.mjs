@@ -235,3 +235,31 @@ test('A4: se o jig some durante a hesitação, o peixe não ataca no vazio', () 
   fm.update(dt, IDLE, bounds);
   assert.notEqual(f.state, FishState.HOOKED);
 });
+
+// ---------- Pacote 10: fluidez fora da briga ----------
+import { TURN_RATE, facing } from '../src/fish-ai.js';
+
+test('Pacote 10: virada suave e velocidade sem saltos em patrulha, investigação e fuga', () => {
+  const fm = world(13);
+  const f = predators(fm).find((p) => p.species === 'sororoca');
+  for (const o of predators(fm)) if (o !== f) o.cooldown = 1e9;
+  const jig = { state: 'JERK', x: 950, y: 500, appeal: 1 };
+  let prevFace = facing(f);
+  let prevV = Math.hypot(f.vx, f.vy);
+  let maxSpeed = 0;
+
+  // Patrulha + investigação + fuga
+  fm._setState(f, FishState.INVESTIGATE);
+  for (let i = 0; i < 180; i++) {
+    if (i === 90) fm._startFlee(f);
+    fm.update(dt, i < 90 ? jig : IDLE, bounds);
+    assert.ok(Math.abs(facing(f) - prevFace) <= TURN_RATE * dt + 1e-9, 'virada respeita TURN_RATE');
+    prevFace = facing(f);
+    const v = Math.hypot(f.vx, f.vy);
+    maxSpeed = Math.max(maxSpeed, v);
+    if (i > 0 && i !== 90) assert.ok(Math.abs(v - prevV) < 35, `salto de velocidade ${Math.abs(v - prevV).toFixed(1)}`);
+    prevV = v;
+  }
+  assert.ok(maxSpeed < 420, `velocidade máxima contida (${maxSpeed.toFixed(0)} px/s)`);
+});
+

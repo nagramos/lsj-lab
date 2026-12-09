@@ -135,3 +135,11 @@ test('A7: no bote a cabeça inclina para o lado do mergulho', () => {
   };
   assert.ok(head(250) > 0.02 && head(-250) < -0.02);
 });
+
+test('Pacote 10: ondulação acompanha a velocidade fora da briga (planando vs rápido)', () => {
+  const slow = settle('swim', { speed: 15, state: 'PATROL' });
+  const fast = settle('swim', { speed: 220, state: 'FLEE' });
+  assert.ok(fast.cur.freq > slow.cur.freq * 2, `freq ${fast.cur.freq.toFixed(2)} vs ${slow.cur.freq.toFixed(2)}`);
+  assert.ok(fast.cur.amp > slow.cur.amp * 2, `amp ${fast.cur.amp.toFixed(4)} vs ${slow.cur.amp.toFixed(4)}`);
+});
+

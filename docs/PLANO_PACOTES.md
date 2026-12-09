@@ -5,7 +5,7 @@ Prioridades: **1) naturalidade dos peixes, 2) UI/UX no celular**, depois câmera
 Donos: **AG** = Antigravity (UI, dados, contratos, testes, Git), **CL** = Claude (física, câmera, IA de movimento), **GPT** = ChatGPT (só arte, prompt pronto).
 Esforço: P (≤ meio dia), M (1 dia), G (> 1 dia). Risco: B/M/A.
 
-> **Status (08/12, noite):** Pacotes 5, 6 e 7 mergeados (PRs #13, #17, #18). Pacote 8 (A12 + luz + glow) feito, esperando teste no celular. Histórico: direção de arte concluída e iscas Short Jig × Slow Jig feitas (itens de jigs do Pacote 7, ver `docs/PLANO_JIGS.md`). Próximo: Pacote 6, prompt em `docs/prompts/pacote-6-ui-camera.md`. Antes: Pacote 5 mergeado (PR #13). Antes do Pacote 6 haverá uma conversa de **direção de arte** (`docs/prompts/proxima-conversa-direcao-de-arte.md`): os itens de arte do Pacote 6 e 7 (molduras, fundo, poses, iscas) esperam essa decisão. O prompt do Pacote 6 está salvo em `docs/prompts/pacote-6-ui-camera.md`.
+> **Status (09/12):** Pacotes 5–9 e Blade Jig mergeados. Pacote 10 (fluidez fora da briga + equilíbrio 3 seeds por luz) feito na branch `feat/pacote-10-fluidez`, aguardando reteste no celular e PR. Próximo: Pacote 11, prompt em `docs/prompts/pacote-11-polimento.md`.
 
 ## Regras de cada pacote
 - Uma branch por pacote, um commit por item, nunca na `main`. `npm test` (47/47 hoje) e `node tools/sim-balance.mjs` antes do PR. PR só quando o usuário pedir.
@@ -102,6 +102,16 @@ Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/phy
 | 3 | Céu por luz | GPT + CL | `SKY_ART` em `jigs.js` ({ file, horizon }): céu noturno e nublado do costão e praia noturna e nublada. Carga sob demanda ao abrir o ponto; cada arte alinha pelo próprio horizonte; com arte própria o céu recebe só 25% do tint. Sol e golden seguem com a arte original. |
 | 4 | Docs | AG | Plano, backlog, equilíbrio e prompt do Pacote 10. |
 
+## Pacote 10 — Fluidez fora da briga e equilíbrio por luz (09/12)
+> **Status (09/12):** feito na branch `feat/pacote-10-fluidez`, aguardando reteste no celular e PR. Prompt da conversa seguinte: `docs/prompts/pacote-11-polimento.md`.
+Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, testes `tests/fish-ai.test.mjs`, `tests/fish-anim.test.mjs`, docs (`PLANO_PACOTES.md`, `BACKLOG.md`, `EQUILIBRIO.md`, `prompts/pacote-11-polimento.md`). Sem arte nova.
+
+| # | Item | Dono | O que ficou |
+|---|---|---|---|
+| 1 | Fluidez fora da briga | CL | Patrulha, investigação, rasante, bote e fuga suavizados: histerese de lado e `flipThreshold` maior em `_investigate`, menor agilidade de aceleração em `_investigate`/`_flee`/`_raid`/`_strike`, teto de velocidade em `_flee` e `sororoca`/`sardinha` para nada cruzar a tela rápido demais; ondulação em `FishAnim` mais expressiva entre planagem e fuga. |
+| 2 | Equilíbrio (3 seeds × luz) | AG | `sim-balance` rodado em 3 seeds (7, 11, 12) nas 4 luzes: `olho_de_boi` (217–290) e `sororoca` (354–532) dentro do alvo (multiplicadores de `jigs.js` já calibrados); comparação de modelos dentro de ±15%. |
+| 3 | Docs e prompt | AG | Plano, backlog, equilíbrio e prompt do Pacote 11 atualizados. |
+
 ---
 
 ## Quadro resumo (donos por pacote)
@@ -112,6 +122,7 @@ Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/phy
 | 7 | A7 (parte código), jigs 1, 2, 4, 6, 8, UI da caixa | A6, A7 (animação), jigs 3 | poses das 3 espécies, 6ª isca e revisão das seis |
 | 8 | A12a, A12b, docs | luz do cenário, glow | nada |
 | 9 | progresso salvo, HUD, docs | briga natural, chicotada, roll do Slow Jig, céu por luz | 4 céus/cenas por luz |
+| 10 | equilíbrio 3 seeds × luz, testes, docs | fluidez fora da briga, ondulação por velocidade | nada |
 
 ## Riscos transversais
 - Sem navegador automatizado, nenhum ganho de game feel é validado antes do usuário; por isso cada pacote termina com 3–4 perguntas objetivas para o teste no celular.

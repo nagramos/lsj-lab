@@ -119,8 +119,8 @@ export class FishAnim {
     const base = pose === 'swim' && hooked ? MODES.fight : MODES[pose] || MODES.swim;
     const target = { ...base };
     if (pose === 'swim' && !hooked) {
-      target.freq = 0.9 + clamp(speed, 0, 350) / 130; // mais rápido, mais batida
-      target.amp = base.amp * (0.65 + 0.75 * clamp(speed / 220, 0, 1));
+      target.freq = 0.6 + clamp(speed, 0, 350) / 115; // mais rápido, mais batida; planando desacelera
+      target.amp = base.amp * (0.35 + 0.95 * clamp(speed / 200, 0, 1));
     }
     const k = Math.min(1, 9 * dt);
     for (const key of Object.keys(target)) this.cur[key] += (target[key] - this.cur[key]) * k;

@@ -57,5 +57,11 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] Botão de vibração com ícone em traço branco (o emoji laranja sumia). AG
 - [x] Robalo no Short Jig 0,85 → 0,95. AG
 - [ ] Confirmar no celular: a briga ficou natural (virada, S, arrastado de cabeça)? Chicotada e bote aparecem? O Slow Jig agora se distingue do Short? O robalo voltou? Céus por luz combinam com a cena? Recordes e contrato no HUD claros?
-- [ ] Movimento natural fora da briga (patrulha e investigação) com a mesma virada suave: conferir se basta ou se precisa de mais. CL
+- [x] Movimento natural fora da briga (patrulha e investigação) com a mesma virada suave: conferir se basta ou se precisa de mais. CL
+
+## Pacote 10 (09/12) — fluidez fora da briga e equilíbrio
+- [x] Patrulha, investigação, rasante, bote e fuga suavizados: histerese de lado na investigação, `flipThreshold` maior, agilidade e tetos de velocidade ajustados para nada cruzar a tela rápido demais. CL
+- [x] Ondulação por velocidade em `FishAnim` com diferença nítida entre planagem lenta e fuga/perseguição. CL
+- [x] Equilíbrio validado em 3 seeds (7, 11, 12) por luz (`sol`, `golden`, `nublado`, `noite`) e entre modelos (`±15%`). AG
+- [x] Teste no celular (09/12): chicotada/bote, Slow Jig × Short, robalo, céus e HUD aprovados; na virada o achatamento em `scale.x` gera "efeito papel" e a briga ainda pode ser mais natural → resolvido no Pacote 11 com vistas `front`/`back` (`fitPose` por altura) + padrão replicável de N vistas para novos peixes.
 
