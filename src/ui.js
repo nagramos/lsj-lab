@@ -42,7 +42,7 @@ const CSS = `
 .lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.8}
 .lsj-pill img{width:30px;height:18px;object-fit:contain}
 .lsj-pill:disabled{opacity:.55}
-.lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:220px}
+.lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:min(220px,52vw)}
 .lsj-pill small.ct.done{color:#3ddc97}
 .lsj-pill svg.vib{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsj-pill svg.vib.off{stroke:#9fb3bd}
@@ -81,11 +81,12 @@ const CSS = `
 .lsj-end li b{color:var(--ui-gold)}
 
 /* ---------- caixa de pesca ---------- */
-.lsj-box{position:absolute;inset:0;z-index:50;pointer-events:auto;overflow-y:auto;
+.lsj-box{position:absolute;inset:0;z-index:50;pointer-events:none;overflow-y:auto;
   background:linear-gradient(180deg,#0b6f86 0%,#073b50 55%,#041a2e 100%);
   padding:max(26px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));
-  display:none;touch-action:pan-y}
-.lsj-box.open{display:block}
+  opacity:0;transform:translateY(14px);visibility:hidden;
+  transition:opacity .2s ease,transform .2s ease,visibility .2s;touch-action:pan-y}
+.lsj-box.open{opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto}
 .lsj-box *{touch-action:pan-y}
 .lsj-box-in{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px}
 .lsj-box h2{font-size:24px;font-style:italic;letter-spacing:.5px;text-shadow:0 2px 4px #003a52}
@@ -111,8 +112,9 @@ const CSS = `
   overflow:hidden;color:#12323a}
 .lsj-slot img{position:absolute;left:8px;top:6px;width:calc(100% - 16px);height:38px;object-fit:contain;
   filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
-.lsj-slot .n{position:absolute;left:7px;bottom:5px;font:800 11px/1.05 "Comic Sans MS","Segoe Print",cursive}
-.lsj-slot .g{position:absolute;right:7px;bottom:5px;max-width:62%;text-align:right;font:800 10px/1.05 "Comic Sans MS",cursive;color:#7a2a1c}
+.lsj-slot .n{position:absolute;left:7px;bottom:5px;font:900 11px/1.05 "Trebuchet MS",system-ui,sans-serif;letter-spacing:.2px}
+.lsj-slot .g{position:absolute;right:6px;bottom:5px;max-width:58%;text-align:right;font:900 10px/1.1 "Trebuchet MS",system-ui,sans-serif;
+  color:#fff;background:rgba(18,50,58,.78);padding:2px 6px;border-radius:6px}
 .lsj-slot.lost{opacity:.4;filter:grayscale(1)}
 .lsj-slot.empty{border:2px dashed #3d6d7766;display:grid;place-items:center;font-size:11px;font-weight:800;color:#3d6d77}
 .lsj-slot:disabled{cursor:default}
@@ -179,7 +181,8 @@ const CSS = `
 .lsj-status[data-type=hint],.lsj-status[data-type=tip]{border-image-source:var(--frame-hint)}
 .lsj-status[data-type=tip]{font-size:14px;color:var(--ui-gold)}
 .lsj-status[data-type=tip]{pointer-events:auto;cursor:pointer}
-.lsj-status[data-type=tip]::after{content:"toque para pular as dicas ✕";display:block;font-size:10px;font-weight:700;color:#cfe9ee;opacity:.85;margin-top:2px}
+.lsj-status[data-type=tip]::after{content:"toque para pular as dicas ✕";display:inline-block;font-size:11px;font-weight:800;
+  color:#e8f4f2;background:rgba(255,255,255,.14);padding:3px 10px;border-radius:999px;margin-top:4px}
 .lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
@@ -240,7 +243,7 @@ const CSS = `
 @keyframes lsj-frame{to{box-shadow:inset 0 0 0 8px #fff2a8,inset 0 0 90px #ffd75ecc}}
 
 /* faixa de ritmo */
-.lsj-rhythm{position:absolute;right:12px;top:50%;width:46px;height:250px;margin-top:-135px;pointer-events:none;display:none}
+.lsj-rhythm{position:absolute;right:14px;top:42%;width:46px;height:250px;margin-top:-135px;pointer-events:none;display:none}
 .lsj-rhythm .l1{position:absolute;top:-17px;left:-10px;right:-10px;text-align:center;font-size:10px;font-weight:900;letter-spacing:1px;
   color:#bfe8e4;text-shadow:0 1px 3px #000}
 .lsj-rhythm .track{position:absolute;left:12px;width:22px;top:0;bottom:0;border-radius:11px;background:#02111dcc;
