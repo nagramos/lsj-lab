@@ -5,11 +5,15 @@ import { MODELS, DEFAULT_MODEL, modelOf } from './jigs.js';
 // O verde é o intervalo ideal (em segundos) até o PRÓXIMO jerk, definido por isca; um padrão
 // pode ter vários passos (ex.: 2 jerks curtos + queda longa) e se repete em ciclo.
 // O jogador é livre: jerk fora do verde só zera a sequência de acertos (sem punição).
+// Stop-and-go (perfil com stopGo, ex.: Blade Jig): soltar o recolhimento reinicia o marcador e
+// voltar a recolher dentro do verde conta como um jerk no ritmo. Recolher contínuo congela o
+// marcador e não mexe na sequência. Perfis sem stopGo ignoram esses eventos.
 
 export const RHYTHM = Object.freeze({
   maxCombo: 4,
   bonusPerHit: 0.25, // cada acerto em sequência soma 25% de atração
   historySize: 6,
+  stopGoMin: 0.5, // stop-and-go: voltar a recolher antes disso não conta (toque rápido, Espaço segurado após o jerk)
 });
 
 // span = segundos que o marcador leva para ir de 0 a 100% da barra.
@@ -33,16 +37,38 @@ export class Rhythm {
     this.step = 0;   // passo atual do padrão
     this.combo = 0;
     this.history = []; // true = acerto, false = erro (mais recente por último)
+    this.reeling = false; // stop-and-go: recolhendo agora (marcador parado)
   }
 
   /** Reinicia o relógio e o padrão (ao entrar na água), mantendo a sequência de acertos. */
   restartClock() {
     this.t = 0;
     this.step = 0;
+    this.reeling = false;
   }
 
   update(dt) {
-    this.t += dt;
+    if (!this.reeling) this.t += dt;
+  }
+
+  /** O modelo aceita stop-and-go (recolher no verde também conta)? */
+  get stopGo() {
+    return Boolean(this.profile.stopGo);
+  }
+
+  /** Começou a recolher. Stop-and-go: avalia como um press(); senão (ou cedo demais) retorna null. */
+  onRetrieveStart() {
+    if (!this.stopGo || this.reeling) return null;
+    this.reeling = true;
+    if (this.t < this.cfg.stopGoMin) { this.t = 0; return null; }
+    return this.press();
+  }
+
+  /** Soltou o recolhimento: a pausa (queda) começa a contar do zero. */
+  onRetrieveStop() {
+    if (!this.stopGo || !this.reeling) return;
+    this.reeling = false;
+    this.t = 0;
   }
 
   /** Janela ideal do passo atual, em segundos. */

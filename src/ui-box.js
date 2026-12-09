@@ -159,8 +159,11 @@ export function createBoxRenderer({
       items.forEach(({ jg, i }) => {
         const pct = Math.round((colorAppeal(jg.id, spotLight) - 1) * 100);
         const tagHtml = pct !== 0 ? `<span class="ctag${pct < 0 ? ' neg' : ''}">${pct > 0 ? `+${pct}%` : `${pct}%`}</span>` : '';
+        const artHtml = jg.model === 'blade'
+          ? `<span class="lsj-jig-art has-blade"><img class="jig-body" src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}"><img class="jig-blade" src="./assets/jigs/blade-spin.png" alt=""></span>`
+          : `<img src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}">`;
         const card = el('button', `lsj-car-item${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
-          `${tagHtml}<img src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}">`
+          `${tagHtml}${artHtml}`
           + `<span class="cname">${jg.color}</span>`);
         card.type = 'button';
         card.title = `${jg.name} — ${jg.color}`;

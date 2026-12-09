@@ -125,6 +125,10 @@ export const CSS = `
   border-radius:11px;border:2px solid rgba(18,50,58,.15);background:rgba(95,143,138,.26);
   padding:5px 7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#12323a}
 .lsj-car-item img{width:100%;height:42px;object-fit:contain;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
+.lsj-jig-art.has-blade{position:relative;display:inline-flex;align-items:center;height:42px;margin-right:24px;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
+.lsj-jig-art.has-blade .jig-body{width:auto;height:100%;object-fit:contain;filter:none}
+.lsj-jig-art.has-blade .jig-blade{position:absolute;left:95%;top:37.9%;width:43%;height:auto;transform:translateY(-48%);filter:none}
+.lsj-pill .lsj-jig-art.has-blade{height:18px;margin-right:11px;filter:none}
 .lsj-car-item .cname{font-size:10px;font-weight:800;line-height:1.1;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lsj-car-item .ctag{position:absolute;top:4px;left:5px;font-size:9px;font-weight:900;padding:1px 5px;border-radius:999px;background:rgba(4,26,46,.78);color:#ffd75e}
 .lsj-car-item .ctag.neg{color:#ff9a7a}

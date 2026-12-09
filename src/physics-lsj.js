@@ -47,11 +47,14 @@ export const TUNING = {
 //   jerkVx/Vy/Time  dardo no jerk
 //   settle      0..1 amplitude do balanço logo após o jerk (cresce até 1 na queda)
 //   retrieveSpeed/Wobble/Freq/Sway  recolhimento: velocidade, inclinação que ondula, frequência, balanço lateral
+//   retrieveRise  opcional: nado horizontal subindo de leve (px de subida por px andado) até autoRetrieveX;
+//                 null = recolhimento antigo (diagonal direto à superfície junto ao costão)
 //   castTarget  alcance do arremesso (px)
 export const JIG_PROFILES = Object.freeze(Object.fromEntries(Object.values(MODELS).map((m) => [m.id, Object.freeze({
   ...m.fall,
   jerkVx: m.jerk.vx, jerkVy: m.jerk.vy, jerkTime: m.jerk.time,
   retrieveSpeed: m.retrieve.speed, retrieveWobble: m.retrieve.wobble, retrieveFreq: m.retrieve.freq, retrieveSway: m.retrieve.sway,
+  retrieveRise: m.retrieve.rise ?? null,
   castTarget: m.cast,
   rollFall: m.roll?.fall ?? 0, rollRetrieve: m.roll?.retrieve ?? 0,
 })])));
@@ -260,7 +263,13 @@ export class JigPhysics {
 
   #updateRetrieve(dt) {
     // 1) sobe até a superfície junto ao costão; 2) sai da água até a vara
-    const goal = this.lifting ? ROD_TIP : { x: 430, y: WORLD.waterY + 6 };
+    // Blade Jig (retrieveRise): antes disso nada na camada, quase horizontal subindo de leve,
+    // até chegar perto do costão (autoRetrieveX) ou da superfície (ceilingY)
+    const rise = this.p.retrieveRise;
+    const swim = !this.lifting && rise != null && this.x > TUNING.autoRetrieveX && this.y > TUNING.ceilingY;
+    const goal = this.lifting ? ROD_TIP
+      : swim ? { x: this.x - 1000, y: this.y - 1000 * rise } // alvo longe na direção do nado: nunca é alcançado
+        : { x: 430, y: WORLD.waterY + 6 };
     const dx = goal.x - this.x;
     const dy = goal.y - this.y;
     const distance = Math.hypot(dx, dy);

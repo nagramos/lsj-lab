@@ -113,8 +113,10 @@ const BLADE_COLORS = [ // Megabass MAKIPPA 30g (assets/jigs/blade-1..6.png + bla
 // Campos de cada modelo:
 //   fall      queda: sinkSpeed (px/s), flutterWidth (px), flutterSpeed (rad/s), leaf 0..1, tilt (rad), settle 0..1
 //   jerk      puxada: vx, vy (px/s), time (s)
-//   retrieve  recolhimento: speed (px/s), wobble (rad, inclinação que ondula), freq (rad/s), sway (px/s, balanço lateral)
-//   rhythm    barra de ritmo: span (s), steps [[de, até]] (s desde o jerk anterior), label
+//   retrieve  recolhimento: speed (px/s), wobble (rad, inclinação que ondula), freq (rad/s), sway (px/s, balanço lateral),
+//             rise opcional (px de subida por px andado: nado horizontal na camada até o costão)
+//   rhythm    barra de ritmo: span (s), steps [[de, até]] (s desde o jerk anterior), label,
+//             stopGo opcional: voltar a recolher dentro do verde (após pausa/queda) também conta como acerto
 //   cast      alcance do arremesso (px)
 //   lure      multiplicador de atração por fase (JERK, FALL, RETRIEVE)
 //   species   multiplicador de atração por espécie (1 = neutro)
@@ -150,12 +152,12 @@ export const MODELS = Object.freeze({
   },
   blade: {
     id: 'blade', name: 'Blade Jig', grams: 30, art: 'blade', colors: BLADE_COLORS,
-    note: 'lâmina traseira gira e pisca flash na queda e no recolhimento contínuo (Makippa)',
+    note: 'nada reto sem rolar; a lâmina traseira gira e pisca. Recolhe na camada e segura a profundidade no stop-and-go (Makippa)',
     fall: { sinkSpeed: 78, flutterWidth: 16, flutterSpeed: 3.4, leaf: 0.18, tilt: 0.35, settle: 0.5 },
     jerk: { vx: -195, vy: -110, time: 0.45 },
-    retrieve: { speed: 190, wobble: 0.18, freq: 14, sway: 14 },
-    roll: { fall: 0.18, retrieve: 0.14 },
-    rhythm: { span: 2.8, steps: [[0.9, 1.5], [1.0, 1.7]], label: 'lift + recolher' },
+    retrieve: { speed: 190, wobble: 0.04, freq: 14, sway: 0, rise: 0.12 }, // corpo estável; sobe ~23 px/s nadando
+    roll: { fall: 0.1, retrieve: 0 }, // non-rolling: quem vibra é a lâmina
+    rhythm: { span: 2.8, steps: [[0.9, 1.5], [1.0, 1.7]], label: 'recolhe + pausa curta', stopGo: true },
     cast: [1380, 1660],
     lure: { JERK: 0.9, FALL: 1.05, RETRIEVE: 1.45 },
     species: { xareu: 1.2, robalo_flecha: 1.15, sororoca: 1.35, olho_de_boi: 0.8 },

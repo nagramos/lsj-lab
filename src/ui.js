@@ -98,7 +98,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   function renderBoxBtn() {
     const j = JIGS[box.jig];
     const look = LIGHT_LOOK[box.lights[box.scenario]] || LIGHT_LOOK.golden;
-    boxBtn.innerHTML = `<img src="./assets/jigs/${j.id}.png" alt="">`
+    const iconHtml = j.model === 'blade'
+      ? `<span class="lsj-jig-art has-blade"><img class="jig-body" src="./assets/jigs/${j.id}.png" alt=""><img class="jig-blade" src="./assets/jigs/blade-spin.png" alt=""></span>`
+      : `<img src="./assets/jigs/${j.id}.png" alt="">`;
+    boxBtn.innerHTML = iconHtml
       + `<span>Caixa<small>${j.name} ${j.grams} g · ${look.icon} ${look.name}${box.leader ? ' · 🪢 Líder' : ''}</small></span>`
       + `<span class="n">${remaining()}</span>`;
     if (!box.contract.text) {
