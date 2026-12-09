@@ -24,8 +24,33 @@ export const LIGHT_LOOK = Object.freeze({
   sol: Object.freeze({ name: 'Sol', tint: 0xf4fbff, rays: 1.35, glow: 0.25, css: 'saturate(1.15) brightness(1.08)', weight: 0.3 }),
   golden: Object.freeze({ name: 'Hora dourada', tint: 0xffffff, rays: 1.0, glow: 0.4, css: 'none', weight: 0.3 }),
   nublado: Object.freeze({ name: 'Nublado', tint: 0xa7b2ba, rays: 0.3, glow: 0.65, css: 'saturate(.45) brightness(.82)', weight: 0.2 }),
-  noite: Object.freeze({ name: 'Noite', tint: 0x4d6390, rays: 0, glow: 1.0, css: 'saturate(.55) brightness(.42) hue-rotate(15deg)', weight: 0.2 }),
+  noite: Object.freeze({ name: 'Noite', tint: 0x6478a3, rays: 0, glow: 1.0, css: 'saturate(.6) brightness(.55) hue-rotate(15deg)', weight: 0.2 }), // Pacote 9: clareada (estava escura demais no celular)
 });
+
+// Pacote 9: céu (costão) e arte da praia pintados por luz. Só entram aqui os arquivos que já existem em
+// assets/cenarios; luz sem arte própria continua só com o tint. Com arte própria o tint vira ajuste fino (skyTint).
+// Cada arte: { file, horizon } — horizon = linha do horizonte em fração da altura (o código alinha à cena).
+export const SKY_ART = Object.freeze({
+  costao: Object.freeze({
+    noite: Object.freeze({ file: 'costao-ceu-noite.jpg', horizon: 893 / 1024 }),
+    nublado: Object.freeze({ file: 'costao-ceu-nublado.jpg', horizon: 848 / 1024 }),
+  }),
+  praia: Object.freeze({ // arte inteira da praia, recortada em 16:9 com o horizonte na mesma altura da original
+    noite: Object.freeze({ file: 'praia-noite.jpg', horizon: 165 / 576 }),
+    nublado: Object.freeze({ file: 'praia-nublado.jpg', horizon: 165 / 576 }),
+  }),
+});
+export const skyArtUrl = (scenario, light) => {
+  const a = SKY_ART[scenario]?.[light];
+  return a ? `./assets/cenarios/${a.file}` : null;
+};
+export const skyArtHorizon = (scenario, light) => SKY_ART[scenario]?.[light]?.horizon ?? null;
+/** Tint do céu: arte própria da luz recebe só 25% do tint (a cor já vem pintada); sem arte, o tint inteiro. */
+export function skyTint(tint, hasArt) {
+  if (!hasArt) return tint;
+  const mix = (v) => Math.round(v + (255 - v) * 0.75);
+  return (mix((tint >> 16) & 255) << 16) | (mix((tint >> 8) & 255) << 8) | mix(tint & 255);
+}
 
 /** Meio caminho entre o tint e o branco: a isca fica legível mesmo à noite. */
 export const softTint = (c) => (((((c >> 16) & 255) + 255) >> 1) << 16) | (((((c >> 8) & 255) + 255) >> 1) << 8) | (((c & 255) + 255) >> 1);
@@ -80,6 +105,7 @@ const SLOW_COLORS = [ // tabela aprovada pelo Nik em 08/12
 //   cast      alcance do arremesso (px)
 //   lure      multiplicador de atração por fase (JERK, FALL, RETRIEVE)
 //   species   multiplicador de atração por espécie (1 = neutro)
+//   roll      Pacote 9: quanto a folha gira de lado (só visual: a isca afina e brilha), na queda e no recolhimento
 //   colors    cores (só muda visual e atração por luz)
 //   bars      Caixa: [velocidade de queda, alcance, vibração] 0..1
 export const MODELS = Object.freeze({
@@ -89,18 +115,20 @@ export const MODELS = Object.freeze({
     fall: { sinkSpeed: 100, flutterWidth: 12, flutterSpeed: 3.0, leaf: 0.12, tilt: 0.3, settle: 0.6 },
     jerk: { vx: -230, vy: -150, time: 0.5 },
     retrieve: { speed: 220, wobble: 0.12, freq: 22, sway: 0 },
+    roll: { fall: 0.12, retrieve: 0.08 },
     rhythm: { span: 2.6, steps: [[0.5, 0.9], [0.5, 0.9], [1.6, 2.2]], label: '2 jerks + queda' },
     cast: [1400, 1680],
     lure: { JERK: 1.15, FALL: 0.85, RETRIEVE: 1.1 },
-    species: { xareu: 1.25, robalo_flecha: 0.85, sororoca: 1.5, olho_de_boi: 0.7 },
+    species: { xareu: 1.25, robalo_flecha: 0.95, sororoca: 1.5, olho_de_boi: 0.7 }, // Pacote 9: robalo 0.85 → 0.95 (sumia com o Short)
     bars: [0.85, 0.95, 0.4],
   },
   slow: {
     id: 'slow', name: 'Slow Jig', grams: 30, art: 'isca2', colors: SLOW_COLORS,
     note: 'queda planando de lado (hira-hira), letal na descida; ondula até no recolhimento',
-    fall: { sinkSpeed: 45, flutterWidth: 40, flutterSpeed: 2.6, leaf: 0.55, tilt: 0.85, settle: 0.2 },
+    fall: { sinkSpeed: 45, flutterWidth: 52, flutterSpeed: 2.6, leaf: 0.55, tilt: 1.0, settle: 0.2 },
     jerk: { vx: -150, vy: -85, time: 0.45 },
-    retrieve: { speed: 165, wobble: 0.45, freq: 7, sway: 45 },
+    retrieve: { speed: 165, wobble: 0.6, freq: 7, sway: 55 },
+    roll: { fall: 0.7, retrieve: 0.6 },
     rhythm: { span: 3.4, steps: [[1.8, 2.8]], label: 'lift curto + queda longa' },
     cast: [1340, 1600],
     lure: { JERK: 0.85, FALL: 1.25, RETRIEVE: 1.0 },

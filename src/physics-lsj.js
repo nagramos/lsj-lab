@@ -53,6 +53,7 @@ export const JIG_PROFILES = Object.freeze(Object.fromEntries(Object.values(MODEL
   jerkVx: m.jerk.vx, jerkVy: m.jerk.vy, jerkTime: m.jerk.time,
   retrieveSpeed: m.retrieve.speed, retrieveWobble: m.retrieve.wobble, retrieveFreq: m.retrieve.freq, retrieveSway: m.retrieve.sway,
   castTarget: m.cast,
+  rollFall: m.roll?.fall ?? 0, rollRetrieve: m.roll?.retrieve ?? 0,
 })])));
 
 const smoothstep = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -93,6 +94,7 @@ export class JigPhysics {
     this.appeal = 1;
     this.phase = Math.PI / 2;
     this.swing = 1;
+    this.roll = 1; // Pacote 9: 1 = isca de frente; <1 = folha girando de lado (visual)
     this.snagMeter = 0;
     this.#enter(JigState.IDLE);
   }
@@ -212,6 +214,8 @@ export class JigPhysics {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.angle = approach(this.angle, p.tilt * c * this.swing, 5, dt);
+    // Pacote 9: a folha gira de lado na virada do balanço (só visual: main.js afina a isca e dá um brilho)
+    this.roll = 1 - p.rollFall * this.swing * (0.5 + 0.5 * Math.cos(2 * this.phase));
 
     if (this.y >= TUNING.floorY) {
       this.y = TUNING.floorY;
@@ -287,6 +291,7 @@ export class JigPhysics {
     if (!this.lifting && this.y > TUNING.floorY - 30) this.#snag(dt, TUNING.snagFillDrag);
     else this.snagMeter = Math.max(0, this.snagMeter - dt * 0.4);
     if (this.state !== JigState.RETRIEVE) return;
+    this.roll = this.lifting ? 1 : 1 - this.p.rollRetrieve * (0.5 + 0.5 * Math.sin(this.stateTime * this.p.retrieveFreq * 2)) * Math.min(1, this.stateTime * 2);
     const heading = Math.atan2(-this.vy, -this.vx); // cabeça aponta para onde vai
     const target = this.lifting ? Math.PI / 2 : heading + Math.sin(this.stateTime * this.p.retrieveFreq) * this.p.retrieveWobble;
     this.angle = approach(this.angle, target, 10, dt);

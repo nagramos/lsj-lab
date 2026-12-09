@@ -106,6 +106,7 @@ export const MSG_ART = Object.freeze({
   jump: { word: 'salto', icon: 'jump' },
   caught: { word: 'na-caixa', icon: 'trophy' },
   newSpecies: { word: 'especie-nova', icon: 'new-species' },
+  newRecord: { word: 'otimo', icon: 'trophy' },
   escaped: { word: 'escapou' },
   biteOff: { word: 'cortou', icon: 'line-cut' },
   snagWarn: { icon: 'snag' },
@@ -124,6 +125,7 @@ export const TEXT = Object.freeze({
   jump: () => 'SALTO! Linha tensa!',
   caught: (label, kg) => `Na caixa! ${label} ${kg} kg`,
   newSpecies: (label) => `Espécie nova: ${label}`,
+  newRecord: (label, kg) => `Recorde de ${label.toLowerCase()}: ${String(kg).replace('.', ',')} kg!`,
   escaped: (reason) => (reason === 'line_break' ? 'A linha estourou!'
     : reason === 'unhooked' ? 'O anzol soltou!' : 'Linha frouxa, escapou!'),
   biteOff: (label) => `Cortou! A ${label.toLowerCase()} levou a isca.`,

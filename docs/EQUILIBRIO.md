@@ -213,3 +213,19 @@ Cada expedição sorteia a luz de cada ponto; a cor da isca multiplica a atraç�
 Referência (modelos com cor neutra, seed 7, ×3 para 1200 arremessos): xaréu 426, robalo 453, sororoca 261, olho-de-boi 381. Sol, golden e nublado ficam dentro de ±15% por espécie. Noite contra golden, média dos seeds 7 e 11: xaréu +15%, robalo −8%, sororoca +9%, olho-de-boi −6%. O xaréu sobe à noite porque duas das três cores glow da Caixa (Zebra glow holográfica no Short Jig e Verde zebra no Slow Jig) ganham 1,1–1,2 no escuro e as pratas/holográficas caem: é o efeito pedido da cor, na borda da tolerância. Se no celular a noite parecer "fácil demais", baixar a Verde zebra de 1,2 para 1,15.
 
 Leitura por isca (seed 7): a mesma cor com o mesmo multiplicador dá números iguais (ex.: Zebra glow 1,05 no sol, golden e nublado), e a diferença entre cores na mesma luz é do tamanho da variação entre seeds. A luz pesa mais na escolha da cor do que no total de peixes.
+
+## Pacote 9: briga natural e robalo no Short Jig (08/12)
+Mudanças que mexem na simulação: robalo no Short Jig 0,85 → 0,95; briga com `FIGHT_MOVE` (corrida 30% mais lenta, inércia, troca de lado); balanço maior do Slow Jig. Céu por luz, roll, noite mais clara e HUD são só visuais.
+
+Sem luz (2 modelos, 200 arremessos cada), ataques por espécie, média dos seeds 7, 11 e 12: antes xaréu 139, robalo 166, sororoca 79, olho-de-boi 122; depois 132 (−5%), 158 (−5%), 76 (−5%), 129 (+5%). Robalo com o Short Jig (seed 7): 62 → 73.
+
+Por luz (6 iscas da Caixa, 1200 arremessos, seed 7), ataques, com o Pacote 8 entre parênteses:
+
+| Luz | xaréu | robalo-flecha | sororoca | olho-de-boi |
+|---|---|---|---|---|
+| sol | 424 (440) | 462 (476) | 217 (260) | 401 (328) |
+| golden | 413 (414) | 454 (442) | 241 (257) | 387 (379) |
+| nublado | 443 (428) | 445 (470) | 216 (244) | 419 (333) |
+| noite | 413 (502) | 496 (437) | 219 (257) | 368 (327) |
+
+Golden fica dentro de ±15% em tudo. Nas outras luzes a sororoca cai até −17% e o olho-de-boi sobe até +26% num seed só; a média das quatro luzes dá sororoca −12% e olho-de-boi +15% (borda). Como a troca da briga muda a sequência de sorteios, parte disso é ruído de seed (já vimos sororoca 58–84 com o mesmo código). Se no celular o olho-de-boi parecer frequente demais, baixar `species.olho_de_boi` do Slow Jig de 1,6 para 1,45.

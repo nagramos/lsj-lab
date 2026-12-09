@@ -80,7 +80,7 @@ Arquivos: `src/fish-ai.js`, `src/fish-anim.js`, novo `src/jigs.js`, `src/physics
 ---
 
 ## Pacote 8 — Progressão e luz do cenário (08/12)
-> **Status (08/12):** feito na branch `claude/project-thread-swbqop`, falta o teste no celular e o PR. Prompt da conversa seguinte: `docs/prompts/pacote-9-celular-progresso.md`.
+> **Status (08/12):** mergeado (PR #19). Teste no celular feito no Pacote 9.
 Arquivos: novo `src/contracts.js`, `src/jigs.js`, `src/ui.js`, `src/main.js`, `src/scene-water.js`, `tools/sim-balance.mjs`, testes `tests/contracts.test.mjs` e `tests/jigs.test.mjs`. Sem arte nova.
 
 | # | Item | Dono | O que ficou |
@@ -91,6 +91,17 @@ Arquivos: novo `src/contracts.js`, `src/jigs.js`, `src/ui.js`, `src/main.js`, `s
 | 4 | **Glow** | CL | Halo (sprite com degradê radial, blend add, sem filtro) atrás das cores glow, cor verde ou azul, força = luz × profundidade, pulso lento. |
 | 5 | Docs | AG | Plano, backlog, equilíbrio por luz e prompt do próximo pacote. |
 
+## Pacote 9 — Teste no celular, progresso salvo e céu por luz (08/12)
+> **Status (08/12):** feito na branch `feat/pacote-9-celular-progresso`, falta o reteste no celular e o PR. Prompt da conversa seguinte: `docs/prompts/pacote-10-fluidez.md`.
+Arquivos: novo `src/progress.js`, `src/fish-ai.js`, `src/fish-anim.js`, `src/physics-lsj.js`, `src/jigs.js`, `src/scene-water.js`, `src/ui.js`, `src/messages.js`, `src/main.js`; testes `tests/progress.test.mjs`, `tests/fight-motion.test.mjs`, `tests/jigs.test.mjs`; arte `assets/cenarios/costao-ceu-noite.jpg`, `costao-ceu-nublado.jpg`, `praia-noite.jpg`, `praia-nublado.jpg`.
+
+| # | Item | Dono | O que ficou |
+|---|---|---|---|
+| 1 | Pendências do teste no celular | CL + AG | Respostas de 08/12 no BACKLOG. Briga mais natural (`FIGHT_MOVE`, `TURN_RATE`: virada suave, corrida em S com inércia por peso, troca de lado, cabeça para a linha quando arrastado), chicotada a cada arrancada e bote mais esticado (`KICK`, `STRIKE_FX`), sororoca ondula mais (`SPECIES_WAVE`), Slow Jig gira de lado (`roll`), noite mais clara, contrato sempre no botão da Caixa, botão de vibração em ícone branco, robalo 0,95 no Short Jig. |
+| 2 | Progresso salvo | AG | `src/progress.js` (localStorage `lsj-lab:progress`, v1, à prova de storage bloqueado ou JSON quebrado): 10 troféus, recorde por espécie, contratos cumpridos (um por expedição), nº da expedição e totais. Aviso "Recorde de …" ao bater uma marca. Tela 🏆 Recordes na Caixa. `?zerar` apaga. |
+| 3 | Céu por luz | GPT + CL | `SKY_ART` em `jigs.js` ({ file, horizon }): céu noturno e nublado do costão e praia noturna e nublada. Carga sob demanda ao abrir o ponto; cada arte alinha pelo próprio horizonte; com arte própria o céu recebe só 25% do tint. Sol e golden seguem com a arte original. |
+| 4 | Docs | AG | Plano, backlog, equilíbrio e prompt do Pacote 10. |
+
 ---
 
 ## Quadro resumo (donos por pacote)
@@ -100,6 +111,7 @@ Arquivos: novo `src/contracts.js`, `src/jigs.js`, `src/ui.js`, `src/main.js`, `s
 | 6 | A15, A10, A11, A8, integração das molduras e do fundo | A13a, A13b, A14 | molduras 9-slice, letras de pincel, fundo do mar |
 | 7 | A7 (parte código), jigs 1, 2, 4, 6, 8, UI da caixa | A6, A7 (animação), jigs 3 | poses das 3 espécies, 6ª isca e revisão das seis |
 | 8 | A12a, A12b, docs | luz do cenário, glow | nada |
+| 9 | progresso salvo, HUD, docs | briga natural, chicotada, roll do Slow Jig, céu por luz | 4 céus/cenas por luz |
 
 ## Riscos transversais
 - Sem navegador automatizado, nenhum ganho de game feel é validado antes do usuário; por isso cada pacote termina com 3–4 perguntas objetivas para o teste no celular.

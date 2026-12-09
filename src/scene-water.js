@@ -3,6 +3,7 @@
 
 import { WORLD, WORLD_EXT } from './camera.js';
 import { SEABED, PROPS, seabedY } from './seabed.js';
+import { skyTint } from './jigs.js';
 
 const { Container, Sprite, Texture, Graphics, Mesh, MeshGeometry, Shader, Rectangle } = globalThis.PIXI;
 
@@ -13,9 +14,9 @@ const COLUMN_TOP = WATER + 12;
 const { left: XL, right: XR, top: YT, bottom: YB } = WORLD_EXT;
 
 // Costão em camadas (arte em proporção original, sem esticar)
-const SKY_HORIZON = 1197;   // linha do horizonte na arte (2048×1536)
-const SKY_SCALE = 0.7;
-const SKY_TOP_COLOR = '#0d3cb9';
+const SKY_HORIZON_FRAC = 1197 / 1536; // linha do horizonte na arte, em fração da altura (vale para as artes por luz)
+const SKY_SHOWN = 1197 * 0.7;        // altura do céu na cena (px do mundo), qualquer que seja o tamanho da arte
+const SKY_TOP_COLOR = 0x0d3cb9;
 const ROCK_SCALE = 0.5;     // 712×840 -> 356×420, base reta apoiada na água
 
 const VERTEX = `
@@ -87,6 +88,21 @@ function band(texture, y, height, x = 0, width = W) {
   return sprite;
 }
 
+/** Cor média das primeiras linhas da arte (para a faixa sólida acima dela). null se não der para ler. */
+function topRowColor(tex) {
+  try {
+    const img = tex.source.resource;
+    const c = document.createElement('canvas');
+    c.width = 1; c.height = 1;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, img.width || tex.width, 6, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return (r << 16) | (g << 8) | b;
+  } catch {
+    return null;
+  }
+}
+
 const rand = (min, max) => min + Math.random() * (max - min);
 
 export class WaterScene {
@@ -124,37 +140,30 @@ export class WaterScene {
     // --- Costão: céu (parallax lento) + pedras (andam com o mundo) ---
     this.shore = new Container();
     const { sky, rocks, beach } = this.textures;
-    if (sky) {
-      // acima do topo da arte: cor sólida igual à primeira linha do céu
-      const solid = new Graphics()
-        .rect(XL - 600, YT - 600, XR - XL + 1200, WATER - SKY_HORIZON * SKY_SCALE - (YT - 600) + 2)
-        .fill(SKY_TOP_COLOR);
-      this.shore.addChild(solid);
-      const frame = new Rectangle(0, 0, sky.width, SKY_HORIZON); // só acima do horizonte
-      const cropped = new Texture({ source: sky.source, frame });
-      const layer = this.#parallax(this.shore, 0.55);
-      const tileW = sky.width * SKY_SCALE;
-      for (let i = -1; i <= 3; i++) {
-        const tile = new Sprite(cropped);
-        tile.scale.set(i % 2 === 0 ? SKY_SCALE : -SKY_SCALE, SKY_SCALE); // espelha: sem emenda
-        tile.position.set(i % 2 === 0 ? i * tileW : (i + 1) * tileW, WATER - SKY_HORIZON * SKY_SCALE);
-        layer.addChild(tile);
-      }
-    }
+    this.skyNode = new Container(); // cor sólida + céu; recebe o tint do céu (skyTint), não o da cena
+    this.shore.addChild(this.skyNode);
+    this.skySolid = new Sprite(Texture.WHITE);
+    this.skySolid.tint = SKY_TOP_COLOR;
+    this.skyNode.addChild(this.skySolid);
+    this.skyLayer = this.#parallax(this.skyNode, 0.55);
+    if (sky) this.#fillSky(sky, SKY_TOP_COLOR);
     if (rocks) {
       const rock = new Sprite(rocks);
       rock.scale.set(ROCK_SCALE);
       rock.anchor.set(0, 1);
       rock.position.set(0, WATER + 14); // a água cobre a base reta
       this.shore.addChild(rock);
+      this.rocks = rock;
     }
     this.back.addChild(this.shore);
 
     // --- Praia: arte inteira (ainda sem camadas), esticada só acima da água ---
     this.beach = new Container();
     if (beach) {
-      const flat = verticalGradient([[0, '#2f6fb4'], [1, '#2f6fb4']]);
-      this.beach.addChild(band(flat, YT - 600, 462 - (YT - 600), XL - 600, XR - XL + 1200));
+      this.beachFlat = new Sprite(Texture.WHITE);
+      this.beachFlat.tint = 0x2f6fb4;
+      this.beachFlat.position.set(XL - 600, YT - 600);
+      this.beachFlat.setSize(XR - XL + 1200, 462 - (YT - 600));
       const bg = new Sprite(beach);
       bg.width = W;
       bg.height = 460;
@@ -170,10 +179,70 @@ export class WaterScene {
       const mask = new Sprite(fade);
       mask.setSize(W, 460);
       bg.mask = mask;
-      this.beach.addChild(bg, mask);
+      this.beachBg = bg;
+      this.beach.addChild(this.beachFlat, bg, mask);
     }
     this.back.addChild(this.beach);
+    this.skyArt = { costao: null, praia: null }; // arte por luz em uso (null = a original)
     this.setScenario('costao');
+  }
+
+  /** Monta o céu do costão com uma arte qualquer: horizonte na mesma fração, mesma altura na cena, espelhado sem emenda. */
+  #fillSky(tex, topColor, frac = SKY_HORIZON_FRAC) {
+    const horizon = Math.round(tex.height * frac);
+    const scale = SKY_SHOWN / horizon;
+    const top = WATER - SKY_SHOWN;
+    this.skySolid.position.set(XL - 600, YT - 600);
+    this.skySolid.setSize(XR - XL + 1200, top - (YT - 600) + 2);
+    this.skySolid.tint = topColor;
+    for (const c of this.skyLayer.removeChildren()) c.destroy();
+    const cropped = new Texture({ source: tex.source, frame: new Rectangle(0, 0, tex.width, horizon) });
+    const tileW = tex.width * scale;
+    for (let i = -1; i <= 3; i++) {
+      const tile = new Sprite(cropped);
+      tile.scale.set(i % 2 === 0 ? scale : -scale, scale);
+      tile.position.set(i % 2 === 0 ? i * tileW : (i + 1) * tileW, top);
+      this.skyLayer.addChild(tile);
+    }
+  }
+
+  /**
+   * Pacote 9: troca a arte do céu (costão) ou da praia pela da luz; tex = null volta à original.
+   * A cor acima da arte vem da primeira linha dela (sem emenda no topo).
+   */
+  setSkyArt(scenario, tex, horizon = SKY_HORIZON_FRAC) {
+    if (this.skyArt[scenario] === tex) return;
+    this.skyArt[scenario] = tex;
+    const use = tex || (scenario === 'costao' ? this.textures.sky : this.textures.beach);
+    if (!use) return;
+    const fallback = scenario === 'costao' ? SKY_TOP_COLOR : 0x2f6fb4;
+    const color = tex ? topRowColor(use) ?? fallback : fallback;
+    if (scenario === 'costao') this.#fillSky(use, color, tex ? horizon : SKY_HORIZON_FRAC);
+    else if (this.beachBg) {
+      this.beachBg.texture = use;
+      this.beachBg.width = W;
+      this.beachBg.height = 460;
+      this.beachFlat.tint = color;
+    }
+    if (this.light) this.setLight(this.light);
+  }
+
+  /**
+   * Luz do cenário (Pacote 8): tint multiplicado nas camadas (custo zero por frame), raios e superfície.
+   * look = { tint, rays } (LIGHT_LOOK em jigs.js). Pacote 9: céu/praia com arte da luz recebem só o ajuste fino.
+   */
+  setLight(look) {
+    this.light = look;
+    this.back.tint = 0xffffff;
+    for (const n of this.back.children) if (n !== this.shore && n !== this.beach) n.tint = look.tint;
+    if (this.rocks) this.rocks.tint = look.tint;
+    this.skyNode.tint = skyTint(look.tint, Boolean(this.skyArt.costao));
+    this.beach.tint = skyTint(look.tint, Boolean(this.skyArt.praia));
+    this.front.tint = look.tint;
+    this.rayGain = look.rays;
+    for (const r of this.rays) r.sprite.visible = look.rays > 0;
+    const c = look.tint;
+    this.waterShader.resources.water.uniforms.uTint = new Float32Array([((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]);
   }
 
   setScenario(key) {
@@ -181,20 +250,6 @@ export class WaterScene {
     this.shore.visible = key === 'costao';
     this.beach.visible = key === 'praia';
     if (this.seabeds) for (const [k, node] of Object.entries(this.seabeds)) node.visible = k === key;
-  }
-
-  /**
-   * Luz do cenário (Pacote 8): tint multiplicado nas camadas (custo zero por frame), raios e superfície.
-   * look = { tint, rays } (LIGHT_LOOK em jigs.js).
-   */
-  setLight(look) {
-    this.light = look;
-    this.back.tint = look.tint;
-    this.front.tint = look.tint;
-    this.rayGain = look.rays;
-    for (const r of this.rays) r.sprite.visible = look.rays > 0;
-    const c = look.tint;
-    this.waterShader.resources.water.uniforms.uTint = new Float32Array([((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]);
   }
 
   #buildSeabed() {

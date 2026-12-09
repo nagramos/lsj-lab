@@ -8,15 +8,16 @@ import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
-import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, glowColor, glowStrength } from './jigs.js';
+import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, skyArtUrl, skyArtHorizon, glowColor, glowStrength } from './jigs.js';
 import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
+import { loadProgress, saveProgress, recordCatch, recordContract, nextExpedition, progressSummary } from './progress.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
 import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
-import { CARD_POSE, FishAnim, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
+import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor } from './fish-anim.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
 
@@ -68,7 +69,7 @@ function createFishView(species, fishTextures, poseTextures = {}) {
       mesh.scale.set(baseScale);
       container.addChild(mesh);
       container.fishAnim = {
-        anim: new FishAnim(Math.random() * 6),
+        anim: new FishAnim(Math.random() * 6, SPECIES_WAVE[species] ?? 1),
         mesh, swim: tex, poses: poseTextures[species] || {},
         buf: mesh.geometry.getBuffer('aPosition'), shown: null,
       };
@@ -90,7 +91,7 @@ function animateFishView(view, f, dt) {
   if (!fa) return;
   const pose = poseFor(f);
   const art = fa.poses[pose];
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy });
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
   const tex = art || fa.swim;
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
   if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
@@ -190,6 +191,7 @@ async function start() {
       jig.snagEnabled = scenario === 'costao'; // pedras prendem; areia não
       jig.light = lights[scenario] || DEFAULT_LIGHT; // luz do cenário: muda a atração da cor
       water.setLight(LIGHT_LOOK[jig.light]);
+      showSkyArt(scenario, jig.light);
       lightLayers.forEach((n) => { n.tint = LIGHT_LOOK[jig.light].tint; });
       jigView.tint = softTint(LIGHT_LOOK[jig.light].tint);
       applyJig(pick);
@@ -216,11 +218,18 @@ async function start() {
   const contractView = () => ({ text: contractText(contract), ...contractProgress(contract, catches) });
   ui.setContract(contractView());
   ui.setLights(lights);
+  // Pacote 9: progresso salvo no aparelho (localStorage); ?zerar apaga tudo (teste)
+  if (new URLSearchParams(location.search).has('zerar')) saveProgress(loadProgress({ getItem: () => null }));
+  let progress = loadProgress();
+  const syncProgress = () => { saveProgress(progress); ui.setProgress(progressSummary(progress)); };
+  ui.setProgress(progressSummary(progress));
   const newExpedition = () => {
     catches = [];
     caughtSpecies.clear();
     contract = pickContract(Math.random, contract.id);
     lights = rollExpeditionLights();
+    progress = nextExpedition(progress);
+    syncProgress();
     ui.setContract(contractView());
     ui.setLights(lights);
   };
@@ -275,6 +284,14 @@ async function start() {
     ...PROP_NAMES.map((n) => opt(`./assets/cenarios/prop-${n}.png`)),
   ]);
   const props = Object.fromEntries(PROP_NAMES.map((n, i) => [n, propTex[i]]));
+  // Pacote 9: céu/praia pintados por luz (SKY_ART em jigs.js). Baixa só quando o ponto abre; até chegar, vale o tint.
+  const skyCache = {};
+  const showSkyArt = (scenario, light) => {
+    const url = skyArtUrl(scenario, light);
+    if (!url) { water.setSkyArt(scenario, null); return; }
+    skyCache[url] ??= opt(url);
+    skyCache[url].then((t) => { if (spot === scenario && jig.light === light) water.setSkyArt(scenario, t, skyArtHorizon(scenario, light)); });
+  };
   const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props });
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
@@ -380,11 +397,18 @@ async function start() {
         messages.clear('action');
         say('catch', TEXT.caught(SPECIES_LABEL[e.species], e.weightKg), MSG_ART.caught);
         if (isNew) say('catch', TEXT.newSpecies(SPECIES_LABEL[e.species]), { sec: 1.6, ...MSG_ART.newSpecies });
-        catches.push({
+        const caught = {
           species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg,
           lure: jig.lureId, model: modelOf(jig.lureId).id, light: jig.light, scenario: spot,
-        });
-        ui.setContract(contractView());
+        };
+        catches.push(caught);
+        const rec = recordCatch(progress, caught);
+        progress = rec.progress;
+        if (rec.newRecord) say('catch', TEXT.newRecord(SPECIES_LABEL[e.species], e.weightKg), { sec: 1.8, ...MSG_ART.newRecord });
+        const view = contractView();
+        if (view.done) progress = recordContract(progress, contract.id);
+        syncProgress();
+        ui.setContract(view);
         showCatchCard(e);
       } else if (e.type === 'escaped') {
         if (e.reason === 'bite_off') {
@@ -455,6 +479,9 @@ async function start() {
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
+    // Pacote 9: a folha gira de lado na queda e no recolhimento (Slow Jig bem mais que o Short)
+    const rolling = !fight && (jig.state === JigState.FALL || jig.state === JigState.RETRIEVE) && !jig.onBottom;
+    jigView.scale.y = jigView.scale.x * (rolling ? Math.max(0.25, jig.roll ?? 1) : 1);
     // Pacote 8: glow das cores glow, só dentro d'água; mais forte à noite e no fundo, pulsando devagar
     const inWater = jig.y > WORLD.waterY + 4 && jig.state !== JigState.IDLE;
     const gs = inWater ? glowStrength(jig.lureId, jig.light, (jig.y - waterBounds.top) / (waterBounds.bottom - waterBounds.top)) : 0;
@@ -534,7 +561,9 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;
-    view.scale.set(f.flipX ? -k : k, k);
+    // virada suave: o corpo achata ao virar (face −1…1), sem sumir no meio
+    const face = f.face ?? (f.flipX ? -1 : 1);
+    view.scale.set((face < 0 ? -1 : 1) * Math.max(0.2, Math.abs(face)) * k, k);
     view.rotation = f.angle;
     const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
     if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { MODELS, LURES, BOX_LURES, LIGHTS, modelOf, colorAppeal } from '../src/jigs.js';
+import { MODELS, LURES, BOX_LURES, LIGHTS, modelOf, colorAppeal, SKY_ART, skyArtUrl, skyTint } from '../src/jigs.js';
 import { JIG_PROFILES, JigPhysics } from '../src/physics-lsj.js';
 import { RHYTHM_PROFILES } from '../src/rhythm.js';
 
@@ -79,4 +79,21 @@ test('Pacote 8: glow só nas cores glow, mais forte à noite e no fundo', async 
     for (const li of LIGHTS) for (const d of [0, 1, 2]) { const v = glowStrength(l.id, li, d); assert.ok(v >= 0 && v <= 1); }
   }
   assert.equal(glowColor('short'), null);
+});
+
+// Pacote 9: céu por luz
+
+test('céu por luz: só lista arte que existe; sem arte, o tint inteiro; com arte, ajuste fino', () => {
+  for (const [scn, byLight] of Object.entries(SKY_ART)) {
+    for (const [light, { file, horizon }] of Object.entries(byLight)) {
+      assert.ok(LIGHTS.includes(light), `${scn}/${light}`);
+      assert.ok(existsSync(new URL(`../assets/cenarios/${file}`, import.meta.url)), file);
+      assert.ok(horizon > 0.2 && horizon < 0.95, `${file}: horizonte ${horizon}`);
+    }
+  }
+  assert.equal(skyArtUrl('costao', 'golden'), null);
+  assert.equal(skyTint(0x4d6390, false), 0x4d6390);
+  const fine = skyTint(0x4d6390, true);
+  assert.ok(((fine >> 16) & 255) > 0x4d && (fine & 255) > 0x90);
+  assert.equal(skyTint(0xffffff, true), 0xffffff);
 });

@@ -65,12 +65,34 @@ export function bodyPoint(f, type = 'mouth') {
   const k = f.scale && s?.scale ? f.scale / s.scale : 1;
   const L = (s?.len || 0) * k;
   const h = HOOK_TYPES[type] || HOOK_TYPES.mouth;
-  const lx = h.x * L * (f.flipX ? -1 : 1);
+  const lx = h.x * L * facing(f);
   const ly = h.y * L;
   const c = Math.cos(f.angle || 0);
   const sn = Math.sin(f.angle || 0);
   return { x: f.x + lx * c - ly * sn, y: f.y + lx * sn + ly * c };
 }
+
+/** Lado para onde o peixe olha, suave na virada (-1 esquerda … +1 direita); sem `face`, segue o flipX. */
+export function facing(f) {
+  return f.face ?? (f.flipX ? -1 : 1);
+}
+
+// Pacote 9: virada suave (o corpo "achata" ao virar, em vez de espelhar num frame), em 1/s.
+export const TURN_RATE = 4.5;
+
+// Pacote 9: briga mais natural. O peixe corre em S (zigue-zague lento), muda de lado às vezes,
+// acelera com inércia (peixe pesado demora mais a mudar de rumo) e, quando é arrastado pelo
+// recolhimento, vira a cabeça para a linha e balança o corpo.
+export const FIGHT_MOVE = Object.freeze({
+  speedK: 0.7,      // fração da runSpeed da espécie (antes 1: cruzava a tela rápido demais)
+  accel: 2.6,       // 1/s: quão rápido a velocidade alcança a desejada (antes 6)
+  heavyAccel: 0.45, // o peixe mais pesado da espécie acelera 45% mais devagar
+  heavySpeed: 0.2,  // e corre 20% mais devagar
+  weave: 0.4,       // zigue-zague: fração da velocidade, perpendicular à corrida
+  weaveHz: 0.45,
+  turn: { xareu: 0.4, robalo_flecha: 0.3, sororoca: 0.3, olho_de_boi: 0.2 }, // chance de correr para o outro lado
+  dragSway: 0.5,    // balanço do corpo quando é arrastado
+});
 
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
 
@@ -299,8 +321,8 @@ export class FishManager {
       const shake = f.shakeTime > 0 ? Math.sin(this.time * 38) * 0.35 : 0;
       return {
         id: f.id, species: f.species, x: f.x, y: f.y,
-        angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX,
-        hooked: f.state === FishState.HOOKED, jumping: !!f.jump, shaking: f.shakeTime > 0,
+        angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX, face: facing(f),
+        hooked: f.state === FishState.HOOKED, running: f.state === FishState.HOOKED && !!f.running, jumping: !!f.jump, shaking: f.shakeTime > 0,
         stamina: f.stamina, speed: Math.hypot(f.vx || 0, f.vy || 0), vy: f.vy || 0, raiding: !!f.raid,
       };
     });
@@ -433,11 +455,14 @@ export class FishManager {
   }
 
   /** O sprite original deve olhar para a DIREITA. */
-  _orient(f, vx, vy, dt) {
+  _orient(f, vx, vy, dt, rate = 10) {
     if (Math.abs(vx) > 4 * this.u) f.flipX = vx < 0;
     const pitch = clamp(Math.atan2(vy, Math.abs(vx) + 1e-3), -1.1, 1.1);
     const target = f.flipX ? -pitch : pitch;
-    f.angle += (target - f.angle) * Math.min(1, 10 * dt);
+    f.angle += (target - f.angle) * Math.min(1, rate * dt);
+    const want = f.flipX ? -1 : 1;
+    const cur = f.face ?? want;
+    f.face = cur + clamp(want - cur, -TURN_RATE * dt, TURN_RATE * dt);
   }
 
   // ---------- comportamento ----------
@@ -696,8 +721,8 @@ export class FishManager {
     f.running = !f.running && f.stamina > 0;
     f.runTimer = this._rand(...(f.running ? s.run : s.rest));
     if (!f.running) return;
-    // Xaréu alterna o lado da corrida.
-    f.runSide = f.species === 'xareu' && this.rng() < 0.4 ? -1 : 1;
+    // Às vezes corre para o outro lado (passa pela frente do pesqueiro, a linha afrouxa).
+    f.runSide = this.rng() < (FIGHT_MOVE.turn[f.species] ?? 0) ? -1 : 1;
     if (s.jump && this.rng() < s.jump) {
       f.jump = { phase: 'rise', vy: 0 };
     }
@@ -765,11 +790,19 @@ export class FishManager {
       this._updateJump(f, dt);
       f.x += f.vx * 0.5 * dt;
     } else {
+      const M = FIGHT_MOVE;
+      const heavy = clamp((f.weightKg - s.kg[0]) / (s.kg[1] - s.kg[0] || 1), 0, 1);
       const away = (Math.sign(f.x - p.x) || 1) * f.runSide;
       const len = Math.hypot(s.dir.x, s.dir.y);
-      const run = s.runSpeed * pull * (reeling ? 0.35 : 1) * u;
-      let vx = (away * s.dir.x / len) * run;
-      let vy = (s.dir.y / len) * run;
+      const run = s.runSpeed * M.speedK * (1 - M.heavySpeed * heavy) * pull * (reeling ? 0.35 : 1) * u;
+      let dx = (away * s.dir.x) / len;
+      let dy = s.dir.y / len;
+      // corrida em S: desvio lento perpendicular ao rumo
+      f.weaveT = (f.weaveT ?? this.rng() * 10) + dt;
+      const w = Math.sin(f.weaveT * M.weaveHz * 2 * Math.PI) * M.weave * (f.running ? 1 : 0.5);
+      [dx, dy] = [dx - dy * w, dy + dx * w];
+      let vx = dx * run;
+      let vy = dy * run;
       if (f.species === 'olho_de_boi' && f.stamina > 0) vy += (reeling ? 12 : 35) * u;
       if (reeling) {
         const d = this._distanceToRod(f) || 1;
@@ -777,7 +810,7 @@ export class FishManager {
         vx += ((p.x - f.x) / d) * speed;
         vy += ((p.y - f.y) / d) * speed;
       }
-      const k = Math.min(1, 6 * dt);
+      const k = Math.min(1, M.accel * (1 - M.heavyAccel * heavy) * dt);
       f.vx += (vx - f.vx) * k;
       f.vy += (vy - f.vy) * k;
       f.x += f.vx * dt;
@@ -798,9 +831,17 @@ export class FishManager {
       dist = this._distanceToRod(f);
     }
 
-    // Enquanto briga, o peixe olha para longe da vara.
-    const facing = (Math.sign(f.x - p.x) || 1) * f.runSide;
-    this._orient(f, facing * 100 * u, f.vy, dt);
+    // Para onde olha: correndo, para onde nada; arrastado pelo recolhimento (descansando ou cansado),
+    // cabeça para a linha, balançando o corpo; parado, mantém o lado e só acompanha o balanço.
+    const dragged = reeling && (!f.running || f.stamina < 0.25);
+    if (f.jump) this._orient(f, f.vx || 1, f.vy, dt);
+    else if (dragged) {
+      const sway = Math.sin(this.time * 2.4 + f.id) * FIGHT_MOVE.dragSway;
+      this._orient(f, p.x - f.x, (p.y - f.y) * 0.35 + sway * 60 * u, dt, 3);
+    } else {
+      const moving = Math.abs(f.vx) > 12 * u;
+      this._orient(f, moving ? f.vx : (f.flipX ? -1 : 1) * 10 * u, f.vy * 0.8, dt, 4);
+    }
 
     // Peixe dentado sorteado na fisgada corta a linha em poucos segundos
     if (f.biteT !== undefined) {
