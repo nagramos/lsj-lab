@@ -37,6 +37,7 @@ export const SKY_ART = Object.freeze({
   }),
   praia: Object.freeze({ // arte inteira da praia, recortada em 16:9 com o horizonte na mesma altura da original
     noite: Object.freeze({ file: 'praia-noite.jpg', horizon: 165 / 576 }),
+    nublado: Object.freeze({ file: 'praia-nublado.jpg', horizon: 165 / 576 }),
   }),
 });
 export const skyArtUrl = (scenario, light) => {
