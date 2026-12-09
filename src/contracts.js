@@ -89,3 +89,17 @@ export function contractSeal(contract, catches) {
   return p.done ? { text: `Objetivo cumprido: ${contractText(contract)}`, done: true }
     : { text: `Objetivo: ${p.have}/${p.need} · ${contractText(contract)}`, done: false };
 }
+
+/** Indica se um peixe vivo na água é alvo direto do contrato atual (para seta indicadora). */
+export function isContractTarget(contract, fish, caughtSpecies = new Set()) {
+  if (!contract || !fish || fish.species === 'sardinha') return false;
+  const w = contract.where || {};
+  if (w.species) {
+    if (fish.species !== w.species) return false;
+    if (w.minKg != null && !(fish.weightKg > w.minKg)) return false;
+    return true;
+  }
+  if (contract.kind === 'distinct') return !caughtSpecies.has(fish.species);
+  return false;
+}
+

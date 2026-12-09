@@ -1,7 +1,7 @@
 // A12a: contratos que giram por expedição.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTRACTS, pickContract, contractProgress, contractText, contractSeal, contractById } from '../src/contracts.js';
+import { CONTRACTS, pickContract, contractProgress, contractText, contractSeal, contractById, isContractTarget } from '../src/contracts.js';
 import { LIGHTS, MODELS } from '../src/jigs.js';
 
 const SPECIES = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
@@ -80,4 +80,20 @@ test('textos e selo da cartela', () => {
   const s = contractSeal(contractById('especies-3'), [fish()]);
   assert.equal(s.done, false);
   assert.match(s.text, /1\/3/);
+});
+
+test('isContractTarget indica apenas peixes que contam para o objetivo', () => {
+  const x5 = contractById('xareu-5kg');
+  assert.equal(isContractTarget(x5, fish({ species: 'xareu', weightKg: 5.5 })), true);
+  assert.equal(isContractTarget(x5, fish({ species: 'xareu', weightKg: 4.5 })), false);
+  assert.equal(isContractTarget(x5, fish({ species: 'sororoca', weightKg: 6 })), false);
+  assert.equal(isContractTarget(x5, fish({ species: 'sardinha', weightKg: 1 })), false);
+
+  const d3 = contractById('especies-3');
+  const caught = new Set(['xareu']);
+  assert.equal(isContractTarget(d3, fish({ species: 'xareu' }), caught), false);
+  assert.equal(isContractTarget(d3, fish({ species: 'robalo_flecha' }), caught), true);
+  assert.equal(isContractTarget(d3, fish({ species: 'sardinha' }), caught), false);
+
+  assert.equal(isContractTarget(contractById('slow-2'), fish({ species: 'xareu' })), false);
 });

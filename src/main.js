@@ -9,7 +9,7 @@ import { SoundEngine } from './audio.js';
 import { createUI } from './ui.js';
 import { Rhythm } from './rhythm.js';
 import { LURES, LIGHTS, LIGHT_LOOK, DEFAULT_LIGHT, modelOf, rollLights, softTint, skyArtUrl, skyArtHorizon, glowColor, glowStrength } from './jigs.js';
-import { pickContract, contractProgress, contractText, contractSeal } from './contracts.js';
+import { pickContract, contractProgress, contractText, contractSeal, isContractTarget } from './contracts.js';
 import { loadProgress, saveProgress, recordCatch, recordContract, nextExpedition, progressSummary } from './progress.js';
 import { MessageQueue, TEXT, MSG_ART } from './messages.js';
 import { SpaceKey } from './space-key.js';
@@ -140,17 +140,35 @@ function createGlowView() {
 }
 const GLOW_SIZE = 92; // px de diâmetro do halo (a isca tem 40)
 
-/** Tela de abertura provisória (index.html): libera o botão quando o jogo carregou; o toque também destrava o áudio. */
+function setSplashProgress(ratio) {
+  const pct = Math.max(4, Math.min(100, Math.round(ratio * 100)));
+  const fill = document.getElementById('load-fill');
+  const line = document.getElementById('load-line');
+  const fish = document.getElementById('load-fish');
+  const text = document.getElementById('load-text');
+  if (fill) fill.style.width = `${pct}%`;
+  if (line) line.style.left = `${pct}%`;
+  if (fish) fish.style.left = `calc(${pct}% + 28px)`;
+  if (text) text.textContent = pct >= 100 ? 'Fisgado!' : `Carregando… ${pct}%`;
+}
+
+/** Tela de abertura: troca a barra do xaréu pelo botão Começar quando o jogo carregou; o toque também destrava o áudio. */
 function showSplashReady() {
+  setSplashProgress(1);
   const splash = document.getElementById('splash');
+  const loader = document.getElementById('splash-loader');
   const btn = splash?.querySelector('button');
   if (!btn) return;
-  btn.disabled = false;
-  btn.textContent = 'Começar ▸';
-  btn.addEventListener('click', () => {
-    splash.classList.add('out');
-    setTimeout(() => splash.remove(), 400);
-  }, { once: true });
+  setTimeout(() => {
+    loader?.classList.add('hidden');
+    btn.classList.remove('hidden');
+    btn.disabled = false;
+    btn.textContent = 'Começar ▸';
+    btn.addEventListener('click', () => {
+      splash.classList.add('out');
+      setTimeout(() => splash.remove(), 400);
+    }, { once: true });
+  }, 220);
 }
 
 async function start() {
@@ -186,6 +204,12 @@ async function start() {
     vibrate: haptics,
     onMuteToggle: (m) => { sound.setMuted(m); },
     onOpenBox: () => { paused = true; ctl?.cancelInput(); },
+    onForceRetrieve: () => {
+      jig.reset();
+      rhythm.reset();
+      messages.clear('action');
+      ui.setBoxLocked(false);
+    },
     onEndExpedition: () => endExpedition('Você encerrou a expedição.'),
     onStart: ({ scenario, jig: pick, leader }) => {
       fishManager.leader = Boolean(leader);
@@ -239,22 +263,26 @@ async function start() {
   const rhythm = new Rhythm();
   const fx = { flash: 0 }; // brilho metálico do jerk certo
 
+  let loadedAssets = 0;
+  const totalAssets = 9 + LURES.length + 2 + PROP_NAMES.length + 6;
+  const track = (p) => p.finally(() => setSplashProgress(++loadedAssets / totalAssets));
+
   const [
     skyTex, rocksTex, beachTex,
     xareuTex, robaloTex, sororocaTex, olhoTex, sardinhaTex,
   ] = await Promise.all([
-    Assets.load('./assets/cenarios/costao-ceu.jpg'),
-    Assets.load('./assets/cenarios/costao-pedras.png'),
-    Assets.load('./assets/cenarios/praia-arrebentacao.png'),
-    Assets.load('./assets/peixes/xareu.png'),
-    Assets.load('./assets/peixes/robalo_flecha.png'),
-    Assets.load('./assets/peixes/sororoca.png'),
-    Assets.load('./assets/peixes/olho_de_boi.png'),
-    Assets.load('./assets/peixes/sardinha.png'),
+    track(Assets.load('./assets/cenarios/costao-ceu.jpg')),
+    track(Assets.load('./assets/cenarios/costao-pedras.png')),
+    track(Assets.load('./assets/cenarios/praia-arrebentacao.png')),
+    track(Assets.load('./assets/peixes/xareu.png')),
+    track(Assets.load('./assets/peixes/robalo_flecha.png')),
+    track(Assets.load('./assets/peixes/sororoca.png')),
+    track(Assets.load('./assets/peixes/olho_de_boi.png')),
+    track(Assets.load('./assets/peixes/sardinha.png')),
   ]);
   // todas as iscas (modelo × cor) de jigs.js; a textura segue a cor escolhida na Caixa
   const jigTextures = Object.fromEntries(await Promise.all(
-    LURES.map(async (l) => [l.id, await Assets.load(`./assets/jigs/${l.id}.png`)]),
+    LURES.map(async (l) => [l.id, await track(Assets.load(`./assets/jigs/${l.id}.png`))]),
   ));
   const fishTextures = {
     xareu: xareuTex,
@@ -280,7 +308,7 @@ async function start() {
   for (const sp of Object.keys(SPECIES)) { const im = new Image(); im.src = catchImage(sp); }
 
   // fundo do mar: leito + props (se algum faltar, a cena segue sem ele)
-  const opt = (url) => Assets.load(url).catch(() => null);
+  const opt = (url) => track(Assets.load(url).catch(() => null));
   const [bedRock, bedSand, ...propTex] = await Promise.all([
     opt('./assets/cenarios/leito-costao.png'),
     opt('./assets/cenarios/leito-praia.png'),
@@ -432,12 +460,17 @@ async function start() {
           species: e.species, label: SPECIES_LABEL[e.species], weightKg: e.weightKg,
           lure: jig.lureId, model: modelOf(jig.lureId).id, light: jig.light, scenario: spot,
         };
+        const wasContractDone = contractProgress(contract, catches).done;
         catches.push(caught);
         const rec = recordCatch(progress, caught);
         progress = rec.progress;
         if (rec.newRecord) say('catch', TEXT.newRecord(SPECIES_LABEL[e.species], e.weightKg), { sec: 1.8, ...MSG_ART.newRecord });
         const view = contractView();
         if (view.done) progress = recordContract(progress, contract.id);
+        if (!wasContractDone && view.done) {
+          const restored = ui.restoreOneLure();
+          say('catch', `🎯 Objetivo cumprido! +100 pts${restored ? ` · +1 ${restored.name}` : ''}`, { sec: 2.6, word: 'otimo', icon: 'trophy' });
+        }
         syncProgress();
         ui.setContract(view);
         // Respiro visual para o jogador ver a palavra de pincel ("NA CAIXA!" / "ESPÉCIE NOVA!") antes do card
@@ -462,7 +495,10 @@ async function start() {
 
   const world = new Container();
   const fishLayer = new Container();
+  const targetLayer = new Container();
   const fishViews = new Map();
+  const targetArrows = new Map();
+  let targetT = 0;
   const line = new Graphics();
   const rod = new Graphics(); // A13b: caniço vergando (só visual)
   let bendNow = rodBend();
@@ -471,7 +507,7 @@ async function start() {
   const glow = new Graphics();
   glow.blendMode = 'add';
   const lureGlow = createGlowView(); // Pacote 8: halo das cores glow (atrás da isca)
-  world.addChild(water.back, fishLayer, rod, line, glow, lureGlow, jigView, water.front);
+  world.addChild(water.back, fishLayer, targetLayer, rod, line, glow, lureGlow, jigView, water.front);
   const lightLayers = [fishLayer, rod, line]; // recebem o tint da luz; a isca recebe meio tint e o brilho nenhum
 
   app.stage.addChild(world);
@@ -510,7 +546,12 @@ async function start() {
     water.update(dt);
 
     // A14: peixe fora da câmera (com folga de um corpo) não anima nem desenha
-    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt, camera.viewRect(160));
+    targetT += dt;
+    const contractDone = contractProgress(contract, catches).done;
+    syncFishViews(fishManager.getRenderables(), fishViews, fishLayer, fishTextures, poseTextures, dt, camera.viewRect(160), {
+      targetLayer, targetArrows, targetT,
+      isTarget: contractDone ? null : (f) => f.state !== FishState.HOOKED && isContractTarget(contract, f, caughtSpecies),
+    });
 
     jigView.position.set(jig.x, jig.y);
     jigView.rotation = jig.angle;
@@ -558,7 +599,8 @@ async function start() {
     const cut = dockTop > 40 ? dockTop - 4 : app.screen.height * (1 - DOCK_RESERVE);
     const inset = app.screen.height - cut;
     // suaviza a troca de modo (a base do HUD muda de altura) para a câmera não dar tranco
-    camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * Math.min(1, dt * 10) : inset;
+    // (exponencial de ~0,4 s, no ritmo do zoom; com dt*10 a base pulava em 0,1 s na entrada na água)
+    camera.insetBottom = camera.insetBottom > 0 ? camera.insetBottom + (inset - camera.insetBottom) * (1 - Math.exp(-dt / 0.4)) : inset;
     camera.power = ctl.power;
     camera.update(dt, camTarget);
     camera.apply(world);
@@ -581,7 +623,15 @@ async function start() {
   }
 }
 
-function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt, rect) {
+function createTargetArrow() {
+  const g = new Graphics();
+  g.moveTo(0, 7).lineTo(-7, -3).lineTo(-2.5, -3).lineTo(-2.5, -10).lineTo(2.5, -10).lineTo(2.5, -3).lineTo(7, -3).closePath();
+  g.fill({ color: 0xffd75e });
+  g.stroke({ width: 1.8, color: 0x3b2200 });
+  return g;
+}
+
+function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseTextures, dt, rect, targetCtx = null) {
   const alive = new Set();
   for (const f of renderables) {
     if (f.state === FishState.CAUGHT) continue;
@@ -594,6 +644,22 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     }
     const onScreen = !rect || (f.x > rect.left && f.x < rect.right && f.y > rect.top && f.y < rect.bottom);
     view.visible = onScreen;
+    if (targetCtx) {
+      const showArrow = onScreen && Boolean(targetCtx.isTarget?.(f));
+      let arrow = targetCtx.targetArrows.get(f.id);
+      if (showArrow) {
+        if (!arrow) {
+          arrow = createTargetArrow();
+          targetCtx.targetArrows.set(f.id, arrow);
+          targetCtx.targetLayer.addChild(arrow);
+        }
+        const halfH = ((SPECIES[f.species]?.len || 64) * 0.25) * (f.scale / (SPECIES[f.species]?.scale || 1));
+        arrow.visible = true;
+        arrow.position.set(f.x, f.y - halfH - 18 + Math.sin(targetCtx.targetT * 5 + f.id) * 4);
+      } else if (arrow) {
+        arrow.visible = false;
+      }
+    }
     if (!onScreen) continue;
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
@@ -611,6 +677,12 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
       fishLayer.removeChild(view);
       view.destroy();
       fishViews.delete(id);
+      const arrow = targetCtx?.targetArrows.get(id);
+      if (arrow) {
+        targetCtx.targetLayer.removeChild(arrow);
+        arrow.destroy();
+        targetCtx.targetArrows.delete(id);
+      }
     }
   }
 }

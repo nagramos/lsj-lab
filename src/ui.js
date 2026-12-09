@@ -1,7 +1,7 @@
 // HUD em HTML+CSS sobre o canvas (estilo "vidro escuro", laranja só nas ações
 // principais). Não conhece PixiJS nem a física: main.js liga os dois lados.
 
-import { BOX_LURES, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal, lureById } from './jigs.js';
+import { LURES, MODELS, LIGHT_LOOK, SCENARIO_LIGHT, colorAppeal, lureById } from './jigs.js';
 import { SPECIES_NAME, contractById, contractText } from './contracts.js';
 
 // A9: molduras 9-slice, letras de pincel e ícones pintados (assets/ui, ver docs/arte/FILA.md).
@@ -10,8 +10,8 @@ const FRAME_TYPES = ['hint', 'action', 'loss', 'catch'];
 const wordSrc = (w) => `${UI_ART}/word-${w}.png`;
 const iconSrc = (i) => `${UI_ART}/icon-${i}.png`;
 
-// Iscas da caixa (modelo × cor): dados em jigs.js.
-export const JIGS = BOX_LURES;
+// Iscas da caixa (todos os modelos × cores): dados em jigs.js.
+export const JIGS = LURES;
 
 export const SCENARIOS = Object.freeze([
   { id: 'costao', name: 'Costão Rochoso', sub: 'risco: enrosco', img: './assets/cenarios/costao-rochoso.png' },
@@ -32,7 +32,7 @@ const CSS = `
 .lsj-ui{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink);
   font-family:"Trebuchet MS",system-ui,Arial,sans-serif}
 .lsj-ui button{font-family:inherit;color:inherit;cursor:pointer;pointer-events:auto}
-.lsj-top-wrap{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:25}
+.lsj-top-wrap{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:25}
 .lsj-hud{width:100%;padding:0 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .lsj-pill{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:14px;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);
@@ -42,8 +42,12 @@ const CSS = `
 .lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.85}
 .lsj-pill img{width:30px;height:18px;object-fit:contain}
 .lsj-pill:disabled{opacity:.55}
-.lsj-pill small.ct{margin-top:3px;color:var(--ui-gold);opacity:1;font-weight:800;white-space:normal;max-width:min(230px,56vw)}
-.lsj-pill small.ct.done{color:#3ddc97}
+.lsj-goal-pill{max-width:calc(100% - 24px);background:rgba(4,28,44,.78);border:1.5px solid rgba(255,215,94,.58);
+  border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;color:#fff7d6;
+  display:flex;align-items:center;gap:6px;box-shadow:0 3px 12px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lsj-goal-pill b{color:var(--ui-gold);font-weight:900}
+.lsj-goal-pill.done{border-color:#3ddc97;background:rgba(8,46,34,.82);color:#d7ffed}
+.lsj-goal-pill.done b{color:#3ddc97}
 .lsj-pill svg.vib{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsj-pill svg.vib.off{stroke:#9fb3bd}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
@@ -117,26 +121,55 @@ const CSS = `
 .lsj-scn .sel::after,.lsj-slot.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:18px;height:18px;
   border-radius:50%;background:#c93720;border:2px solid #fff5d8;display:grid;place-items:center;font:900 11px Arial;color:#fff}
 .lsj-tray{background:linear-gradient(135deg,#b4d5cd,#d9e2cc 42%,#8abbb4);border:3px solid #d7e8de;
-  outline:2px solid #276878;border-radius:16px;padding:8px;box-shadow:0 6px 18px #003b4d85}
-.lsj-tray-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.lsj-tray-col{display:flex;flex-direction:column;gap:6px}
-.lsj-tray-col-hd{text-align:center;font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;
-  color:#12323a;background:rgba(255,255,255,.45);border-radius:7px;padding:3px 6px}
-.lsj-slot{position:relative;height:54px;border-radius:10px;border:2px solid transparent;background:#5f8f8a38;
-  overflow:hidden;color:#12323a;display:flex;align-items:center;justify-content:center;padding:5px 8px}
-.lsj-slot img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
-.lsj-slot.lost{opacity:.4;filter:grayscale(1)}
-.lsj-slot:disabled{cursor:default}
-.lsj-tray-foot{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#164a52;margin-top:6px;padding:0 2px}
+  outline:2px solid #276878;border-radius:16px;padding:8px;box-shadow:0 6px 18px #003b4d85;display:flex;flex-direction:column;gap:8px}
+.lsj-tray.locked{opacity:.82}
+.lsj-lock-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(90,29,20,.9);
+  border:1.5px solid #ff9a7a88;border-radius:12px;padding:7px 10px;font-size:11.5px;font-weight:800;color:#ffe5dc}
+.lsj-lock-banner button{flex:none;border:1px solid #ffd9cf88;border-radius:9px;padding:5px 9px;
+  background:rgba(255,112,84,.92);color:#fff;font-size:11px;font-weight:900}
+.lsj-model-row{display:flex;flex-direction:column;gap:4px}
+.lsj-car-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px}
+.lsj-car-title{font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#12323a;display:flex;align-items:center;gap:6px}
+.lsj-car-title small{font-size:10px;font-weight:800;text-transform:none;color:#1c535b;background:rgba(255,255,255,.5);padding:1px 6px;border-radius:999px}
+.lsj-car-nav{display:flex;align-items:center;gap:4px}
+.lsj-car-nav button{width:24px;height:22px;border-radius:7px;border:1px solid #1c535b44;background:rgba(255,255,255,.65);
+  color:#12323a;font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center}
+.lsj-car-nav button:disabled{opacity:.4;cursor:default}
+.lsj-car-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.lsj-car-track::-webkit-scrollbar{display:none}
+.lsj-car-track *{touch-action:pan-x pan-y}
+.lsj-car-item{position:relative;flex:0 0 calc(46% - 4px);min-width:128px;scroll-snap-align:center;
+  border-radius:11px;border:2px solid rgba(18,50,58,.15);background:rgba(95,143,138,.26);
+  padding:5px 7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#12323a}
+.lsj-car-item img{width:100%;height:42px;object-fit:contain;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}
+.lsj-car-item .cname{font-size:10px;font-weight:800;line-height:1.1;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsj-car-item .ctag{position:absolute;top:4px;left:5px;font-size:9px;font-weight:900;padding:1px 5px;border-radius:999px;background:rgba(4,26,46,.78);color:#ffd75e}
+.lsj-car-item .ctag.neg{color:#ff9a7a}
+.lsj-car-item.sel{outline:3px solid #ff5a35;outline-offset:-3px;background:rgba(255,255,255,.42)}
+.lsj-car-item.sel::after{content:"✓";position:absolute;top:4px;right:4px;width:18px;height:18px;
+  border-radius:50%;background:#c93720;border:2px solid #fff5d8;display:grid;place-items:center;font:900 11px Arial;color:#fff}
+.lsj-car-item.lost{opacity:.38;filter:grayscale(1)}
+.lsj-car-item.lost::before{content:"Perdida";position:absolute;inset:auto 6px 4px;background:rgba(90,14,14,.85);color:#ffd9cf;
+  font-size:9px;font-weight:900;border-radius:6px;padding:1px 4px;text-align:center;z-index:2}
+.lsj-car-item:disabled{cursor:default}
+.lsj-tray-foot{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#164a52;padding:0 2px}
 .lsj-card{background:#06384ae8;border:1.5px solid #ffffff3d;border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35}
 .lsj-card b{color:var(--ui-gold)}
 .lsj-jig-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lsj-bars{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:4px 6px;margin-top:5px;font-size:10px;font-weight:800;color:var(--ui-dim);align-items:center}
 .lsj-bars i{display:block;height:6px;border-radius:4px;background:#ffffff25;overflow:hidden}
 .lsj-bars u{display:block;height:100%;background:#ffd34d}
-.lsj-contract{border:1.5px solid #ffffff3d;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;
-  background:#06384ae8;text-align:center}
-.lsj-contract.done{border-color:var(--ui-gold);color:var(--ui-gold)}
+.lsj-contract{border:1.5px solid rgba(255,215,94,.62);border-radius:14px;padding:8px 12px;font-size:12.5px;font-weight:800;
+  background:linear-gradient(135deg,rgba(8,56,74,.94),rgba(14,72,88,.88));color:#fff7d6;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px #0004}
+.lsj-contract .lsj-ct-badge{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;
+  color:#4f3200;background:linear-gradient(180deg,#ffe88a,#ffc83d);padding:2px 7px;border-radius:999px;flex:none}
+.lsj-contract .lsj-ct-tx{flex:1;text-align:left;line-height:1.25}
+.lsj-contract .lsj-ct-num{font-size:12px;font-weight:900;color:var(--ui-gold);flex:none}
+.lsj-contract.done{border-color:#3ddc97;background:linear-gradient(135deg,rgba(8,54,40,.94),rgba(12,72,54,.88));color:#d7ffed}
+.lsj-contract.done .lsj-ct-badge{background:#3ddc97;color:#052e1e}
+.lsj-contract.done .lsj-ct-num{color:#3ddc97}
 .lsj-box-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1.5fr;gap:10px;align-items:stretch}
 .lsj-box-actions.single{grid-template-columns:1fr}
 .lsj-restart{border:1.5px solid #ffffff44;border-radius:14px;padding:13px 10px;font:900 14px "Trebuchet MS",Arial;
@@ -320,7 +353,7 @@ const el = (tag, cls, html) => {
   return node;
 };
 
-export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vibrate = null }) {
+export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, onForceRetrieve, vibrate = null }) {
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -345,10 +378,12 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     lights: { ...SCENARIO_LIGHT },   // Pacote 8: luz de cada ponto nesta expedição (main.js sorteia)
     confirmEnd: false,               // A12b: 1º toque em "Encerrar" pede confirmação
     contract: { text: '', have: 0, need: 1, done: false },
+    scrollByModel: {},               // preserva posição horizontal dos carrosséis por modelo
   };
-  const contractLine = (c, missLabel = '🎯 Objetivo') => el('div', `lsj-contract${c.done ? ' done' : ''}`,
-    `${c.done ? `<img class="lsj-seal-ic" src="${iconSrc('trophy')}" alt="">Objetivo cumprido` : missLabel}: ${c.text}`
-    + (c.done || c.need <= 1 ? '' : ` <b>${c.have}/${c.need}</b>`));
+  const contractLine = (c, missLabel = 'Objetivo') => el('div', `lsj-contract${c.done ? ' done' : ''}`,
+    `<span class="lsj-ct-badge">${c.done ? '✓ Cumprido' : `🎯 ${missLabel}`}</span>`
+    + `<span class="lsj-ct-tx">${c.text}</span>`
+    + `<span class="lsj-ct-num">${c.done ? '🏆' : `${c.have}/${c.need}`}</span>`);
   const remaining = () => box.lost.filter((l) => !l).length;
 
   // ---------- HUD ----------
@@ -378,7 +413,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     right.appendChild(vibBtn);
   }
   hud.append(boxBtn, right);
-  topWrap.appendChild(hud);
+  const goalPill = el('div', 'lsj-goal-pill');
+  topWrap.append(hud, goalPill);
   root.appendChild(topWrap);
 
   let muted = false;
@@ -392,10 +428,17 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     const j = JIGS[box.jig];
     const look = LIGHT_LOOK[box.lights[box.scenario]] || LIGHT_LOOK.golden;
     boxBtn.innerHTML = `<img src="./assets/jigs/${j.id}.png" alt="">`
-      + `<span>Caixa<small>${j.name} ${j.grams} g · ${look.icon} ${look.name}</small>`
-      // Pacote 9: o objetivo fica sempre à vista no HUD
-      + (box.contract.text ? `<small class="ct${box.contract.done ? ' done' : ''}">${box.contract.done ? '✓ Objetivo cumprido' : `🎯 ${box.contract.text}${box.contract.need > 1 ? ` ${box.contract.have}/${box.contract.need}` : ''}`}</small>` : '')
-      + `</span><span class="n">${remaining()}</span>`;
+      + `<span>Caixa<small>${j.name} ${j.grams} g · ${look.icon} ${look.name}</small></span>`
+      + `<span class="n">${remaining()}</span>`;
+    if (!box.contract.text) {
+      goalPill.style.display = 'none';
+    } else {
+      goalPill.style.display = 'flex';
+      goalPill.className = `lsj-goal-pill${box.contract.done ? ' done' : ''}`;
+      goalPill.innerHTML = box.contract.done
+        ? `<b>✓ Objetivo cumprido</b> <span>${box.contract.text}</span>`
+        : `<span>🎯 ${box.contract.text}</span>${box.contract.need > 1 ? ` <b>${box.contract.have}/${box.contract.need}</b>` : ''}`;
+    }
   }
 
   // ---------- tela da Caixa ----------
@@ -466,7 +509,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     if (box.view === 'records') return renderRecords();
     inner.classList.remove('lsj-rec');
     const j = JIGS[box.jig];
-    const spotLook = LIGHT_LOOK[box.lights[box.scenario]] || LIGHT_LOOK.golden;
+    const spotLight = box.lights[box.scenario];
+    const spotLook = LIGHT_LOOK[spotLight] || LIGHT_LOOK.golden;
     inner.innerHTML = '';
 
     const top = el('div', 'lsj-box-top',
@@ -478,6 +522,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     topR.appendChild(recMini);
     top.appendChild(topR);
     inner.appendChild(top);
+
+    if (box.contract.text) inner.appendChild(contractLine(box.contract));
 
     inner.appendChild(el('div', 'lsj-sec', 'Ponto de pesca'));
     const scn = el('div', 'lsj-scn');
@@ -497,24 +543,95 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
     inner.appendChild(el('div', 'lsj-weather-bar',
       `<span><b>${spotLook.icon} ${spotLook.name}</b> · ${spotLook.hint}</span>`));
 
-    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas da caixa</span><b>${remaining()} / ${BOX_SIZE}</b>`));
-    const tray = el('div', 'lsj-tray');
-    const grid = el('div', 'lsj-tray-grid');
-    const shortCol = el('div', 'lsj-tray-col', '<div class="lsj-tray-col-hd">Short Jig</div>');
-    const slowCol = el('div', 'lsj-tray-col', '<div class="lsj-tray-col-hd">Slow Jig</div>');
-    JIGS.forEach((jg, i) => {
-      const s = el('button', `lsj-slot${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
-        `<img src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}">`);
-      s.type = 'button';
-      s.title = `${jg.name} — ${jg.color}`;
-      s.disabled = box.locked || box.lost[i];
-      s.addEventListener('click', () => { box.jig = i; renderBox(); });
-      (jg.model === 'slow' ? slowCol : shortCol).appendChild(s);
-    });
-    grid.append(shortCol, slowCol);
-    tray.appendChild(grid);
+    inner.appendChild(el('div', 'lsj-sec', `<span><img class="lsj-seal-ic" src="${iconSrc('jig')}" alt="">Iscas por modelo</span><b>${remaining()} / ${BOX_SIZE}</b>`));
+
+    if (box.locked) {
+      const lockBanner = el('div', 'lsj-lock-banner',
+        '<span>🔒 Jig na água — recolha para trocar de isca ou ponto</span>');
+      if (onForceRetrieve) {
+        const pullBtn = el('button', '', 'Recolher e trocar');
+        pullBtn.type = 'button';
+        pullBtn.addEventListener('click', () => {
+          onForceRetrieve();
+          box.locked = false;
+          renderBox();
+        });
+        lockBanner.appendChild(pullBtn);
+      }
+      inner.appendChild(lockBanner);
+    }
+
+    const tray = el('div', `lsj-tray${box.locked ? ' locked' : ''}`);
+    for (const model of Object.values(MODELS)) {
+      const items = JIGS.map((jg, i) => ({ jg, i })).filter(({ jg }) => jg.model === model.id);
+      if (!items.length) continue;
+
+      const row = el('div', 'lsj-model-row');
+      const selInModel = items.findIndex(({ i }) => i === box.jig);
+      const activeIdx = selInModel >= 0 ? selInModel : 0;
+      const head = el('div', 'lsj-car-head',
+        `<div class="lsj-car-title">${model.name} · ${model.grams} g <small>${selInModel >= 0 ? items[selInModel].jg.color : `${items.length} cores`}</small></div>`);
+      const nav = el('div', 'lsj-car-nav');
+      const prevBtn = el('button', '', '‹');
+      prevBtn.type = 'button';
+      prevBtn.setAttribute('aria-label', `Cor anterior de ${model.name}`);
+      const nextBtn = el('button', '', '›');
+      nextBtn.type = 'button';
+      nextBtn.setAttribute('aria-label', `Próxima cor de ${model.name}`);
+      nav.append(prevBtn, nextBtn);
+      head.appendChild(nav);
+      row.appendChild(head);
+
+      const track = el('div', 'lsj-car-track');
+      items.forEach(({ jg, i }) => {
+        const pct = Math.round((colorAppeal(jg.id, spotLight) - 1) * 100);
+        const tagHtml = pct !== 0 ? `<span class="ctag${pct < 0 ? ' neg' : ''}">${pct > 0 ? `+${pct}%` : `${pct}%`}</span>` : '';
+        const card = el('button', `lsj-car-item${box.jig === i ? ' sel' : ''}${box.lost[i] ? ' lost' : ''}`,
+          `${tagHtml}<img src="./assets/jigs/${jg.id}.png" alt="${jg.name} ${jg.color}">`
+          + `<span class="cname">${jg.color}</span>`);
+        card.type = 'button';
+        card.title = `${jg.name} — ${jg.color}`;
+        card.disabled = box.locked || box.lost[i];
+        card.addEventListener('click', () => {
+          box.scrollByModel[model.id] = track.scrollLeft;
+          box.jig = i;
+          renderBox();
+        });
+        track.appendChild(card);
+      });
+
+      const stepModel = (dir) => {
+        if (box.locked) return;
+        const avail = items.filter(({ i }) => !box.lost[i]);
+        if (!avail.length) return;
+        const curPos = avail.findIndex(({ i }) => i === box.jig);
+        const nextPos = curPos < 0 ? 0 : (curPos + dir + avail.length) % avail.length;
+        box.jig = avail[nextPos].i;
+        box.scrollByModel[model.id] = null;
+        renderBox();
+      };
+      prevBtn.disabled = box.locked;
+      nextBtn.disabled = box.locked;
+      prevBtn.addEventListener('click', () => stepModel(-1));
+      nextBtn.addEventListener('click', () => stepModel(1));
+      track.addEventListener('scroll', () => { box.scrollByModel[model.id] = track.scrollLeft; }, { passive: true });
+
+      row.appendChild(track);
+      tray.appendChild(row);
+
+      requestAnimationFrame(() => {
+        const saved = box.scrollByModel[model.id];
+        if (typeof saved === 'number') {
+          track.scrollLeft = saved;
+        } else if (selInModel >= 0) {
+          const target = track.children[activeIdx];
+          if (target) track.scrollLeft = Math.max(0, target.offsetLeft - (track.clientWidth - target.clientWidth) / 2);
+        }
+      });
+    }
+
     tray.appendChild(el('div', 'lsj-tray-foot',
-      `<span>${box.locked ? 'Jig em campo: troca só depois de recolher' : 'Toque na isca para detalhes'}</span>`
+      `<span>${box.locked ? 'Jig em campo: recolha para trocar' : 'Arraste para o lado para ver as cores'}</span>`
       + `<span>Perdeu 1 = −1 isca</span>`));
     inner.appendChild(tray);
 
@@ -525,8 +642,6 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
       + `<div class="lsj-bars"><span>Queda</span><i><u style="width:${fall * 100}%"></u></i>`
       + `<span>Alcance</span><i><u style="width:${reach * 100}%"></u></i>`
       + `<span>Vibração</span><i><u style="width:${vib * 100}%"></u></i></div>`));
-
-    inner.appendChild(contractLine(box.contract));
 
     const actions = el('div', `lsj-box-actions${box.locked || !onEndExpedition ? ' single' : ''}`);
     if (!box.locked && onEndExpedition) {
@@ -701,6 +816,14 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, vi
       if (next >= 0) box.jig = next;
       renderBoxBtn();
       return remaining();
+    },
+    /** Recompensa ao cumprir objetivo: devolve 1 isca perdida para a caixa, se houver. */
+    restoreOneLure() {
+      const idx = box.lost.findIndex(Boolean);
+      if (idx < 0) return null;
+      box.lost[idx] = false;
+      renderBoxBtn();
+      return JIGS[idx];
     },
     remaining,
     /** Cartela da captura: espécie, peso, comprimento, pontos e selo do contrato. */
