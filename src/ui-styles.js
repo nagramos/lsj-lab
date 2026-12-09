@@ -19,8 +19,8 @@ export const CSS = `
 .lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.85}
 .lsj-pill img{width:30px;height:18px;object-fit:contain}
 .lsj-pill:disabled{opacity:.55}
-.lsj-goal-pill{max-width:calc(100% - 24px);background:rgba(4,28,44,.78);border:1.5px solid rgba(255,215,94,.58);
-  border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:800;color:#fff7d6;
+.lsj-goal-pill{align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);background:rgba(4,28,44,.78);border:1.5px solid rgba(255,215,94,.58);
+  border-radius:999px;padding:4px 11px;font-size:11px;font-weight:800;color:#fff7d6;
   display:flex;align-items:center;gap:6px;box-shadow:0 3px 12px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .lsj-goal-pill b{color:var(--ui-gold);font-weight:900}
 .lsj-goal-pill.done{border-color:#3ddc97;background:rgba(8,46,34,.82);color:#d7ffed}
@@ -191,7 +191,7 @@ export const CSS = `
 .lsj-back{border:1.5px solid #ffffff44;border-radius:12px;padding:8px 12px;background:#06384ae8;color:#e8f4f2;font-weight:800;font-size:13px}
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
-.lsj-status{position:relative;max-width:calc(100% - 28px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
+.lsj-status{position:relative;align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
   border:12px solid transparent;border-image-slice:24 fill;border-image-repeat:stretch;border-image-width:12px;
   padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none;
   display:flex;align-items:center;justify-content:center;gap:6px}
@@ -234,8 +234,8 @@ export const CSS = `
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 10px}
 .lsj-panel:empty{display:none}
-.lsj-row{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:end;max-width:340px;margin:0 auto}
-.lsj-dock[data-mode=fight] .lsj-row{grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:390px}
+/* grade fixa de 3 colunas: RECOLHER sempre à esquerda, ação de vara (JERK/FISGAR/PUXAR) sempre à direita, CEDER surge no centro */
+.lsj-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;max-width:390px;margin:0 auto}
 .lsj-btn{position:relative;border:1.5px solid var(--ui-line);background:var(--ui-glass);color:var(--ui-ink);
   border-radius:16px;min-height:56px;font:900 14px "Trebuchet MS",Arial;
   box-shadow:0 4px 14px #0007,inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -256,19 +256,35 @@ export const CSS = `
 .lsj-btn.steel span{font-size:13px;letter-spacing:.4px}
 .lsj-btn.steel.b-cast::before{background-image:url('./assets/ui/btn-cast.png')}
 .lsj-btn.steel.b-jerk::before,.lsj-btn.steel.b-pump::before{background-image:url('./assets/ui/btn-jerk.png')}
-.lsj-btn.steel.b-reel::before,.lsj-btn.steel.b-fightreel::before{background-image:url('./assets/ui/btn-reel.png')}
-.lsj-btn.steel.b-give::before{background-image:url('./assets/ui/btn-give.png')}
+/* espelhados na horizontal: frente do molinete e seta de CEDER apontam para a direita (direção do peixe/fuga) */
+.lsj-btn.steel.b-reel::before,.lsj-btn.steel.b-fightreel::before{background-image:url('./assets/ui/btn-reel.png');transform:scaleX(-1)}
+.lsj-btn.steel.b-give::before{background-image:url('./assets/ui/btn-give.png');transform:scaleX(-1)}
 .lsj-btn.steel.on{background:none;transform:none}
 .lsj-btn.steel.on::before{transform:translateY(2px) scale(.96);filter:brightness(1.12)}
+.lsj-btn.steel.b-reel.on::before,.lsj-btn.steel.b-fightreel.on::before,.lsj-btn.steel.b-give.on::before{transform:scaleX(-1) translateY(2px) scale(.96)}
 .lsj-btn:disabled{opacity:.5}
 .lsj-dock[data-mode=idle] .b-cast,.lsj-dock[data-mode=cast] .b-cast{display:flex;grid-column:1/-1}
-.lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=water] .b-jerk,
-.lsj-dock[data-mode=strike] .b-reel,.lsj-dock[data-mode=strike] .b-jerk{display:flex}
-.lsj-dock[data-mode=fight] .b-give,.lsj-dock[data-mode=fight] .b-pump,.lsj-dock[data-mode=fight] .b-fightreel{display:flex}
+.lsj-dock[data-mode=water] .b-reel,.lsj-dock[data-mode=strike] .b-reel,
+.lsj-dock[data-mode=fight] .b-fightreel{display:flex;grid-column:1}
+.lsj-dock[data-mode=fight] .b-give{display:flex;grid-column:2}
+.lsj-dock[data-mode=water] .b-jerk,.lsj-dock[data-mode=strike] .b-jerk,
+.lsj-dock[data-mode=fight] .b-pump{display:flex;grid-column:3}
 .lsj-dock[data-mode=strike] .b-jerk{animation:none}
 .lsj-dock[data-mode=strike] .b-jerk::before{animation:lsj-strike-steel .35s infinite alternate}
 @keyframes lsj-strike-steel{to{filter:drop-shadow(0 0 10px #ffd75e) drop-shadow(0 0 4px #ffd75e)}}
 .lsj-dock[data-mode=fight] .b-pump.ready::before{filter:drop-shadow(0 0 10px #3ddc97) drop-shadow(0 0 4px #3ddc97)}
+/* guia transparente da 1ª fisgada (fundo translúcido, peixe e botões visíveis) */
+.lsj-fight-guide{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;
+  padding:16px 16px 210px;background:rgba(2,16,28,.44);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:auto}
+.lsj-fight-guide.open{display:flex}
+.lsj-fg-card{width:100%;max-width:340px;background:rgba(4,28,44,.76);border:1.5px solid rgba(125,211,252,.52);
+  border-radius:16px;padding:12px 14px;box-shadow:0 8px 26px #0009;display:flex;flex-direction:column;gap:8px;color:#e8f4f2}
+.lsj-fg-card h3{font-size:14px;font-weight:900;color:var(--ui-gold);text-align:center}
+.lsj-fg-card ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.3}
+.lsj-fg-card li b{color:#fff}
+.lsj-fg-card .go{margin-top:4px;border:1.5px solid #ffd9cf88;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;
+  background:linear-gradient(180deg,#ff7054,#dc4630);color:#fff;box-shadow:0 4px 12px #0006}
+.lsj-fg-card .go:disabled{opacity:.6;cursor:default}
 .lsj-dock[data-mode=fight][data-jump="1"] .b-give::before{animation:lsj-strike-steel .35s infinite alternate}
 .lsj-dock[data-mode=idle] .b-cast.is-charging{background:none}
 .lsj-dock[data-mode=idle] .b-cast.is-charging::before{filter:drop-shadow(0 0 10px #ff7054) brightness(1.12)}

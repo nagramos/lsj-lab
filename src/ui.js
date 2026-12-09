@@ -203,10 +203,10 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   hold('steel b-give', label(ICON.left, 'CEDER', 'dar linha'), {
     down: () => handlers.onGive?.(true), up: () => handlers.onGive?.(false),
   });
-  const btnPump = hold('steel b-pump', label(ICON.up, 'BOMBEAR', 'puxar vara'), {
+  const btnPump = hold('steel b-pump', label(ICON.up, 'PUXAR', 'trazer o peixe'), {
     down: () => handlers.onPump?.(),
   });
-  hold('steel big b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
+  hold('steel b-fightreel', label(ICON.reel, 'RECOLHER', 'segure'), {
     down: () => handlers.onReel?.(true), up: () => handlers.onReel?.(false),
   });
   const btnCast = hold('steel big b-cast', label('', 'ARREMESSAR', 'segure e solte'), {
@@ -270,10 +270,35 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   let lastDepthText = '';
   let lastDepthBottom = false;
 
+  const fightGuide = el('div', 'lsj-fight-guide',
+    '<div class="lsj-fg-card"><h3>Como brigar com o peixe</h3><ul>'
+    + '<li><b>Barra de Tensão:</b> mantenha no <b>verde</b> (vermelho estoura, amarelo solta).</li>'
+    + '<li><b>RECOLHER (esq.):</b> segure para enrolar quando o peixe acalmar.</li>'
+    + '<li><b>CEDER (centro):</b> segure quando o peixe correr forte ou saltar.</li>'
+    + '<li><b>PUXAR (dir.):</b> toque quando ele descansar para trazer o peixe.</li>'
+    + '</ul><button type="button" class="go">Entendi, brigar! ▸</button></div>');
+  const fightGuideBtn = fightGuide.querySelector('.go');
+  root.appendChild(fightGuide);
+  const FIGHT_GUIDE_KEY = 'lsj-fight-guide-v1';
+
   const api = {
     root,
     box,
-    get isOpen() { return overlay.classList.contains('open') || catchBox.classList.contains('open') || endBox.classList.contains('open'); },
+    get isOpen() { return overlay.classList.contains('open') || catchBox.classList.contains('open') || endBox.classList.contains('open') || fightGuide.classList.contains('open'); },
+    showFightGuide(onDone) {
+      let seen = false;
+      try { seen = localStorage.getItem(FIGHT_GUIDE_KEY) === '1'; } catch { /* sem storage */ }
+      if (seen) return false;
+      fightGuide.classList.add('open');
+      fightGuideBtn.disabled = true;
+      setTimeout(() => { fightGuideBtn.disabled = false; }, 450);
+      fightGuideBtn.onclick = () => {
+        try { localStorage.setItem(FIGHT_GUIDE_KEY, '1'); } catch { /* sem storage */ }
+        fightGuide.classList.remove('open');
+        onDone?.();
+      };
+      return true;
+    },
 
     openBox({ locked = false } = {}) {
       box.locked = locked;
