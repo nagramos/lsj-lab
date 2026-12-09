@@ -200,7 +200,8 @@ const CSS = `
 .lsj-ui.glass .lsj-status[data-type=catch]{border-color:#ffd34dcc;background:rgba(80,60,6,.32)}
 @keyframes lsj-pulse{to{transform:scale(1.05)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:12px 14px max(20px,env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,transparent 0,rgba(2,18,32,.36) 100%);pointer-events:none}
+  background:linear-gradient(180deg,transparent 0,rgba(2,18,32,.22) 100%);pointer-events:none}
+.lsj-dock[data-mode=idle],.lsj-dock[data-mode=cast]{background:none}
 .lsj-dock-in{max-width:520px;margin:0 auto}
 .lsj-panel{margin:0 4px 10px}
 .lsj-panel:empty{display:none}
