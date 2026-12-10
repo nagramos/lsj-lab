@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lsj-lab-v4';
+const CACHE_NAME = 'lsj-lab-v5';
 
 const APP_SHELL = [
   './',

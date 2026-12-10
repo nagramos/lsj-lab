@@ -3,6 +3,7 @@
 
 import { Camera25D, WORLD } from './camera.js';
 import { WaterScene } from './scene-water.js';
+import { fxTierFromQuery } from './water-fx.js';
 import { JigPhysics, JigState, ROD_TIP } from './physics-lsj.js';
 import { FishManager, FishState, SPECIES } from './fish-ai.js';
 import { SoundEngine } from './audio.js';
@@ -50,6 +51,8 @@ const { MeshPlane } = globalThis.PIXI;
 const MESH_COLS = 14; // divisões ao longo do corpo
 const MESH_ROWS = 2;
 // ?flat desliga a deformação e volta a usar só a imagem de nado.
+// Pacote 3C: tamanho do respingo/salto pela espécie (olho-de-boi grande, sororoca menor)
+const fxSize = (species) => Math.min(1.4, Math.max(0.8, SPECIES[species]?.scale ?? 1));
 const DEFORM = FISH_DEFORM && !new URLSearchParams(location.search).has('flat');
 
 /**
@@ -344,7 +347,13 @@ async function start() {
     jellyfish: bake(jellyfishRaw, { maxWidth: 112 }),
     schoolFish: bake(schoolRaw, { maxWidth: 64, blurPx: 1.5 }),
   };
-  const water = new WaterScene({ sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props, distant });
+  const water = new WaterScene(
+    { sky: skyTex, rocks: rocksTex, beach: beachTex, seabed: { costao: bedRock, praia: bedSand }, props, distant },
+    { fxTier: fxTierFromQuery(location.search) }, // ?fx=baixo|medio força qualidade menor
+  );
+  // Pacote 3C: shader que não compila neste aparelho vira fallback (superfície estática / sem cáusticas)
+  const shaderStatus = water.verifyShaders(app.renderer);
+  if (!shaderStatus.surface || !shaderStatus.caustics) console.warn('[water] fallback de shader', shaderStatus);
   const jig = new JigPhysics({
     onEvent: (name, { x }) => {
       if (name === 'splash') {
@@ -434,13 +443,15 @@ async function start() {
     rodTip: ROD_TIP,
     onEvent: (e) => {
       if (e.type === 'splash') {
-        water.splash(e.x);
+        water.fishSplash(e.x, fxSize(e.species)); // reentrada do salto
         sound.playSplash(0.6);
       } else if (e.type === 'strike') {
+        water.strikeFx(e.x, e.y);
         say('action', TEXT.strike(), { sec: e.window || 0.9, key: 'strike', ...MSG_ART.strike });
         sound.playStrike();
         haptics.play('strike');
       } else if (e.type === 'hooked') {
+        water.hookFx(jig.x, jig.y); // destaque da fisgada no ponto do anzol
         hookEase = 0.25;
         haptics.play('hooked');
         tip('hooked');
@@ -452,6 +463,7 @@ async function start() {
           ctl?.cancelInput();
         }
       } else if (e.type === 'jump') {
+        water.fishJump(e.x, fxSize(e.species));
         say('action', TEXT.jump(), { sec: 1.2, key: 'jump', ...MSG_ART.jump });
         haptics.play('jump');
         tip('jump');
