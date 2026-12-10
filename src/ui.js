@@ -30,6 +30,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   document.head.appendChild(style);
 
   const root = el('div', 'lsj-ui');
+  root.dataset.mode = 'idle';
   if (!new URLSearchParams(location.search).has('molduras')) root.classList.add('glass');
   for (const k of FRAME_TYPES) root.style.setProperty(`--frame-${k}`, `url("${UI_ART}/frame-${k}.png")`);
   // baixa as letras e ícones antes: a primeira vez não aparece vazia
@@ -66,7 +67,8 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     muteBtn.innerHTML = `<img src="${UI_ART}/btn-sound${muted ? '-off' : ''}.png" alt="">`;
   };
   const right = el('div', 'lsj-hud-right');
-  right.appendChild(muteBtn);
+  const rightBtns = el('div', 'lsj-hud-btns');
+  rightBtns.appendChild(muteBtn);
   // A10: vibração opcional (só aparece onde o aparelho vibra)
   if (vibrate?.supported) {
     const vibBtn = el('button', 'lsj-pill round icon-btn');
@@ -78,8 +80,9 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     };
     vibBtn.addEventListener('click', () => { vibrate.setEnabled(!vibrate.enabled); paint(); });
     paint();
-    right.appendChild(vibBtn);
+    rightBtns.appendChild(vibBtn);
   }
+  right.appendChild(rightBtns);
   const depthPill = el('div', 'lsj-depth-pill', '▾ 0,0 m');
   depthPill.setAttribute('aria-label', 'Profundidade do jig');
   right.appendChild(depthPill);
@@ -144,7 +147,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
   });
 
   // ---------- status + dock ----------
-  const status = el('div', 'lsj-status', '<img class="ic" alt=""><span class="tx"></span>');
+  const status = el('div', 'lsj-status empty', '<img class="ic" alt=""><span class="tx"></span>');
   status.dataset.type = 'hint';
   topWrap.appendChild(status);
   const statusIc = status.querySelector('.ic');
@@ -262,6 +265,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     // solta tudo o que estava preso: o botão pode ter sumido da tela
     for (const [b, up] of [...active]) { active.delete(b); b.classList.remove('on'); up?.(); }
     mode = next;
+    root.dataset.mode = next;
     dock.dataset.mode = next;
     if (next !== 'fight') dock.dataset.jump = '0';
     btnCast.disabled = next === 'cast';
@@ -420,6 +424,7 @@ export function createUI({ onStart, onMuteToggle, onOpenBox, onEndExpedition, on
     },
     /** type: hint | tip | action | loss | catch (molduras 9-slice). art: { id, word, icon } da fila de mensagens. */
     setMessage(text, type = 'hint', art = null) {
+      status.classList.toggle('empty', !text);
       if (statusTx.textContent !== text) statusTx.textContent = text;
       if (status.dataset.type !== type) status.dataset.type = type;
       const ic = art?.icon ? iconSrc(art.icon) : '';
