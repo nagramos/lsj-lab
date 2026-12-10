@@ -3,7 +3,7 @@
   "name": "LSJ Lab — Light Shore Jigging 2.5D",
   "short_name": "LSJ Lab",
   "description": "Simulador 2.5D de Light Shore Jigging no costão e na praia.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
