@@ -19,23 +19,27 @@ export const CSS = `
 .lsj-pill small{display:block;font-size:10px;font-weight:700;opacity:.85}
 .lsj-pill img{width:30px;height:18px;object-fit:contain}
 .lsj-pill:disabled{opacity:.55}
-.lsj-goal-pill{align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);background:rgba(4,28,44,.78);border:1.5px solid rgba(255,215,94,.58);
-  border-radius:999px;padding:4px 11px;font-size:11px;font-weight:800;color:#fff7d6;
-  display:flex;align-items:center;gap:6px;box-shadow:0 3px 12px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.lsj-goal-ic{width:18px;height:18px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0008)}
-.lsj-goal-pill b{color:var(--ui-gold);font-weight:900}
-.lsj-goal-pill.done{border-color:#3ddc97;background:rgba(8,46,34,.82);color:#d7ffed}
+.lsj-goal-pill{align-self:center;margin:0 12px;max-width:calc(100% - 24px);background:rgba(3,18,32,.52);border:1px solid rgba(255,215,94,.34);
+  border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:800;color:#fff7d6;
+  display:flex;align-items:center;gap:6px;box-shadow:0 2px 10px #0005;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  white-space:nowrap;overflow:hidden}
+.lsj-goal-pill span{overflow:hidden;text-overflow:ellipsis}
+.lsj-goal-ic{width:16px;height:16px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0008)}
+.lsj-goal-pill b{color:var(--ui-gold);font-weight:900;flex:none}
+.lsj-goal-pill.done{border-color:rgba(61,220,151,.55);background:rgba(8,46,34,.68);color:#d7ffed}
 .lsj-goal-pill.done b{color:#3ddc97}
+.lsj-ui[data-mode="strike"] .lsj-goal-pill,.lsj-ui[data-mode="fight"] .lsj-goal-pill{display:none!important}
 .lsj-pill svg.vib{width:20px;height:20px;fill:none;stroke:#e8f4f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsj-pill svg.vib.off{stroke:#9fb3bd}
 .lsj-pill .n{background:var(--ui-accent);color:#fff;border-radius:9px;padding:2px 6px;font-size:11px}
-.lsj-pill.round{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
-.lsj-pill.round.icon-btn{width:42px;height:42px;border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-.lsj-pill.round.icon-btn img{width:42px;height:42px;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px #0008)}
-.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lsj-pill.round{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.lsj-pill.round.icon-btn{width:36px;height:36px;border:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lsj-pill.round.icon-btn img{width:36px;height:36px;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px #0008)}
+.lsj-hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.lsj-hud-btns{display:flex;flex-direction:row;align-items:center;gap:6px}
 .lsj-readout{text-align:right}
-.lsj-depth-pill{display:none;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
-  background:var(--ui-glass);border:1px solid var(--ui-line);font-size:11px;font-weight:900;
+.lsj-depth-pill{display:none;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+  background:var(--ui-glass);border:1px solid var(--ui-line);font-size:10.5px;font-weight:900;
   color:#d9f3fa;box-shadow:0 3px 10px #0006;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .lsj-depth-pill.bottom{border-color:rgba(255,215,94,.85);background:rgba(62,42,6,.82);color:var(--ui-gold)}
@@ -224,16 +228,16 @@ export const CSS = `
   display:inline-flex;align-items:center;gap:6px}
 
 /* ---------- status, dock e botões (zona do polegar) ---------- */
-.lsj-status{position:relative;align-self:flex-end;margin-right:12px;max-width:min(64vw,320px);text-align:center;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;
+.lsj-status{position:relative;align-self:center;margin:0 12px;max-width:min(88vw,380px);text-align:center;color:#fff;font-size:12.5px;font-weight:800;text-shadow:0 1px 3px #000;
   border:12px solid transparent;border-image-slice:24 fill;border-image-repeat:stretch;border-image-width:12px;
-  padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.15;pointer-events:none;
+  padding:1px 8px;transition:opacity .2s;white-space:normal;line-height:1.2;pointer-events:none;
   display:flex;align-items:center;justify-content:center;gap:6px}
-.lsj-status .ic{width:24px;height:24px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+.lsj-status .ic{width:20px;height:20px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
 .lsj-status .ic:not([src]){display:none}
 .lsj-status .tx:empty{display:none}
 .lsj-status[data-type=tip]{flex-direction:column;gap:0}
 /* letra de pincel: estoura no meio da tela quando a mensagem aparece */
-.lsj-word{position:absolute;left:50%;top:34%;height:64px;max-width:86%;object-fit:contain;transform:translate(-50%,-50%) scale(.4);
+.lsj-word{position:absolute;left:50%;top:36%;width:auto;height:auto;max-width:min(80vw,330px);max-height:60px;object-fit:contain;transform:translate(-50%,-50%) scale(.4);
   opacity:0;pointer-events:none;filter:drop-shadow(0 4px 6px #0009);z-index:30}
 .lsj-word.pop{animation:lsj-word 1.15s ease-out forwards}
 @keyframes lsj-word{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}
@@ -244,22 +248,23 @@ export const CSS = `
 .lsj-rhythm .fb img{height:26px;display:block;filter:drop-shadow(0 1px 3px #000)}
 .lsj-h-ic{width:30px;height:30px;vertical-align:middle;flex:none}
 .lsj-seal-ic{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
-.lsj-status:empty,.lsj-status.empty{opacity:0}
+.lsj-status:empty,.lsj-status.empty{display:none;opacity:0}
 /* molduras 9-slice pintadas (assets/ui/frame-*.png) */
 .lsj-status[data-type=hint],.lsj-status[data-type=tip]{border-image-source:var(--frame-hint)}
-.lsj-status[data-type=tip]{font-size:14px;color:var(--ui-gold)}
+.lsj-status[data-type=tip]{font-size:13.5px;color:var(--ui-gold)}
 .lsj-status[data-type=tip]{pointer-events:auto;cursor:pointer}
 .lsj-status[data-type=tip]::after{content:"toque para pular as dicas ✕";display:inline-block;font-size:11px;font-weight:800;
   color:#e8f4f2;background:rgba(255,255,255,.14);padding:3px 10px;border-radius:999px;margin-top:4px}
-.lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:16px;letter-spacing:.5px;animation:lsj-pulse .6s infinite alternate}
+.lsj-status[data-type=action]{border-image-source:var(--frame-action);font-size:15px;letter-spacing:.4px;animation:lsj-pulse .6s infinite alternate}
 .lsj-status[data-type=loss]{border-image-source:var(--frame-loss)}
 .lsj-status[data-type=catch]{border-image-source:var(--frame-catch)}
-/* Caixas de texto vazadas (padrão): vidro translúcido em CSS, dá para ver o jogo atrás. ?molduras volta às PNG pintadas. */
-.lsj-ui.glass .lsj-status{border:1.5px solid #8fe3ef99;border-image:none;border-radius:14px;padding:7px 14px;
-  background:rgba(3,30,44,.32);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 2px 10px #0004}
-.lsj-ui.glass .lsj-status[data-type=action]{border-color:#ff9a7acc;background:rgba(120,30,12,.32)}
-.lsj-ui.glass .lsj-status[data-type=loss]{border-color:#ff6b6bcc;background:rgba(90,14,14,.34)}
-.lsj-ui.glass .lsj-status[data-type=catch]{border-color:#ffd34dcc;background:rgba(80,60,6,.32)}
+/* Caixas de texto vazadas (padrão): toast discreto e centralizado sem bordas pesadas. ?molduras volta às PNG pintadas. */
+.lsj-ui.glass .lsj-status{border:1px solid rgba(125,211,252,.2);border-image:none;border-radius:999px;padding:5px 14px;
+  background:rgba(3,18,32,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 2px 10px #0004}
+.lsj-ui.glass .lsj-status[data-type=tip]{border-radius:16px;padding:7px 14px;border-color:rgba(255,215,94,.38)}
+.lsj-ui.glass .lsj-status[data-type=action]{border-color:rgba(255,154,122,.45);background:rgba(90,26,14,.52);animation:none;font-size:13px;letter-spacing:.2px}
+.lsj-ui.glass .lsj-status[data-type=loss]{border-color:rgba(255,107,107,.45);background:rgba(76,14,14,.52)}
+.lsj-ui.glass .lsj-status[data-type=catch]{border-color:rgba(255,211,77,.45);background:rgba(64,48,8,.5)}
 @keyframes lsj-pulse{to{transform:scale(1.05)}}
 .lsj-dock{position:absolute;left:0;right:0;bottom:0;padding:12px 14px max(20px,env(safe-area-inset-bottom));
   background:linear-gradient(180deg,transparent 0,rgba(2,18,32,.22) 100%);pointer-events:none}
