@@ -72,3 +72,10 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] ChatGPT: `front` e `back` gerados e integrados para os 4 predadores (`xareu`, `robalo_flecha`, `olho_de_boi`, `sororoca`). GPT + AG
 - [ ] Celular: validar a virada com `front`/`back` e a curva em U da briga no celular.
 
+## Próximo pacote — 3C: Shaders e Efeitos (em aberto)
+- [ ] **Shaders WebGL/PixiJS e Efeitos:** refinar ondas, refração subaquática, *god rays* (raios de luz), partículas e feedback visual de fisgada/salto sem pesar no FPS mobile. CL + AG
+
+## Futuro (salvo para etapas seguintes)
+- [ ] **3A — Novas iscas e cadências reais:** derivar parâmetros de cadência de modelos reais em `JIG_PROFILES` / `RHYTHM_PROFILES`, UI da Caixa, simulação de equilíbrio e novos sprites. AG + CL + GPT
+- [ ] **3B — Novos peixes predadores:** expandir catálogo além dos 4 predadores atuais usando o padrão de N vistas (`docs/PROMPTS_ARTE.md`). GPT + CL + AG
+- [ ] **Manutenção e validação:** validar PR #51 (HUD limpo) e Pacote 11 no celular, bumpar `CACHE_NAME` em `sw.js` se o PWA mantiver cache antigo, e fazer triagem dos PRs antigos abertos (`#39` e `#4`). AG
