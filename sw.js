@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lsj-lab-v3';
+const CACHE_NAME = 'lsj-lab-v4';
 
 const APP_SHELL = [
   './',
@@ -8,6 +8,8 @@ const APP_SHELL = [
   './assets/ui/icon-512.png',
   './assets/ui/icon-512-maskable.png',
   './assets/ui/apple-touch-icon.png',
+  './assets/cenarios/splash-abertura.png',
+  './assets/peixes/xareu.png',
 ];
 
 self.addEventListener('install', (event) => {
