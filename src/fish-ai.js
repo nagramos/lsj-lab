@@ -110,6 +110,9 @@ export function bodyPoint(f, type = 'mouth') {
   return { x: f.x + lx * c - ly * sn, y: f.y + lx * sn + ly * c };
 }
 
+// Tremor do peixe inteiro na sacudida; o movimento grande é a dobra do corpo (MODES.shake em fish-anim.js).
+export const SHAKE_ROLL = Object.freeze({ rate: 38, angle: 0.08 });
+
 /** Lado para onde o peixe olha, suave na virada (-1 esquerda … +1 direita); sem `face`, segue o flipX. */
 export function facing(f) {
   return f.face ?? (f.flipX ? -1 : 1);
@@ -391,7 +394,7 @@ export class FishManager {
 
   getRenderables() {
     return [...this.sardines, ...this.fish].map((f) => {
-      const shake = f.shakeTime > 0 ? Math.sin(this.time * 38) * 0.35 : 0;
+      const shake = f.shakeTime > 0 ? Math.sin(this.time * SHAKE_ROLL.rate) * SHAKE_ROLL.angle : 0;
       return {
         id: f.id, species: f.species, x: f.x, y: f.y,
         angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX, face: facing(f),

@@ -3,16 +3,17 @@
 //
 // Rotina para qualquer peixe novo:
 //  1. Basta a imagem de nado (assets/peixes/<especie>.png): a deformação procedural já anima o corpo.
-//  2. Opcional: registrar poses desenhadas em POSE_ART. Se a pose existe, a imagem é usada
-//     (com pouca deformação); se não, a deformação procedural cobre.
+//  2. Opcional: registrar em POSE_ART as artes que existem. `mouth` é o desenho de nado com a boca aberta
+//     (tools/mouth-art.py): o corpo é idêntico, só a cabeça muda. `front`/`back` cobrem o meio da virada.
+//     Bote, sacudida, salto e cansaço são movimentos do mesmo corpo (MODES), não desenhos.
 //
 // Convenção de arquivo: assets/peixes/<especie>_<pose>.png, mesmo tamanho do sprite de nado,
 // peixe virado para a DIREITA, fundo transparente.
 
 export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike', 'front', 'back']);
 
-/** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
-const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch', 'front', 'back']);
+/** Artes que o jogo carrega por espécie. Preencher quando a arte chegar. */
+const ALL_POSES = Object.freeze(['mouth', 'catch', 'front', 'back']);
 export const POSE_ART = {
   sororoca: ALL_POSES,
   xareu: ALL_POSES,
@@ -59,7 +60,15 @@ export function turnView(turnBack, poses = {}) {
   return poses[alt] ? alt : null;
 }
 
-// Troca de desenho entre poses: o novo aparece por cima do antigo, que só some no fim (sem ficar transparente).
+// Movimentos em que o peixe abre a boca (arte `mouth`).
+const OPEN_MOUTH = new Set(['strike', 'shake', 'jump']);
+
+/** Arte do corpo na pose: boca aberta ou fechada; null = desenho de nado. */
+export function bodyArt(pose, poses = {}) {
+  return (OPEN_MOUTH.has(pose) && poses.mouth) || null;
+}
+
+// Abrir e fechar a boca: o novo aparece por cima do antigo, que só some no fim (sem ficar transparente).
 // O bote quase não espera: ele é o aviso visual do FISGUE.
 export const POSE_FADE = Object.freeze({ strike: 0.05, default: 0.1 });
 
@@ -70,15 +79,18 @@ export function poseFade(pose, t) {
 }
 
 // Parâmetros de cada modo, em comprimentos de corpo (L).
-//  amp: amplitude da onda (cauda mais que cabeça) | freq: Hz | arch: arco do salto | whip: chicote da cabeça
-const MODES = {
-  swim:   { amp: 0.035, freq: 1.4, arch: 0,    whip: 0 },
-  fight:  { amp: 0.06,  freq: 3.2, arch: 0,    whip: 0 },
-  shake:  { amp: 0.05,  freq: 3.0, arch: 0,    whip: 0.11 },
-  jump:   { amp: 0.03,  freq: 5.0, arch: 0.11, whip: 0 },
-  tired:  { amp: 0.018, freq: 0.7, arch: 0,    whip: 0 },
-  strike: { amp: 0.03,  freq: 4.0, arch: 0,    whip: 0 },
-};
+//  amp: amplitude da onda (cauda mais que cabeça) | freq: Hz da onda
+//  arch: arco fixo do corpo (+ = cabeça e cauda para baixo) | flex: quanto o corpo dobra em C para um lado e
+//  para o outro | beat: Hz dessa dobra (a cauda chega depois da cabeça)
+export const MODES = Object.freeze({
+  swim:   { amp: 0.035, freq: 1.4, arch: 0,     flex: 0,     beat: 1 },
+  fight:  { amp: 0.06,  freq: 3.2, arch: 0,     flex: 0,     beat: 1 },
+  shake:  { amp: 0.03,  freq: 3.0, arch: -0.03, flex: 0.1,   beat: 4.5 },
+  jump:   { amp: 0.02,  freq: 4.0, arch: 0.06,  flex: 0.09,  beat: 2.4 },
+  tired:  { amp: 0.018, freq: 0.7, arch: 0.025, flex: 0.012, beat: 0.5 },
+  strike: { amp: 0.03,  freq: 4.0, arch: 0,     flex: 0,     beat: 1 },
+});
+const FLEX_LAG = 1.1; // atraso da cauda na dobra (rad)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // A7: arrancada e bote.
@@ -92,9 +104,6 @@ export const STRIKE_FX = Object.freeze({ sx: 0.2, sy: 0.12, lean: 0.08, rate: 10
 // Pacote 9: quanto cada espécie ondula (1 = padrão). A sororoca é longa e fina: precisa de mais onda para aparecer.
 export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85, sardinha: 1.35 });
 
-// Quanto da ondulação sobra quando a pose desenhada já traz a curvatura (era 0,25: o peixe endurecia na ação).
-export const ART_WAVE = 0.45;
-
 export class FishAnim {
   constructor(seed = 0, wave = 1) {
     this.wave = wave;  // ondulação da espécie (SPECIES_WAVE)
@@ -102,7 +111,7 @@ export class FishAnim {
     this.t = 0;
     this.cur = { ...MODES.swim };
     this.pose = 'swim';
-    this.artScale = 1; // 1 = só imagem de nado; <1 quando a pose desenhada já traz a curvatura
+    this.flexT = 0;    // ciclos da dobra em C (sacudida e salto)
     this.kick = 0;     // 1 → 0 durante a chicotada de arrancada
     this.kickSide = 1;
     this.strikeK = 0;  // 0 → 1 enquanto está no bote (estica e inclina)
@@ -124,9 +133,9 @@ export class FishAnim {
   /**
    * @param {number} dt
    * @param {string} pose  swim | shake | jump | tired
-   * @param {{hooked?:boolean, speed?:number, hasArt?:boolean, state?:string, raiding?:boolean, vy?:number}} [opts]
+   * @param {{hooked?:boolean, speed?:number, state?:string, raiding?:boolean, vy?:number}} [opts]
    */
-  update(dt, pose, { hooked = false, speed = 0, hasArt = false, state = '', raiding = false, vy = 0, running = false } = {}) {
+  update(dt, pose, { hooked = false, speed = 0, state = '', raiding = false, vy = 0, running = false } = {}) {
     dt = clamp(dt || 0, 0, 0.05);
     this.pose = pose;
     // arrancada: entrou em fuga, começou um rasante ou uma corrida na briga
@@ -147,8 +156,8 @@ export class FishAnim {
     }
     const k = Math.min(1, 9 * dt);
     for (const key of Object.keys(target)) this.cur[key] += (target[key] - this.cur[key]) * k;
-    this.artScale += ((hasArt ? ART_WAVE : 1) - this.artScale) * k;
     this.t += dt * this.cur.freq;
+    this.flexT += dt * this.cur.beat;
   }
 
   /**
@@ -159,8 +168,8 @@ export class FishAnim {
     const c = this.cur;
     const tail = clamp(0.5 - u, 0, 1);
     const wave = c.amp * this.wave * tail ** 1.6 * Math.sin(2 * Math.PI * (this.t + this.phase) - tail * 5.5);
-    const arch = c.arch * 4 * u * u;                              // extremidades caem, centro sobe
-    const head = c.whip * Math.sin(2 * Math.PI * (this.t + this.phase) * 1.2) * clamp(u + 0.5, 0, 1) ** 2;
+    // arco e dobra em C: extremidades de um lado, centro do outro
+    const bend = (c.arch + c.flex * Math.sin(2 * Math.PI * this.flexT - tail * FLEX_LAG)) * 4 * u * u;
     // chicotada: começa dobrado em C (cabeça e cauda do mesmo lado) e a cauda estala para o outro lado
     let kick = 0;
     if (this.kick > 0) {
@@ -171,8 +180,53 @@ export class FishAnim {
     }
     // bote: cabeça inclina para onde o peixe vai (y para baixo = mergulho)
     const lean = this.lean * clamp(u + 0.5, 0, 1) ** 2;
-    return (wave + arch + head + kick) * this.artScale + lean;
+    return wave + bend + kick + lean;
   }
+}
+
+const MAX_SLOPE = 1.3; // inclinação máxima da espinha (~52°): o corpo não se cruza nas dobras fortes
+
+/**
+ * Dobra o corpo ao longo da espinha: cada coluna gira junto com ela e o comprimento se conserva
+ * (antes as colunas só subiam e desciam, e o corpo entortava como um cartão).
+ * @param {ArrayLike<number>} dy  FishAnim.offset por coluna, em comprimentos de corpo
+ * @param {ArrayLike<number>} px  posição horizontal por coluna, com a virada (turnProfile)
+ * @param {number} cols
+ * @param {{x:number[],y:number[],nx:number[],ny:number[]}} out  centro da coluna e direção "para a barriga"
+ */
+export function bendSpine(dy, px, cols, out) {
+  const du = 1 / (cols - 1);
+  const mid = (cols - 1) >> 1;
+  const slope = (i) => clamp((dy[i + 1] - dy[i]) / du, -MAX_SLOPE, MAX_SLOPE);
+  out.x[mid] = px[mid];
+  out.y[mid] = dy[mid];
+  for (let i = mid; i < cols - 1; i++) step(i, i + 1, i, 1);
+  for (let i = mid; i > 0; i--) step(i, i - 1, i - 1, -1);
+  for (let i = 0; i < cols; i++) {
+    const a = Math.max(0, i - 1);
+    const b = Math.min(cols - 2, i);
+    const s = (slope(a) + slope(b)) / 2;
+    const c = 1 / Math.sqrt(1 + s * s);
+    out.nx[i] = -s * c * clamp((px[b + 1] - px[a]) / ((b + 1 - a) * du), -1, 1); // de frente para a câmera não inclina
+    out.ny[i] = c;
+  }
+  return out;
+
+  function step(from, to, seg, dir) {
+    const s = slope(seg);
+    const c = 1 / Math.sqrt(1 + s * s);
+    out.x[to] = out.x[from] + (px[to] - px[from]) * c;
+    out.y[to] = out.y[from] + dir * s * c * du;
+  }
+}
+
+/** Ponto do corpo desenhado, em comprimentos de corpo: u (-0,5 cauda … +0,5 boca), v (+ = barriga). */
+export function spinePoint(spine, cols, u, v = 0) {
+  const p = clamp((u + 0.5) * (cols - 1), 0, cols - 1);
+  const i = Math.min(cols - 2, Math.floor(p));
+  const k = p - i;
+  const at = (a) => a[i] + (a[i + 1] - a[i]) * k;
+  return { x: at(spine.x) + at(spine.nx) * v, y: at(spine.y) + at(spine.ny) * v };
 }
 
 // A8: leitura de profundidade. Perto da superfície o peixe mantém a cor da arte;

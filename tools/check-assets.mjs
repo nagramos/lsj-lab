@@ -24,6 +24,7 @@ const POSES = 'strike|jump|shake|tired|catch';
 const KINDS = [
   { kind: 'pose', re: new RegExp(`^assets/peixes/(${SPECIES})_(${POSES})\\.png$`), size: [1024, 512], alpha: true, margin: true },
   { kind: 'peixe', re: new RegExp(`^assets/peixes/(${SPECIES})\\.png$`), width: [800, 1024], alpha: true, trimmed: true },
+  { kind: 'boca', re: new RegExp(`^assets/peixes/(${SPECIES})_mouth\\.png$`), width: [800, 1024], alpha: true }, // gerada por tools/mouth-art.py
   { kind: 'jig', re: /^assets\/jigs\/(jig|isca2)-[1-6]\.png$/, width: [400, 500], alpha: true, trimmed: true },
   { kind: 'moldura', re: /^assets\/ui\/frame-(hint|action|loss|catch)\.png$/, width: [512, 512], height: [100, 200], alpha: true, trimmed: true },
   { kind: 'icone', re: /^assets\/ui\/icon-[a-z-]+\.png$/, size: [128, 128], alpha: true, margin: true },

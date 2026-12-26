@@ -19,7 +19,7 @@ import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve, idleRodTip, ROD } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
 import { CARD_POSE, POSE_ART, catchImage, depthTint } from './fish-anim.js';
-import { createFishView, animateFishView } from './fish-view.js';
+import { createFishView, animateFishView, drawnHook } from './fish-view.js';
 import { openFishLab, wantsFishLab } from './fish-lab.js';
 import { bakeDistantTexture } from './distant-life.js';
 
@@ -236,8 +236,8 @@ async function start() {
     sardinha: sardinhaTex,
   };
 
-  // poses desenhadas (opcionais): assets/peixes/<especie>_<pose>.png, só as listadas em POSE_ART.
-  // Carregam em paralelo e sem segurar o início: até chegar, a deformação procedural cobre.
+  // artes extras (boca aberta, frente, costas): assets/peixes/<especie>_<nome>.png, só as listadas em POSE_ART.
+  // Carregam em paralelo e sem segurar o início: até chegar, o peixe usa só o desenho de nado.
   const poseTextures = {};
   for (const [sp, poses] of Object.entries(POSE_ART)) {
     poseTextures[sp] = {}; // o mesmo objeto fica preso a cada peixe e é preenchido quando a imagem chega
@@ -505,8 +505,9 @@ async function start() {
     } else {
       // o jig segue a boca (ou o ponto de fisgada) do peixe; ao fisgar, desliza até lá
       const k = hookEase > 0 ? Math.min(1, dt * 25) : 1;
-      jig.x += (fight.hookX - jig.x) * k;
-      jig.y += (fight.hookY - jig.y) * k;
+      const hook = drawnHook(fishViews.get(fight.id), fight, fight.hookType) ?? { x: fight.hookX, y: fight.hookY };
+      jig.x += (hook.x - jig.x) * k;
+      jig.y += (hook.y - jig.y) * k;
       hookEase = Math.max(0, hookEase - dt);
       sound.updateDrag(fight.tension, fight.running);
     }

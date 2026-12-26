@@ -77,8 +77,15 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] Tempo de virada por espécie e peso (`TURN.time`, `TURN.heavy`); metade das viradas mostra as costas (o campo `turnBack` nunca chegava ao desenho). O corpo não empina mais ao inverter o lado. CL
 - [x] Troca de pose com transição curta (`POSE_FADE`; bote em 0,05 s) e mais movimento sobre as poses desenhadas (`ART_WAVE`). CL
 - [x] Modo de teste `#peixes` (`src/fish-lab.js`): cada ação de cada espécie, com câmera lenta. CL
-- [ ] Celular: validar a virada, a troca de poses e o tempo de cada espécie.
-- [ ] Depois: corpo único também nas ações da briga e trajetória em curva (fechar o PR #39); comportamento por espécie em 2 PRs.
+- [x] Celular (26/12): 58 a 60 FPS com a virada nova.
+
+## Ações com corpo único (26/12)
+- [x] Bote, sacudida, salto e cansaço são movimentos do mesmo corpo (`MODES` em `src/fish-anim.js`), sem trocar de desenho. O corpo dobra ao longo da espinha (`bendSpine`), com o comprimento conservado. CL
+- [x] Boca aberta com o corpo idêntico ao do nado: `assets/peixes/<especie>_mouth.png`, gerada das artes atuais por `tools/mouth-art.py` (nado + cabeça da arte `strike`). CL
+- [x] O anzol e a linha seguem a boca desenhada, também na dobra (`drawnHook`). CL
+- [x] O jogo não carrega mais `strike`, `shake`, `jump` e `tired` (16 imagens a menos, 4 novas). Os arquivos ficam no repositório: `strike` é a fonte da boca; os outros três estão sem uso. CL
+- [ ] Celular: validar bote, sacudida, salto e cansaço no modo `#peixes` e numa briga.
+- [ ] Depois: trajetória em curva (fechar o PR #39); comportamento por espécie em 2 PRs.
 
 ## Próximo pacote — 3C: Shaders e Efeitos (em aberto)
 - [ ] **Shaders WebGL/PixiJS e Efeitos:** refinar ondas, refração subaquática, *god rays* (raios de luz), partículas e feedback visual de fisgada/salto sem pesar no FPS mobile. CL + AG

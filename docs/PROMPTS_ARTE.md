@@ -48,8 +48,8 @@ Para escalar novas espécies sem multiplicar retrabalho, o fluxo tem **2 níveis
 
 2. **Nível 2 — Predadores caçados** (`xareu`, `robalo_flecha`, `sororoca`, `olho_de_boi` e futuras espécies):
    - **Etapa A — Modelo-mestre (`swim`):** gerar e aprovar `assets/peixes/<especie>.png` (lateral direita, fundo transparente, estilo *Naturalista pintado*).
-   - **Etapa B — Poses de ação e cartela (5 imagens):** com o `swim` aprovado anexado como referência no ChatGPT, gerar `_jump.png`, `_shake.png`, `_tired.png`, `_strike.png` e `_catch.png` (todas viradas para a direita, mesmo estilo e proporção).
-   - **Etapa C — Vistas de virada (`front` e `back`):** com o `swim` aprovado anexado como referência, gerar `<especie>_front.png` (peixe visto de frente) e `<especie>_back.png` (peixe visto de costas/cauda). No motor (`src/fish-anim.js`), `fitPose` escala `front`/`back` pela altura `swimH` e `poseFor` troca automaticamente na faixa `|face| < 0.55` assim que a espécie listar `'front'` e `'back'` em `POSE_ART`.
+   - **Etapa B — Boca aberta e cartela (2 imagens):** com o `swim` aprovado anexado como referência no ChatGPT, gerar `_strike.png` (mesmo peixe, boca aberta) e `_catch.png`, viradas para a direita, mesmo estilo e proporção. Depois medir a guelra em `tools/mouth-art.py` e rodar o script: ele gera `_mouth.png`, que é o que o jogo usa. Sacudida, salto e cansaço são movimento do corpo e não precisam de desenho.
+   - **Etapa C — Vistas de virada (`front` e `back`):** com o `swim` aprovado anexado como referência, gerar `<especie>_front.png` (peixe visto de frente) e `<especie>_back.png` (peixe visto de costas/cauda). No motor (`src/fish-anim.js`), `fitPose` escala `front`/`back` pela altura `swimH` e `turnView` cobre o meio da virada com elas assim que a espécie listar `'front'` e `'back'` em `POSE_ART`.
 
 ## Piloto `front` + `back` — Xaréu (`xareu`)
 
