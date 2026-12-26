@@ -72,6 +72,14 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] ChatGPT: `front` e `back` gerados e integrados para os 4 predadores (`xareu`, `robalo_flecha`, `olho_de_boi`, `sororoca`). GPT + AG
 - [ ] Celular: validar a virada com `front`/`back` e a curva em U da briga no celular.
 
+## Virada contínua (26/12) — animação sem "troca de figura"
+- [x] `src/fish-turn.js`: o peixe vira em profundidade, com a cabeça na frente e o corpo atrás, usando a mesma imagem lateral; `front`/`back` só cobrem o meio da virada. O corpo tem volume na dobra. CL
+- [x] Tempo de virada por espécie e peso (`TURN.time`, `TURN.heavy`); metade das viradas mostra as costas (o campo `turnBack` nunca chegava ao desenho). O corpo não empina mais ao inverter o lado. CL
+- [x] Troca de pose com transição curta (`POSE_FADE`; bote em 0,05 s) e mais movimento sobre as poses desenhadas (`ART_WAVE`). CL
+- [x] Modo de teste `#peixes` (`src/fish-lab.js`): cada ação de cada espécie, com câmera lenta. CL
+- [ ] Celular: validar a virada, a troca de poses e o tempo de cada espécie.
+- [ ] Depois: corpo único também nas ações da briga e trajetória em curva (fechar o PR #39); comportamento por espécie em 2 PRs.
+
 ## Próximo pacote — 3C: Shaders e Efeitos (em aberto)
 - [ ] **Shaders WebGL/PixiJS e Efeitos:** refinar ondas, refração subaquática, *god rays* (raios de luz), partículas e feedback visual de fisgada/salto sem pesar no FPS mobile. CL + AG
 

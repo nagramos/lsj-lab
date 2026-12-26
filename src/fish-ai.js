@@ -1,6 +1,8 @@
-// LSJ Lab — IA e física dos peixes (ES Module, sem dependências).
+// LSJ Lab — IA e física dos peixes (ES Module; só depende de fish-turn.js, que é lógica pura).
 // Coordenadas de tela (PixiJS): x para a direita, y para BAIXO. dt em SEGUNDOS.
 // waterBounds = { left, right, top /* superfície */, bottom /* fundo */ }
+
+import { turnRate, turnX } from './fish-turn.js';
 
 export const FishState = Object.freeze({
   PATROL: 'PATROL', INVESTIGATE: 'INVESTIGATE', STRIKE: 'STRIKE',
@@ -101,7 +103,7 @@ export function bodyPoint(f, type = 'mouth') {
   const k = f.scale && s?.scale ? f.scale / s.scale : 1;
   const L = (s?.len || 0) * k;
   const h = HOOK_TYPES[type] || HOOK_TYPES.mouth;
-  const lx = h.x * L * facing(f);
+  const lx = turnX(facing(f), h.x) * L; // na virada, a boca acompanha a cabeça desenhada
   const ly = h.y * L;
   const c = Math.cos(f.angle || 0);
   const sn = Math.sin(f.angle || 0);
@@ -112,9 +114,6 @@ export function bodyPoint(f, type = 'mouth') {
 export function facing(f) {
   return f.face ?? (f.flipX ? -1 : 1);
 }
-
-// Pacote 9: virada suave (o corpo "achata" ao virar, em vez de espelhar num frame), em 1/s.
-export const TURN_RATE = 4.5;
 
 // Pacote 9: briga mais natural. O peixe corre em S (zigue-zague lento), muda de lado às vezes,
 // acelera com inércia (peixe pesado demora mais a mudar de rumo) e, quando é arrastado pelo
@@ -397,7 +396,7 @@ export class FishManager {
         id: f.id, species: f.species, x: f.x, y: f.y,
         angle: f.angle + shake, state: f.state, scale: f.scale, flipX: f.flipX, face: facing(f),
         hooked: f.state === FishState.HOOKED, running: f.state === FishState.HOOKED && !!f.running, jumping: !!f.jump, shaking: f.shakeTime > 0,
-        stamina: f.stamina, speed: Math.hypot(f.vx || 0, f.vy || 0), vy: f.vy || 0, raiding: !!f.raid,
+        stamina: f.stamina, turnBack: !!f.turnBack, speed: Math.hypot(f.vx || 0, f.vy || 0), vy: f.vy || 0, raiding: !!f.raid,
       };
     });
   }
@@ -529,15 +528,28 @@ export class FishManager {
     f.y = clamp(f.y, b.top, b.bottom);
   }
 
-  /** O sprite original deve olhar para a DIREITA. */
-  _orient(f, vx, vy, dt, rate = 10, flipThreshold = 4) {
+  /**
+   * O sprite original deve olhar para a DIREITA.
+   * `depthV`: velocidade mínima "para dentro da tela". Quando o peixe inverte o lado, vx passa por zero,
+   * mas ele não para: está virando em profundidade. Sem isso o corpo empinava no meio da virada.
+   */
+  _orient(f, vx, vy, dt, rate = 10, flipThreshold = 4, depthV = 0) {
     if (Math.abs(vx) > flipThreshold * this.u) f.flipX = vx < 0;
-    const pitch = clamp(Math.atan2(vy, Math.abs(vx) + 1e-3), -1.1, 1.1);
+    const pitch = clamp(Math.atan2(vy, Math.hypot(vx, depthV) + 1e-3), -1.1, 1.1);
     const target = f.flipX ? -pitch : pitch;
     f.angle += (target - f.angle) * Math.min(1, rate * dt);
     const want = f.flipX ? -1 : 1;
     const cur = f.face ?? want;
-    f.face = cur + clamp(want - cur, -TURN_RATE * dt, TURN_RATE * dt);
+    f.face = cur;
+    if (cur === want) return;
+    if (Math.abs(cur) === 1) { // começa uma virada: alterna mostrar a frente ou as costas
+      f.turns = (f.turns || 0) + 1;
+      f.turnBack = (f.turns + f.id) % 2 === 0;
+    }
+    const kg = SPECIES[f.species].kg;
+    const heavy = kg ? (f.weightKg - kg[0]) / (kg[1] - kg[0] || 1) : 0;
+    const step = turnRate(f.species, heavy, f.state === FishState.STRIKE || f.state === FishState.FLEE) * dt;
+    f.face = cur + clamp(want - cur, -step, step);
   }
 
   // ---------- comportamento ----------
@@ -587,7 +599,7 @@ export class FishManager {
       if (this.rng() < PATROL.arriveGlide) f.glideT = this._rand(...PATROL.glide);
     }
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 4);
+    this._orient(f, f.vx, f.vy, dt, 4, 4, s.speed * 0.5 * u);
 
     if (this._maybeRaid(f, !this._jigInWater(jig))) return;
 
@@ -643,7 +655,7 @@ export class FishManager {
     const accel = Math.min(1, 0.35 + r.t / 0.3);
     this._steer(f, r.tx, r.ty, s.strikeSpeed * RAID.speed * accel * this.u, dt, 3.5);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 6);
+    this._orient(f, f.vx, f.vy, dt, 6, 4, s.speed * 0.5 * this.u);
     if (Math.hypot(f.x - r.school.cx, f.y - r.school.cy) < RAID.threatR * this.u) r.school.scatter = SCHOOLING.scatterTime;
     if (r.t >= r.time) {
       f.raid = null;
@@ -763,7 +775,7 @@ export class FishManager {
     const dir = f.fleeDir || 1;
     this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 2.6);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 5);
+    this._orient(f, f.vx, f.vy, dt, 5, 4, SPECIES[f.species].speed * 0.5 * u);
     if (t > FLEE.duration) {
       this._newPatrolTarget(f);
       this._setState(f, FishState.PATROL);

@@ -18,7 +18,9 @@ import { Haptics } from './haptics.js';
 import { Tutorial } from './tutorial.js';
 import { rodBend, rodCurve, idleRodTip, ROD } from './rod.js';
 import { PROP_NAMES } from './seabed.js';
-import { CARD_POSE, FishAnim, SPECIES_WAVE, FISH_DEFORM, POSE_ART, catchImage, depthTint, fitPose, poseFor, turnTransform } from './fish-anim.js';
+import { CARD_POSE, POSE_ART, catchImage, depthTint } from './fish-anim.js';
+import { createFishView, animateFishView } from './fish-view.js';
+import { openFishLab, wantsFishLab } from './fish-lab.js';
 import { bakeDistantTexture } from './distant-life.js';
 
 const { Application, Assets, Container, Graphics, Sprite, Texture } = globalThis.PIXI;
@@ -47,73 +49,8 @@ const SPECIES_LABEL = {
   sardinha: 'Sardinha',
 };
 
-const { MeshPlane } = globalThis.PIXI;
-const MESH_COLS = 14; // divisões ao longo do corpo
-const MESH_ROWS = 2;
-// ?flat desliga a deformação e volta a usar só a imagem de nado.
 // Pacote 3C: tamanho do respingo/salto pela espécie (olho-de-boi grande, sororoca menor)
 const fxSize = (species) => Math.min(1.4, Math.max(0.8, SPECIES[species]?.scale ?? 1));
-const DEFORM = FISH_DEFORM && !new URLSearchParams(location.search).has('flat');
-
-/**
- * Peixe = imagem de nado (+ poses desenhadas, se existirem) num MeshPlane deformável.
- * Se o MeshPlane falhar por qualquer motivo, cai para Sprite (só imagem).
- */
-function createFishView(species, fishTextures, poseTextures = {}) {
-  const container = new Container();
-  const tex = fishTextures[species] || fishTextures.xareu;
-  const targetLen = SPECIES[species]?.len || 64; // comprimento em px (fish-ai.js)
-  const baseScale = targetLen / tex.width;
-  container.fishAnim = null;
-
-  if (DEFORM && MeshPlane) {
-    const cols = species === 'sardinha' ? 8 : MESH_COLS;
-    try {
-      const mesh = new MeshPlane({ texture: tex, verticesX: cols, verticesY: MESH_ROWS });
-      mesh.pivot.set(tex.width / 2, tex.height / 2);
-      mesh.scale.set(baseScale);
-      container.addChild(mesh);
-      container.fishAnim = {
-        anim: new FishAnim(Math.random() * 6, SPECIES_WAVE[species] ?? 1),
-        mesh, cols, swim: tex, poses: poseTextures[species] || {},
-        buf: mesh.geometry.getBuffer('aPosition'), shown: null,
-      };
-      return container;
-    } catch (err) {
-      console.warn('MeshPlane indisponível; peixe usa só a imagem', err);
-    }
-  }
-  const sprite = new Sprite(tex);
-  sprite.anchor.set(0.5, 0.5);
-  sprite.scale.set(baseScale);
-  container.addChild(sprite);
-  return container;
-}
-
-/** Aplica pose e deformação de um frame ao peixe. */
-function animateFishView(view, f, dt) {
-  const fa = view.fishAnim;
-  if (!fa) return 'swim';
-  const pose = poseFor(f, { poses: fa.poses });
-  const art = fa.poses[pose];
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
-  const tex = art || fa.swim;
-  const { w, h } = fitPose(tex.width, tex.height, fa.swim.width, fa.swim.height, pose);
-  if (fa.shown !== tex) { fa.mesh.texture = tex; fa.mesh.pivot.set(w / 2, h / 2); fa.shown = tex; }
-  const data = fa.buf.data;
-  const cols = fa.cols || MESH_COLS;
-  const { sx, sy } = fa.anim.stretch(); // A7: estiramento no bote (em volta do centro)
-  let n = 0;
-  for (let j = 0; j < MESH_ROWS; j++) {
-    for (let i = 0; i < cols; i++) {
-      const u = i / (cols - 1) - 0.5;
-      data[n++] = (u * sx + 0.5) * w;
-      data[n++] = ((j / (MESH_ROWS - 1) - 0.5) * sy + 0.5) * h + fa.anim.offset(u) * w;
-    }
-  }
-  fa.buf.update();
-  return pose;
-}
 
 function createJigView(texture) {
   const sprite = new Sprite(texture);
@@ -157,7 +94,7 @@ function setSplashProgress(ratio) {
 }
 
 /** Tela de abertura: troca a barra do xaréu pelo botão Começar quando o jogo carregou; o toque também destrava o áudio. */
-function showSplashReady() {
+function showSplashReady(onStart) {
   setSplashProgress(1);
   const splash = document.getElementById('splash');
   const loader = document.getElementById('splash-loader');
@@ -170,6 +107,7 @@ function showSplashReady() {
     btn.textContent = 'Começar ▸';
     btn.addEventListener('click', () => {
       splash.classList.add('out');
+      onStart?.();
       setTimeout(() => splash.remove(), 400);
     }, { once: true });
   }, 220);
@@ -548,7 +486,10 @@ async function start() {
   ctl = bindControls({ ui, jig, fishManager, rhythm, fx });
 
   ui.openBox();
-  showSplashReady();
+  showSplashReady(() => {
+    // modo de teste: ver cada ação dos peixes de perto (abra o jogo com #peixes ou ?peixes)
+    if (wantsFishLab(location)) openFishLab({ app, world, fishTextures, poseTextures, labels: SPECIES_LABEL });
+  });
 
   app.ticker.add((ticker) => {
     const dt = paused ? 0 : Math.min(ticker.deltaMS / 1000, 0.05);
@@ -729,13 +670,11 @@ function syncFishViews(renderables, fishViews, fishLayer, fishTextures, poseText
     view.position.set(f.x, f.y);
     // f.scale já inclui a escala da espécie; aqui fica só a variação individual
     const k = f.scale / SPECIES[f.species].scale;
-    const face = f.face ?? (f.flipX ? -1 : 1);
-    const pose = animateFishView(view, f, dt);
-    const t = turnTransform(face, pose, k);
-    view.scale.set(t.sx, t.sy);
-    view.rotation = f.angle + t.rotOffset;
+    animateFishView(view, f, dt);
+    view.scale.set(k);
+    view.rotation = f.angle;
     const tint = depthTint(f.y); // A8: mais escuro e azulado no fundo
-    if (view.lastTint !== tint) { view.children[0].tint = tint; view.lastTint = tint; }
+    if (view.lastTint !== tint) { for (const c of view.children) c.tint = tint; view.lastTint = tint; }
   }
   for (const [id, view] of fishViews.entries()) {
     if (!alive.has(id)) {
