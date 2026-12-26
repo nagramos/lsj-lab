@@ -237,7 +237,8 @@ test('A4: se o jig some durante a hesitação, o peixe não ataca no vazio', () 
 });
 
 // ---------- Pacote 10: fluidez fora da briga ----------
-import { TURN_RATE, facing } from '../src/fish-ai.js';
+import { facing } from '../src/fish-ai.js';
+import { turnRate } from '../src/fish-turn.js';
 
 test('Pacote 10: virada suave e velocidade sem saltos em patrulha, investigação e fuga', () => {
   const fm = world(13);
@@ -253,7 +254,7 @@ test('Pacote 10: virada suave e velocidade sem saltos em patrulha, investigaçã
   for (let i = 0; i < 180; i++) {
     if (i === 90) fm._startFlee(f);
     fm.update(dt, i < 90 ? jig : IDLE, bounds);
-    assert.ok(Math.abs(facing(f) - prevFace) <= TURN_RATE * dt + 1e-9, 'virada respeita TURN_RATE');
+    assert.ok(Math.abs(facing(f) - prevFace) <= turnRate('sororoca', 0, true) * dt + 1e-9, 'virada respeita a taxa da espécie');
     prevFace = facing(f);
     const v = Math.hypot(f.vx, f.vy);
     maxSpeed = Math.max(maxSpeed, v);

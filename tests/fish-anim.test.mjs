@@ -45,7 +45,7 @@ test('com pose desenhada a deformação diminui', () => {
     for (let i = 0; i < 120; i++) { a.update(1 / 60, 'shake', { hasArt }); m = Math.max(m, Math.abs(a.offset(0.5))); }
     return m;
   };
-  assert.ok(amp(true) < amp(false) * 0.5);
+  assert.ok(amp(true) < amp(false) * 0.6);
 });
 
 test('cabeça fica parada no nado; cauda se mexe mais', () => {
@@ -143,7 +143,7 @@ test('Pacote 10: ondulação acompanha a velocidade fora da briga (planando vs r
   assert.ok(fast.cur.amp > slow.cur.amp * 2, `amp ${fast.cur.amp.toFixed(4)} vs ${slow.cur.amp.toFixed(4)}`);
 });
 
-import { turnTransform, TURN_MIN_SCALE_X } from '../src/fish-anim.js';
+import { poseFade, turnView } from '../src/fish-anim.js';
 
 test('Pacote 11: fitPose ajusta front/back pela altura do nado (swimH)', () => {
   const f = fitPose(512, 512, 879, 256, 'front');
@@ -154,33 +154,24 @@ test('Pacote 11: fitPose ajusta front/back pela altura do nado (swimH)', () => {
   assert.equal(b.w, 200);
 });
 
-test('Pacote 11: poseFor troca para front/back na virada e faz fallback se faltar arte', () => {
-  assert.equal(poseFor({ face: 0.2, species: 'sardinha' }), 'swim');
-  assert.equal(poseFor({ face: 0.2, species: 'sardinha', state: 'FLEE' }), 'fight');
-  assert.equal(poseFor({ face: 0.2, species: 'sororoca' }), 'front');
-  assert.equal(poseFor({ face: 0.2, species: 'xareu' }), 'front');
-  assert.equal(poseFor({ face: -0.2, species: 'xareu', turnBack: true }), 'back');
-  assert.equal(poseFor({ face: 0.2 }, { poses: { front: true } }), 'front');
-  assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true, back: true } }), 'back');
-  assert.equal(poseFor({ face: -0.3, turnBack: true }, { poses: { front: true } }), 'front');
-  assert.equal(poseFor({ face: 0.2, jumping: true }, { poses: { front: true } }), 'jump');
+test('a virada não troca a pose: o desenho do corpo segue o mesmo com qualquer face', () => {
+  for (const face of [1, 0.4, 0, -0.4, -1]) assert.equal(poseFor({ face, species: 'xareu', turnBack: true }), 'swim');
 });
 
-test('Pacote 11: turnTransform evita efeito papel (sem achatar front/back e piso suave no fallback)', () => {
-  const front = turnTransform(-0.2, 'front', 1);
-  assert.equal(front.sx, -1);
-  assert.equal(front.sy, 1);
-  assert.equal(front.rotOffset, 0);
-
-  const fallback = turnTransform(0.1, 'swim', 1);
-  assert.equal(fallback.sx, TURN_MIN_SCALE_X);
-  assert.ok(fallback.sy < 1 && fallback.sy > 0.9);
-  assert.ok(Math.abs(fallback.rotOffset) > 0.05);
-
-  const normal = turnTransform(1, 'swim', 1.2);
-  assert.equal(normal.sx, 1.2);
-  assert.equal(normal.sy, 1.2);
-  assert.equal(normal.rotOffset, 0);
+test('turnView escolhe a vista pedida, a outra se faltar, ou nenhuma', () => {
+  assert.equal(turnView(false, { front: 1, back: 1 }), 'front');
+  assert.equal(turnView(true, { front: 1, back: 1 }), 'back');
+  assert.equal(turnView(true, { front: 1 }), 'front');
+  assert.equal(turnView(false, {}), null);
 });
 
-
+test('troca de pose: sempre há um desenho opaco e o bote aparece em até 0,05 s', () => {
+  for (const pose of ['strike', 'shake', 'swim']) {
+    for (let t = 0; t <= 0.2; t += 0.005) {
+      const [a, b] = poseFade(pose, t);
+      assert.ok(Math.max(a, b) > 0.95, `${pose} t=${t.toFixed(3)} ${a} ${b}`);
+    }
+  }
+  assert.deepEqual(poseFade('strike', 0.05), [1, 0]);
+  assert.deepEqual(poseFade('swim', 9), [1, 0]);
+});

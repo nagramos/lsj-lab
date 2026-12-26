@@ -10,8 +10,6 @@
 // peixe virado para a DIREITA, fundo transparente.
 
 export const POSES = Object.freeze(['swim', 'shake', 'jump', 'tired', 'strike', 'front', 'back']);
-export const TURN_FACE_THRESHOLD = 0.55;
-export const TURN_MIN_SCALE_X = 0.48;
 
 /** Poses desenhadas disponíveis por espécie. Preencher quando a arte chegar. */
 const ALL_POSES = Object.freeze(['jump', 'shake', 'tired', 'strike', 'catch', 'front', 'back']);
@@ -44,37 +42,31 @@ export function fitPose(texW, texH, swimW, swimH = 0, pose = 'swim') {
   return { w: swimW, h: swimW * (texH / texW) };
 }
 
-/** Pose a partir do que o FishManager informa em getRenderables(), com fallback automático. */
-export function poseFor(r, opts = {}) {
+/** Pose a partir do que o FishManager informa em getRenderables(). A virada não é pose: ver fish-turn.js. */
+export function poseFor(r) {
   if (r.jumping) return 'jump';
   if (r.shaking) return 'shake';
   if (r.hooked && r.stamina !== undefined && r.stamina < 0.25) return 'tired';
   if (r.state === 'STRIKE' || r.raiding) return 'strike'; // ataque à isca ou rasante no cardume
-  const face = r.face ?? (r.flipX ? -1 : 1);
-  if (Math.abs(face) < TURN_FACE_THRESHOLD) {
-    const has = (p) => (opts.poses ? Boolean(opts.poses[p]) : Boolean(POSE_ART[r.species]?.includes(p)));
-    const want = r.turnBack ? 'back' : 'front';
-    const alt = want === 'back' ? 'front' : 'back';
-    if (has(want)) return want;
-    if (has(alt)) return alt;
-  }
   if (r.species === 'sardinha' && r.state === 'FLEE') return 'fight'; // fuga rápida: batida de cauda acelerada
   return 'swim';
 }
 
-/** Escala e inclinação da virada: usa vista cheia para front/back e piso suave + inclinação no fallback. */
-export function turnTransform(face, pose, k = 1) {
-  const sign = face < 0 ? -1 : 1;
-  if (pose === 'front' || pose === 'back') {
-    return { sx: sign * k, sy: k, rotOffset: 0 };
-  }
-  const absF = Math.abs(face);
-  const turn = absF < TURN_FACE_THRESHOLD ? 1 - absF / TURN_FACE_THRESHOLD : 0;
-  return {
-    sx: sign * Math.max(TURN_MIN_SCALE_X, absF) * k,
-    sy: (1 - 0.06 * turn) * k,
-    rotOffset: sign * turn * 0.14,
-  };
+/** Qual vista cobre o meio da virada (front/back), conforme a arte que existe; null = só a imagem lateral. */
+export function turnView(turnBack, poses = {}) {
+  const [want, alt] = turnBack ? ['back', 'front'] : ['front', 'back'];
+  if (poses[want]) return want;
+  return poses[alt] ? alt : null;
+}
+
+// Troca de desenho entre poses: o novo aparece por cima do antigo, que só some no fim (sem ficar transparente).
+// O bote quase não espera: ele é o aviso visual do FISGUE.
+export const POSE_FADE = Object.freeze({ strike: 0.05, default: 0.1 });
+
+/** Opacidade [nova, antiga] em t segundos depois da troca para `pose`. */
+export function poseFade(pose, t) {
+  const k = clamp(t / (POSE_FADE[pose] ?? POSE_FADE.default), 0, 1);
+  return [Math.min(1, k * 1.6), clamp((1 - k) * 2.5, 0, 1)];
 }
 
 // Parâmetros de cada modo, em comprimentos de corpo (L).
@@ -86,8 +78,6 @@ const MODES = {
   jump:   { amp: 0.03,  freq: 5.0, arch: 0.11, whip: 0 },
   tired:  { amp: 0.018, freq: 0.7, arch: 0,    whip: 0 },
   strike: { amp: 0.03,  freq: 4.0, arch: 0,    whip: 0 },
-  front:  { amp: 0.008, freq: 1.6, arch: 0,    whip: 0 },
-  back:   { amp: 0.008, freq: 1.6, arch: 0,    whip: 0 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -101,6 +91,9 @@ export const STRIKE_FX = Object.freeze({ sx: 0.2, sy: 0.12, lean: 0.08, rate: 10
 
 // Pacote 9: quanto cada espécie ondula (1 = padrão). A sororoca é longa e fina: precisa de mais onda para aparecer.
 export const SPECIES_WAVE = Object.freeze({ xareu: 1, robalo_flecha: 1.1, sororoca: 1.6, olho_de_boi: 0.85, sardinha: 1.35 });
+
+// Quanto da ondulação sobra quando a pose desenhada já traz a curvatura (era 0,25: o peixe endurecia na ação).
+export const ART_WAVE = 0.45;
 
 export class FishAnim {
   constructor(seed = 0, wave = 1) {
@@ -154,7 +147,7 @@ export class FishAnim {
     }
     const k = Math.min(1, 9 * dt);
     for (const key of Object.keys(target)) this.cur[key] += (target[key] - this.cur[key]) * k;
-    this.artScale += ((hasArt ? 0.25 : 1) - this.artScale) * k;
+    this.artScale += ((hasArt ? ART_WAVE : 1) - this.artScale) * k;
     this.t += dt * this.cur.freq;
   }
 

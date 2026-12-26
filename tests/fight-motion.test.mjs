@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROD_TIP } from '../src/physics-lsj.js';
-import { FishManager, FishState, FIGHT_MOVE, TURN_RATE, facing } from '../src/fish-ai.js';
+import { FishManager, FishState, FIGHT_MOVE, facing } from '../src/fish-ai.js';
+import { turnRate } from '../src/fish-turn.js';
 import { FishAnim } from '../src/fish-anim.js';
 import { WORLD } from '../src/camera.js';
 
@@ -21,12 +22,12 @@ function hookedFish(species, seed = 3) {
   return { fm, f };
 }
 
-test('virada suave: face anda no máximo TURN_RATE por segundo', () => {
+test('virada suave: face anda no máximo a taxa da espécie por segundo', () => {
   const { fm, f } = hookedFish('xareu');
   let prev = facing(f);
   for (let i = 0; i < 600 && f.state === FishState.HOOKED; i++) {
     fm.update(dt, IDLE, bounds);
-    assert.ok(Math.abs(facing(f) - prev) <= TURN_RATE * dt + 1e-9);
+    assert.ok(Math.abs(facing(f) - prev) <= turnRate('xareu') * dt + 1e-9);
     prev = facing(f);
   }
 });

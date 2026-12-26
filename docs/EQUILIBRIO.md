@@ -316,3 +316,13 @@ Objetivo: tempo real de reação humana no celular. `src/fish-ai.js`:
 - Recolhendo direto com o peixe correndo (peso máximo): rompe em 1,90–2,28 s (antes 1,15–1,50 s).
 
 Sim (200 arremessos, seed 7): reação 0,5–1,1 s → fisgada/ataque ~100% (antes 71–78%), capturas/min 1,9–2,1 (antes 1,7–1,9). Reação 0,7–1,5 s → 95–98% (antes 16–40%). O desafio passa a ficar na briga (escapes da sororoca sobem).
+
+## Virada contínua (26/12)
+
+Mudança em `src/fish-ai.js`: tempo de virada por espécie/peso e posição da boca durante a virada. Ataques somados em 9 seeds (1 a 7, 11 e 12), 200 arremessos por modelo, sem `--light`, contra a `main` em 6051d7a:
+
+| | xaréu | robalo-flecha | sororoca | olho-de-boi |
+|---|---|---|---|---|
+| antes | 1320 | 2292 | 1438 | 769 |
+| depois | 1268 | 2245 | 1445 | 814 |
+| diferença | −3,9% | −2,1% | +0,5% | +5,9% |
