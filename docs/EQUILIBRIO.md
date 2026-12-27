@@ -350,3 +350,15 @@ Mesmo método (200 arremessos por isca, 9 seeds), comparado com a `main` anterio
 | olho_de_boi | 808 | 833 | +3,1% | −0,5% |
 
 Sem `STYLE.notice` e o alcance maior do robalo (312), a sororoca subia 31% e o robalo caía 26%.
+
+## Comportamento por espécie, parte 2: a briga (27/12)
+Mesmo método (200 arremessos por isca, 9 seeds), comparado com a `main` anterior (46a7568).
+
+| Espécie | ataques antes | depois | diferença | capturas |
+|---|---|---|---|---|
+| xareu | 1199 | 1150 | −4,1% | −2,0% |
+| robalo_flecha | 2298 | 2355 | +2,5% | +2,4% |
+| sororoca | 1423 | 1398 | −1,8% | −2,5% |
+| olho_de_boi | 833 | 825 | −1,0% | +2,1% |
+
+O alcance (`sense`) foi refeito: xaréu 318, robalo 288, olho-de-boi 324.
