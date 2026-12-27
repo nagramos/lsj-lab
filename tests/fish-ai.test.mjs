@@ -341,3 +341,47 @@ test('assentamento: sem headshake e tensão sobe mais devagar no início da brig
   for (let t = 0; t < HOOK_SETTLE.time - 0.05; t += dt) fm.update(dt, IDLE, bounds);
   assert.equal(shakes.length, 0);
 });
+
+// ---------- Nado em curva ----------
+import { SWIM } from '../src/fish-ai.js';
+
+test('para voltar, o peixe faz uma curva: só anda para onde a cabeça aponta e não para no meio', () => {
+  for (const species of ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi']) {
+    const fm = world(5);
+    const f = predators(fm).find((p) => p.species === species);
+    const v0 = SPECIES[species].speed * fm.u;
+    Object.assign(f, { x: 900, y: 700, vx: v0, vy: 0, flipX: false, face: 1, spd: null });
+    let slowest = Infinity;
+    let y0 = f.y; let dev = 0;
+    for (let i = 0; i < 90; i++) {
+      fm._swim(f, -600, 0, v0, dt);
+      assert.ok(Math.abs(f.angle) <= SWIM.maxPitch, 'não empina');
+      if (Math.abs(f.face) === 1) assert.ok(f.vx * f.face > -0.5 * v0, `${species} de ré: ${f.vx}`);
+      slowest = Math.min(slowest, Math.hypot(f.vx, f.vy));
+      dev = Math.max(dev, Math.abs(f.y - y0));
+    }
+    assert.equal(f.face, -1);
+    assert.ok(f.vx < -0.8 * v0, 'retoma a velocidade para o outro lado');
+    assert.ok(slowest > 0.12 * v0, `${species} parou na virada: ${slowest / v0}`);
+    assert.ok(dev > 2, 'a volta desenha um arco, não uma linha');
+  }
+});
+
+test('no bote, com a isca na boca, o peixe não fica invertendo de lado', () => {
+  for (const species of ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi']) {
+    const fm = world(5);
+    const f = predators(fm).find((p) => p.species === species);
+    const jig = { state: 'FALL', x: 900, y: 700, appeal: 1 };
+    Object.assign(f, { x: 760, y: 720, vx: 0, vy: 0, flipX: false, face: 1 });
+    fm._setState(f, FishState.STRIKE);
+    let flips = 0; let prev = f.flipX;
+    for (let i = 0; i < 60; i++) {
+      jig.y += Math.sin(i / 3) * 2; jig.x += Math.cos(i / 4) * 2;
+      fm._strike(f, dt, jig);
+      if (f.state !== FishState.STRIKE) break;
+      if (f.flipX !== prev) { flips++; prev = f.flipX; }
+      f.stateTime += dt;
+    }
+    assert.equal(flips, 0, species);
+  }
+});

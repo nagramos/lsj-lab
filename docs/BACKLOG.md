@@ -85,7 +85,14 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] O anzol e a linha seguem a boca desenhada, também na dobra (`drawnHook`). CL
 - [x] O jogo não carrega mais `strike`, `shake`, `jump` e `tired` (16 imagens a menos, 4 novas). Os arquivos ficam no repositório: `strike` é a fonte da boca; os outros três estão sem uso. CL
 - [ ] Celular: validar bote, sacudida, salto e cansaço no modo `#peixes` e numa briga.
-- [ ] Depois: trajetória em curva (fechar o PR #39); comportamento por espécie em 2 PRs.
+
+## Nado em curva (26/12)
+- [x] Patrulha, rasante, fuga e aproximação da isca: o peixe só anda para onde a cabeça aponta (`_swim` e `SWIM` em `src/fish-ai.js`). Para voltar, vira em profundidade sem parar e desenha um arco na tela. Substitui a ideia do PR #39. CL
+- [x] Bote: com a isca na boca o peixe invertia de lado umas 4 vezes por segundo; agora só troca se a isca passar para trás do corpo. CL
+- [x] `tools/sim-motion.mjs`: mede nado de ré, paradas na virada e inversões por minuto. CL
+- [x] Equilíbrio refeito: alcance do robalo 276 e do olho-de-boi 312, gatilhos do olho-de-boi 5% menores (ver `docs/EQUILIBRIO.md`). CL
+- [ ] Celular: validar o nado e o bote.
+- [ ] Depois: comportamento por espécie em 2 PRs. A briga ainda usa o movimento antigo (curva em U própria).
 
 ## Próximo pacote — 3C: Shaders e Efeitos (em aberto)
 - [ ] **Shaders WebGL/PixiJS e Efeitos:** refinar ondas, refração subaquática, *god rays* (raios de luz), partículas e feedback visual de fisgada/salto sem pesar no FPS mobile. CL + AG

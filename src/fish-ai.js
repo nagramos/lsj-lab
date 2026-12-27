@@ -2,7 +2,7 @@
 // Coordenadas de tela (PixiJS): x para a direita, y para BAIXO. dt em SEGUNDOS.
 // waterBounds = { left, right, top /* superfície */, bottom /* fundo */ }
 
-import { turnRate, turnX } from './fish-turn.js';
+import { turnRate, turnX, yawAt } from './fish-turn.js';
 
 export const FishState = Object.freeze({
   PATROL: 'PATROL', INVESTIGATE: 'INVESTIGATE', STRIKE: 'STRIKE',
@@ -26,7 +26,7 @@ export const SPECIES = Object.freeze({
     dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 268,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 276,
     zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75, RETRIEVE: 0.45 },
     window: 1.6, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
     dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
@@ -41,8 +41,8 @@ export const SPECIES = Object.freeze({
     wary: 0.25, // janela mais curta da fauna: erra mais sem "aprender"; quase não fica arisca
   },
   olho_de_boi: {
-    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 330,
-    zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.85, JERK: 1.0 },
+    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 312,
+    zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.81, JERK: 0.95 },
     window: 1.65, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
     dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
   },
@@ -152,6 +152,21 @@ export const PATROL = Object.freeze({
   glide: [0.6, 1.5],      // duração da planagem
   glideSpeed: 0.2,        // fração da velocidade durante a planagem
   arriveGlide: 0.35,      // chance de planar ao chegar no alvo
+});
+
+// Nado em curva: o peixe só anda para onde a cabeça aponta. Para mudar de lado ele vira em profundidade
+// (fish-turn.js) sem parar de nadar, e o rumo para cima ou para baixo muda aos poucos.
+export const SWIM = Object.freeze({
+  maxPitch: 0.95,   // rad: inclinação máxima do rumo
+  pitchGain: 3,     // 1/s: quão rápido o rumo busca o alvo
+  pitchRate: 1.6,   // rad/s: limite da mudança de rumo (dá o raio da curva)
+  flipAt: 0.35,     // só vira para o outro lado se o alvo estiver atrás por mais que isto (em comprimentos)
+  tilt: 0.32,       // a virada em profundidade desenha um arco na tela: de frente desce, de costas sobe
+  turnSpeed: 0.85,  // fração da velocidade no meio da virada
+  follow: 6,        // 1/s: transição suave ao entrar no nado vindo de outro comportamento
+  lookahead: 260,   // px (lâmina de 500): distância da mira na patrulha; menor = curvas mais abertas
+  hover: [0.7, 1.2], // investigação: paira perto da isca abaixo do 1º valor e volta a nadar acima do 2º (comprimentos)
+  strikeFlip: 0.6,  // no bote, só troca de lado se a isca passar para trás do corpo por mais que isto
 });
 
 // Fuga: arranque rápido que desacelera de forma exponencial e faz um arco, mergulhando para o fundo/sombra.
@@ -500,6 +515,8 @@ export class FishManager {
     f.stateTime = 0;
     f.hesitateT = null;
     f.investigateSide = null;
+    f.spd = null; // o nado em curva recomeça da velocidade atual
+    f.hover = false;
   }
 
   /** Ponto na superfície abaixo da ponta da vara (onde o peixe é embarcado). */
@@ -523,6 +540,39 @@ export class FishManager {
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     return d;
+  }
+
+  _bodyLen(f) {
+    const s = SPECIES[f.species];
+    return s.len * (f.scale / s.scale);
+  }
+
+  /** Nado em curva rumo a (dx, dy) em relação ao peixe: ver SWIM. */
+  _swim(f, dx, dy, speed, dt, accel = 1.5, pitchRate = SWIM.pitchRate) {
+    const L = this._bodyLen(f);
+    let dir = f.flipX ? -1 : 1;
+    if (f.spd == null) {
+      f.spd = Math.hypot(f.vx, f.vy);
+      f.pitch = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.3 * SPECIES[f.species].speed * this.u), -SWIM.maxPitch, SWIM.maxPitch);
+    }
+    // termina uma virada antes de começar outra
+    if (dx * dir < -SWIM.flipAt * L && Math.abs(f.face ?? dir) === 1) dir = -dir;
+    const want = clamp(Math.atan2(dy, Math.max(Math.abs(dx), 0.5 * L)), -SWIM.maxPitch, SWIM.maxPitch);
+    f.pitch += clamp((want - f.pitch) * SWIM.pitchGain, -pitchRate, pitchRate) * dt;
+    f.spd += (speed - f.spd) * Math.min(1, accel * dt);
+
+    this._orient(f, dir * Math.cos(f.pitch), Math.sin(f.pitch), dt, 8, 0);
+    const yaw = yawAt(f.face, 0);
+    const inDepth = Math.sin(yaw);
+    const v = f.spd * (1 - (1 - SWIM.turnSpeed) * inDepth);
+    const vx = v * Math.cos(f.pitch) * Math.cos(yaw);
+    const vy = v * (Math.sin(f.pitch) + SWIM.tilt * inDepth * (f.turnBack ? -1 : 1));
+    const k = Math.min(1, SWIM.follow * dt);
+    f.vx += (vx - f.vx) * k;
+    f.vy += (vy - f.vy) * k;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    this._contain(f);
   }
 
   _contain(f) {
@@ -592,17 +642,16 @@ export class FishManager {
     const dx = f.tx - f.x;
     const dy = f.ty - f.y;
     const dist = Math.hypot(dx, dy) || 1;
+    const look = Math.min(dist, SWIM.lookahead * u);
     const side = Math.sin(f.wPhase) * Math.min(PATROL.wanderAmp * u, dist * 0.35);
     const pace = lerp(PATROL.pace[0], PATROL.pace[1], 0.5 + 0.5 * Math.sin(f.pPhase));
     const speed = s.speed * trait(f, 'speedFactor') * u * pace * (gliding ? PATROL.glideSpeed : 1);
-    this._steer(f, f.tx - (dy / dist) * side, f.ty + (dx / dist) * side * 0.5, speed, dt, gliding ? 0.8 : 1.5);
+    this._swim(f, (dx * look - dy * side) / dist, (dy * look + dx * side) / dist, speed, dt, gliding ? 0.8 : 1.5);
     if (dist < 20 * u || f.stateTime > 8) {
       this._newPatrolTarget(f);
       f.stateTime = 0;
       if (this.rng() < PATROL.arriveGlide) f.glideT = this._rand(...PATROL.glide);
     }
-    this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 4, 4, s.speed * 0.5 * u);
 
     if (this._maybeRaid(f, !this._jigInWater(jig))) return;
 
@@ -656,9 +705,7 @@ export class FishManager {
     const s = SPECIES[f.species];
     r.t += dt;
     const accel = Math.min(1, 0.35 + r.t / 0.3);
-    this._steer(f, r.tx, r.ty, s.strikeSpeed * RAID.speed * accel * this.u, dt, 3.5);
-    this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 6, 4, s.speed * 0.5 * this.u);
+    this._swim(f, r.tx - f.x, r.ty - f.y, s.strikeSpeed * RAID.speed * accel * this.u, dt, 3.5, 4);
     if (Math.hypot(f.x - r.school.cx, f.y - r.school.cy) < RAID.threatR * this.u) r.school.scatter = SCHOOLING.scatterTime;
     if (r.t >= r.time) {
       f.raid = null;
@@ -698,10 +745,18 @@ export class FishManager {
     const side = f.investigateSide;
     const gap = SPECIES[f.species].len * 0.5 + 20; // recuo proporcional ao corpo
     const coiled = f.hesitateT != null; // hesitando: quase parado, "armando" o bote
-    this._steer(f, jig.x + side * gap * ap.dx, jig.y + gap * ap.dy,
-      s.speed * ap.speed * trait(f, 'speedFactor') * this.u * (coiled ? 0.2 : 1), dt, coiled ? 2.8 : 2.2);
-    this._contain(f);
-    this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5, 12);
+    const wx = jig.x + side * gap * ap.dx;
+    const wy = jig.y + gap * ap.dy;
+    const speed = s.speed * ap.speed * trait(f, 'speedFactor') * this.u;
+    // longe nada em curva até o ponto de espera; perto paira, de frente para a isca
+    const away = Math.hypot(wx - f.x, wy - f.y) / this._bodyLen(f);
+    f.hover = coiled || away < SWIM.hover[f.hover ? 1 : 0];
+    if (f.hover) {
+      f.spd = null;
+      this._steer(f, wx, wy, speed * (coiled ? 0.2 : 1), dt, coiled ? 2.8 : 2.2);
+      this._contain(f);
+      this._orient(f, jig.x - f.x, jig.y - f.y, dt, 4.5, 12);
+    } else this._swim(f, wx - f.x, wy - f.y, speed, dt, 2.2, 2.4);
 
     const dist = Math.hypot(jig.x - f.x, jig.y - f.y);
     if (f.interest >= 1 && dist < gap * 2.2) {
@@ -738,7 +793,12 @@ export class FishManager {
     const accel = Math.min(1, 0.4 + 0.6 * (f.stateTime / ramp));
     this._steer(f, jig.x - m.x, jig.y - m.y, s.strikeSpeed * accel * this.u, dt, 8);
     this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 7);
+    // Encostado na isca, a velocidade oscila em volta de zero: o lado vem da posição da isca, não de vx
+    // (antes o peixe invertia várias vezes por segundo com a isca na boca).
+    const dir = f.flipX ? -1 : 1;
+    const behind = (jig.x - f.x) * dir < -SWIM.strikeFlip * this._bodyLen(f);
+    const run = Math.max(Math.abs(f.vx), s.speed * this.u);
+    this._orient(f, (behind ? -dir : dir) * run, f.vy, dt, 7);
     if (f.stateTime >= this._window(s, f) || !this._jigInWater(jig)) {
       this._emit('missed', f);
       this._addWariness(f, WARINESS.onMiss);
@@ -776,9 +836,7 @@ export class FishManager {
     const theta = lerp(FLEE.angle[0], FLEE.angle[1], Math.min(1, t / FLEE.turn));
     const down = clamp((f.ty - f.y) / (60 * u), -1, 1); // para de descer ao chegar no refúgio
     const dir = f.fleeDir || 1;
-    this._steer(f, f.x + dir * Math.cos(theta) * 100, f.y + Math.sin(theta) * down * 100, speed, dt, 2.6);
-    this._contain(f);
-    this._orient(f, f.vx, f.vy, dt, 5, 4, SPECIES[f.species].speed * 0.5 * u);
+    this._swim(f, dir * Math.cos(theta) * 1000, Math.sin(theta) * down * 1000, speed, dt, 3.5, 2.4);
     if (t > FLEE.duration) {
       this._newPatrolTarget(f);
       this._setState(f, FishState.PATROL);

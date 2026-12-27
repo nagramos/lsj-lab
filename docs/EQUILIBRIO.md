@@ -326,3 +326,15 @@ Mudança em `src/fish-ai.js`: tempo de virada por espécie/peso e posição da b
 | antes | 1320 | 2292 | 1438 | 769 |
 | depois | 1268 | 2245 | 1445 | 814 |
 | diferença | −3,9% | −2,1% | +0,5% | +5,9% |
+
+## Nado em curva (26/12)
+200 arremessos por isca, 9 seeds (1 a 7, 11 e 12), costão, sem líder. Ataques somados, comparados com a `main` anterior (cdbe8a2).
+
+| Espécie | antes | depois | diferença |
+|---|---|---|---|
+| xareu | 1268 | 1183 | −6,7% |
+| robalo_flecha | 2245 | 2269 | +1,1% |
+| sororoca | 1445 | 1508 | +4,4% |
+| olho_de_boi | 814 | 808 | −0,7% |
+
+Sem o ajuste de alcance e gatilhos, o olho-de-boi subia 12% e o robalo caía 7%.
