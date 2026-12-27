@@ -20,31 +20,31 @@ const L = (base, adj = 1) => Math.round(base * adj * SIZE_K);
 
 export const SPECIES = Object.freeze({
   xareu: {
-    len: L(180, 0.88), spread: [0.66, 1.12], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 300,
+    len: L(180, 0.88), spread: [0.66, 1.12], scale: 1.0, kg: [2, 8], speed: 90, strikeSpeed: 320, sense: 318,
     zone: [0.15, 0.7], home: [0.3, 0.55], triggers: { JERK: 1.0, FALL: 0.45, RETRIEVE: 0.6 },
-    window: 1.5, weight: 1.0, fight: 14, runSpeed: 190, run: [1.4, 2.6], rest: [0.9, 1.8],
-    dir: { x: 1.0, y: -0.1 }, shake: 0.2, jump: 0,
+    window: 1.5, weight: 1.0, fight: 14, runSpeed: 190, run: [2.2, 3.6], rest: [0.7, 1.4],
+    shake: 0.2, jump: 0,
   },
   robalo_flecha: {
-    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 312,
+    len: L(135), spread: [0.8, 1.2], scale: 0.95, kg: [1.5, 7], speed: 50, strikeSpeed: 300, sense: 288,
     zone: [0.4, 0.92], home: [0.5, 0.8], triggers: { FALL: 1.0, JERK: 0.75, RETRIEVE: 0.45 },
     window: 1.6, weight: 0.85, fight: 11, runSpeed: 150, run: [0.9, 1.6], rest: [1.0, 2.0],
-    dir: { x: 0.7, y: 0.55 }, shake: 0.25, jump: 0.55,
+    shake: 0.55, jump: 0.55,
   },
   sororoca: {
     len: L(140, 1.1), spread: [0.8, 1.2], scale: 0.8, kg: [0.8, 4], speed: 125, strikeSpeed: 380, sense: 290,
     zone: [0, 0.6], home: [0.1, 0.38], triggers: { JERK: 1.0, RETRIEVE: 0.85, FALL: 0.15 },
     window: 1.45, weight: 0.7, fight: 8, runSpeed: 230, run: [0.7, 1.4], rest: [0.5, 1.1],
-    dir: { x: 1.0, y: 0.1 }, shake: 0.75, jump: 0,
+    shake: 0.35, jump: 0,
     // dentes afiados: parte das sororocas corta a linha (imprevisível); o líder reforçado reduz a chance
     toothy: { chance: 0.35, leaderChance: 0.1 },
     wary: 0.25, // janela mais curta da fauna: erra mais sem "aprender"; quase não fica arisca
   },
   olho_de_boi: {
-    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 312,
+    len: L(215), spread: [0.8, 1.2], scale: 1.35, kg: [6, 25], speed: 55, strikeSpeed: 240, sense: 324,
     zone: [0.6, 1], home: [0.8, 0.95], triggers: { FALL: 0.81, JERK: 0.95 },
     window: 1.65, weight: 1.15, fight: 20, runSpeed: 95, run: [2.5, 4.0], rest: [0.5, 1.0],
-    dir: { x: 0.35, y: 1.0 }, shake: 0.1, jump: 0,
+    shake: 0.1, jump: 0,
   },
   sardinha: { len: L(55), scale: 0.35, speed: 60, fleeSpeed: 190 },
 });
@@ -118,20 +118,41 @@ export function facing(f) {
   return f.face ?? (f.flipX ? -1 : 1);
 }
 
-// Pacote 9: briga mais natural. O peixe corre em S (zigue-zague lento), muda de lado às vezes,
-// acelera com inércia (peixe pesado demora mais a mudar de rumo) e, quando é arrastado pelo
-// recolhimento, vira a cabeça para a linha e balança o corpo.
+/**
+ * Movimento na briga. O peixe nada em curva (ver SWIM) para onde o estilo da espécie manda, e a linha o arrasta
+ * por cima disso; quando é recolhido sem estar correndo, vira a cabeça para a linha e balança o corpo.
+ */
 export const FIGHT_MOVE = Object.freeze({
-  speedK: 0.7,      // fração da runSpeed da espécie (antes 1: cruzava a tela rápido demais)
-  accel: 2.6,       // 1/s: quão rápido a velocidade alcança a desejada (antes 6)
+  accel: 2.6,       // 1/s: quão rápido a velocidade alcança a desejada
   heavyAccel: 0.45, // o peixe mais pesado da espécie acelera 45% mais devagar
   heavySpeed: 0.2,  // e corre 20% mais devagar
-  weave: 0.4,       // zigue-zague: fração da velocidade, perpendicular à corrida
-  weaveHz: 0.45,
-  turn: { xareu: 0.4, robalo_flecha: 0.3, sororoca: 0.3, olho_de_boi: 0.2 }, // chance de correr para o outro lado
-  sideRate: 2.4,    // 1/s: velocidade da curva de retorno ao trocar de lado (arco em U)
-  uTurnArc: 0.85,   // componente vertical no ápice da curva em U
+  weaveHz: 0.45,    // zigue-zague lento por cima da corrida
+  maxPitch: 1.1,    // rad: na briga o peixe pode mergulhar mais em pé que na patrulha
+  level: 90,        // px (lâmina de 500): perto do fundo e da superfície, a corrida fica na horizontal
+  line: 4,          // 1/s: quão rápido o arrasto da linha aparece
+  lead: 0.25,       // s de recolhimento até o peixe virar a cabeça para a linha
+  sideHold: 90,     // px: o pesqueiro precisa ficar para trás por mais que isto para o lado da corrida mudar
   dragSway: 0.5,    // balanço do corpo quando é arrastado
+});
+
+/**
+ * Jeito de brigar de cada espécie.
+ *   dir     rumo da corrida (x = para longe do pesqueiro, y > 0 = fundo)
+ *   speed   fração da runSpeed da espécie | accel: arranque (vezes FIGHT_MOVE.accel)
+ *   turn    chance de correr para o outro lado ao começar uma corrida | weave: zigue-zague (fração da velocidade)
+ *   first   rumo da primeira corrida, logo depois da fisgada
+ *   cut     mudança brusca de rumo no meio da corrida: intervalo (s) e chance de inverter o lado
+ *   pump    bombadas: a força da corrida vai e volta (fração, Hz)
+ */
+export const FIGHT_STYLE = Object.freeze({
+  // corridas longas de lado, firmes
+  xareu: Object.freeze({ dir: { x: 1, y: 0.05 }, speed: 0.75, accel: 1, turn: 0.4, weave: 0.25, pitchRate: 1.6 }),
+  // arranca para a estrutura, depois salta e sacode
+  robalo_flecha: Object.freeze({ dir: { x: 0.8, y: 0.35 }, first: { x: 0.35, y: 1 }, speed: 1, accel: 1.5, turn: 0.35, weave: 0.5, pitchRate: 2.4 }),
+  // muito rápida, corta de um lado para o outro
+  sororoca: Object.freeze({ dir: { x: 1, y: 0.1 }, speed: 1.3, accel: 2.4, turn: 0.4, weave: 0.2, pitchRate: 3, cut: { every: [0.45, 0.9], flip: 0.4 } }),
+  // força bruta para o fundo, em bombadas
+  olho_de_boi: Object.freeze({ dir: { x: 0.35, y: 1 }, speed: 1.5, accel: 0.8, turn: 0.15, weave: 0.1, pitchRate: 1.4, pump: { amp: 0.45, hz: 0.9 } }),
 });
 
 const PREDATORS = ['xareu', 'robalo_flecha', 'sororoca', 'olho_de_boi'];
@@ -165,13 +186,13 @@ export const PATROL = Object.freeze({
  */
 export const STYLE = Object.freeze({
   // cruza a água em grupo, ritmo firme, quase nunca para
-  xareu: Object.freeze({ range: Infinity, glideEvery: 16, arriveGlide: 0.1, mates: 0.7, wander: 0.8, notice: 1.1 }),
+  xareu: Object.freeze({ range: Infinity, glideEvery: 16, arriveGlide: 0.1, mates: 0.7, wander: 0.8, notice: 1.2 }),
   // emboscada: tem um posto, fica parado nele e só troca para outro ali perto
-  robalo_flecha: Object.freeze({ range: 260, glideEvery: 9, arriveGlide: 0.2, rest: { chance: 0.8, time: [2.5, 6] }, wander: 0.5, notice: 1.4 }),
+  robalo_flecha: Object.freeze({ range: 260, glideEvery: 9, arriveGlide: 0.2, rest: { chance: 0.8, time: [2.5, 6] }, wander: 0.5, notice: 1.15 }),
   // nervosa: disparadas curtas seguidas de planagem
-  sororoca: Object.freeze({ range: Infinity, glideEvery: 9, arriveGlide: 0.3, dash: { every: 4, time: [0.5, 0.9], speed: 2.3 }, wander: 1.2, notice: 0.55 }),
+  sororoca: Object.freeze({ range: Infinity, glideEvery: 9, arriveGlide: 0.3, dash: { every: 4, time: [0.5, 0.9], speed: 2.3 }, wander: 1.2, notice: 0.6 }),
   // pesado e lento no fundo; de vez em quando sobe para olhar e volta
-  olho_de_boi: Object.freeze({ range: 700, glideEvery: 10, arriveGlide: 0.4, rise: { chance: 0.25, depth: [0.5, 0.7] }, wander: 1, notice: 0.55 }),
+  olho_de_boi: Object.freeze({ range: 700, glideEvery: 10, arriveGlide: 0.4, rise: { chance: 0.25, depth: [0.5, 0.7] }, wander: 1, notice: 0.63 }),
 });
 const REST_SPEED = 0.06; // fração da velocidade enquanto o peixe segura o posto
 
@@ -573,8 +594,8 @@ export class FishManager {
     return s.len * (f.scale / s.scale);
   }
 
-  /** Nado em curva rumo a (dx, dy) em relação ao peixe: ver SWIM. */
-  _swim(f, dx, dy, speed, dt, accel = 1.5, pitchRate = SWIM.pitchRate) {
+  /** Nado em curva rumo a (dx, dy) em relação ao peixe: ver SWIM. `line` = velocidade com que a linha o arrasta. */
+  _swim(f, dx, dy, speed, dt, accel = 1.5, pitchRate = SWIM.pitchRate, maxPitch = SWIM.maxPitch, line = null) {
     const L = this._bodyLen(f);
     let dir = f.flipX ? -1 : 1;
     if (f.spd == null) {
@@ -583,7 +604,7 @@ export class FishManager {
     }
     // termina uma virada antes de começar outra
     if (dx * dir < -SWIM.flipAt * L && Math.abs(f.face ?? dir) === 1) dir = -dir;
-    const want = clamp(Math.atan2(dy, Math.max(Math.abs(dx), 0.5 * L)), -SWIM.maxPitch, SWIM.maxPitch);
+    const want = clamp(Math.atan2(dy, Math.max(Math.abs(dx), 0.5 * L)), -maxPitch, maxPitch);
     f.pitch += clamp((want - f.pitch) * SWIM.pitchGain, -pitchRate, pitchRate) * dt;
     f.spd += (speed - f.spd) * Math.min(1, accel * dt);
 
@@ -591,8 +612,8 @@ export class FishManager {
     const yaw = yawAt(f.face, 0);
     const inDepth = Math.sin(yaw);
     const v = f.spd * (1 - (1 - SWIM.turnSpeed) * inDepth);
-    const vx = v * Math.cos(f.pitch) * Math.cos(yaw);
-    const vy = v * (Math.sin(f.pitch) + SWIM.tilt * inDepth * (f.turnBack ? -1 : 1));
+    const vx = v * Math.cos(f.pitch) * Math.cos(yaw) + (line?.x ?? 0);
+    const vy = v * (Math.sin(f.pitch) + SWIM.tilt * inDepth * (f.turnBack ? -1 : 1)) + (line?.y ?? 0);
     const k = Math.min(1, SWIM.follow * dt);
     f.vx += (vx - f.vx) * k;
     f.vy += (vy - f.vy) * k;
@@ -934,7 +955,7 @@ export class FishManager {
       hookType,
       spitT: hookType === 'foul' ? this._rand(...HOOK_TYPES.foul.spit) : undefined,
       tension: FIGHT.startTension, stamina: 1, highTime: 0, slackTime: 0,
-      running: true, runTimer: this._rand(...s.run), runSide: 1, smoothSide: 1, arcSign: 1, shakeTime: 0, jump: null,
+      running: true, runTimer: this._rand(...s.run), runSide: 1, away: 0, ledT: 0, runs: 1, cutT: 0, line: { x: 0, y: 0 }, shakeTime: 0, jump: null,
       // sorteio feito na fisgada: o jogador não sabe se este peixe corta a linha
       biteT: this.rng() < this._biteChance(s) ? this._rand(1.4, 2.8) : undefined,
     });
@@ -949,12 +970,8 @@ export class FishManager {
     f.runTimer = this._rand(...(f.running ? s.run : s.rest));
     if (!f.running) return;
     // Às vezes corre para o outro lado (passa pela frente do pesqueiro, a linha afrouxa).
-    const nextSide = this.rng() < (FIGHT_MOVE.turn[f.species] ?? 0) ? -1 : 1;
-    if (nextSide !== f.runSide) {
-      const midY = (this.bounds.top + this.bounds.bottom) * 0.5;
-      f.arcSign = f.y < midY ? 1 : -1;
-    }
-    f.runSide = nextSide;
+    f.runSide = this.rng() < FIGHT_STYLE[f.species].turn ? -1 : 1;
+    f.runs++;
     if (s.jump && this.rng() < s.jump) {
       f.jump = { phase: 'rise', vy: 0 };
     }
@@ -1022,39 +1039,44 @@ export class FishManager {
     // Movimento
     if (f.jump) {
       this._updateJump(f, dt);
+      f.spd = null; // volta a nadar com a velocidade da queda
       f.x += f.vx * 0.5 * dt;
     } else {
       const M = FIGHT_MOVE;
+      const st = FIGHT_STYLE[f.species];
       const heavy = clamp((f.weightKg - s.kg[0]) / (s.kg[1] - s.kg[0] || 1), 0, 1);
-      const sideTarget = (Math.sign(f.x - p.x) || 1) * f.runSide;
-      const sideStep = M.sideRate * (1 - M.heavyAccel * 0.5 * heavy) * dt;
-      f.smoothSide = (f.smoothSide ?? sideTarget) + clamp(sideTarget - (f.smoothSide ?? sideTarget), -sideStep, sideStep);
-      const len = Math.hypot(s.dir.x, s.dir.y);
-      const run = s.runSpeed * M.speedK * (1 - M.heavySpeed * heavy) * pull * (reeling ? 0.35 : 1) * u;
-      let dx = (f.smoothSide * s.dir.x) / len;
-      let dy = s.dir.y / len + (1 - Math.abs(f.smoothSide)) * (f.arcSign || 1) * M.uTurnArc;
-      const dLen = Math.hypot(dx, dy) || 1;
-      dx /= dLen;
-      dy /= dLen;
-      // corrida em S: desvio lento perpendicular ao rumo
-      f.weaveT = (f.weaveT ?? this.rng() * 10) + dt;
-      const w = Math.sin(f.weaveT * M.weaveHz * 2 * Math.PI) * M.weave * (f.running ? 1 : 0.5);
-      [dx, dy] = [dx - dy * w, dy + dx * w];
-      let vx = dx * run;
-      let vy = dy * run;
-      if (f.species === 'olho_de_boi' && f.stamina > 0) vy += (reeling ? 12 : 35) * u;
-      if (reeling) {
-        const d = this._distanceToRod(f) || 1;
-        const speed = FIGHT.reelSpeed * u * (f.stamina > 0 ? 1 : 1.5);
-        vx += ((p.x - f.x) / d) * speed;
-        vy += ((p.y - f.y) / d) * speed;
+      // lado contrário ao pesqueiro, sem ficar trocando quando o peixe passa por baixo da vara
+      if (!f.away || (f.x - p.x) * f.away < -M.sideHold * u) f.away = Math.sign(f.x - p.x) || 1;
+      if (st.cut && f.running && (f.cutT -= dt) <= 0) { // corta o rumo no meio da corrida
+        f.cutT = this._rand(...st.cut.every);
+        if (this.rng() < st.cut.flip) f.runSide = -f.runSide;
+        f.cutY = this._rand(-0.9, 0.9);
       }
-      const k = Math.min(1, M.accel * (1 - M.heavyAccel * heavy) * dt);
-      f.vx += (vx - f.vx) * k;
-      f.vy += (vy - f.vy) * k;
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      this._contain(f);
+      const dir = f.runs === 1 && st.first ? st.first : st.dir;
+      f.weaveT = (f.weaveT ?? this.rng() * 10) + dt;
+      const w = Math.sin(f.weaveT * M.weaveHz * 2 * Math.PI) * st.weave * (f.running ? 1 : 0.5);
+      let dy = dir.y + w + (st.cut && f.running ? f.cutY ?? 0 : 0);
+      const b = this.bounds;
+      dy *= clamp((dy > 0 ? b.bottom - f.y : f.y - b.top) / (M.level * u), 0, 1);
+      const pump = st.pump && f.running ? 1 + st.pump.amp * Math.sin(f.weaveT * st.pump.hz * 2 * Math.PI) : 1;
+      const run = s.runSpeed * st.speed * (1 - M.heavySpeed * heavy) * pull * pump * (reeling ? 0.35 : 1) * u;
+      // a linha arrasta o peixe para o pesqueiro
+      const d = this._distanceToRod(f) || 1;
+      const reel = reeling ? FIGHT.reelSpeed * u * (f.stamina > 0 ? 1 : 1.5) : 0;
+      const kl = Math.min(1, M.line * dt);
+      f.line.x += (((p.x - f.x) / d) * reel - f.line.x) * kl;
+      f.line.y += (((p.y - f.y) / d) * reel - f.line.y) * kl;
+      const accel = M.accel * st.accel * (1 - M.heavyAccel * heavy);
+      // Para onde olha: correndo, para onde nada; recolhido sem correr (descansando ou cansado), cabeça para a linha.
+      // Fica entregue à linha até a próxima corrida: soltar e recolher em toques curtos não o faz ficar virando.
+      const spent = !f.running || f.stamina < 0.25;
+      f.ledT = spent ? (f.ledT ?? 0) + (reeling ? dt : 0) : 0;
+      if (f.ledT > M.lead) {
+        const sway = Math.sin(this.time * 2.4 + f.id) * M.dragSway;
+        this._swim(f, p.x - f.x, (p.y - f.y) * 0.35 + sway * 60 * u, 0, dt, accel, 1.6, M.maxPitch, f.line);
+      } else {
+        this._swim(f, f.away * f.runSide * dir.x * 1000, dy * 1000, run, dt, accel, st.pitchRate, M.maxPitch, f.line);
+      }
     }
     f.x = clamp(f.x, this.bounds.left, this.bounds.right);
 
@@ -1070,17 +1092,7 @@ export class FishManager {
       dist = this._distanceToRod(f);
     }
 
-    // Para onde olha: correndo, para onde nada; arrastado pelo recolhimento (descansando ou cansado),
-    // cabeça para a linha, balançando o corpo; parado, mantém o lado e só acompanha o balanço.
-    const dragged = reeling && (!f.running || f.stamina < 0.25);
     if (f.jump) this._orient(f, f.vx || 1, f.vy, dt);
-    else if (dragged) {
-      const sway = Math.sin(this.time * 2.4 + f.id) * FIGHT_MOVE.dragSway;
-      this._orient(f, p.x - f.x, (p.y - f.y) * 0.35 + sway * 60 * u, dt, 3);
-    } else {
-      const moving = Math.abs(f.vx) > 12 * u;
-      this._orient(f, moving ? f.vx : (f.flipX ? -1 : 1) * 10 * u, f.vy * 0.8, dt, 4);
-    }
 
     // Peixe dentado sorteado na fisgada corta a linha em poucos segundos
     if (f.biteT !== undefined) {
