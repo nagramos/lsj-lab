@@ -4,7 +4,7 @@ Este arquivo define as regras inegociáveis para qualquer agente de IA ou contri
 
 ## 1. Isolamento de Projetos
 - O **LSJ Lab** (`nagramos/lsj-lab`) é um projeto **totalmente separado** do **Ajing Lab** (`nagramos/ajing-lab`) e do **Jigpedia** (`nagramos/projeto-jig`).
-- O LSJ Lab **será hospedado dentro de uma página do Jigpedia**, mas o código do jogo continua só neste repositório. Endereços, onde mexer e como publicar: `docs/ECOSSISTEMA.md`.
+- O LSJ Lab **será hospedado no Jigpedia** (página `jigpedia.com/jogos/lsj-lab/` e jogo em `lsjlab.jigpedia.com`; ainda não criados), mas o código do jogo continua só neste repositório. Endereços, onde mexer e como publicar: `docs/ECOSSISTEMA.md`.
 - Nunca misture domínios, Workers, rotas ou configurações entre esses repositórios.
 - Embora mecânicas conceituais (como `peso + run` e a identidade visual *Tinta & Glow*) possam ser inspiradas no `ajing-lab`, o `lsj-lab` tem sua própria base de código, assets e ciclo de build.
 

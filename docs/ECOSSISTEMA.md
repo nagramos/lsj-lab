@@ -5,14 +5,14 @@ Leia este arquivo antes de mexer em endereço, publicação ou na ligação com 
 ## Resumo
 - O **LSJ Lab** é um jogo de pesca de Light Shore Jigging para o navegador do celular.
 - O código do jogo fica **só** neste repositório: [nagramos/lsj-lab](https://github.com/nagramos/lsj-lab), branch `main`.
-- O jogo será hospedado dentro de uma página do **Jigpedia** ([jigpedia.com](https://jigpedia.com), repositório [nagramos/projeto-jig](https://github.com/nagramos/projeto-jig)). Decisão do dono em 27/12/2026; **ainda não foi feito**.
+- O jogo vai ficar no **Jigpedia** ([jigpedia.com](https://jigpedia.com), repositório [nagramos/projeto-jig](https://github.com/nagramos/projeto-jig)), no mesmo modelo do Ajing Lab: uma página de apresentação em `jigpedia.com/jogos/lsj-lab/`, com o botão "Jogar" abrindo o jogo em `lsjlab.jigpedia.com`. Decisão do dono em 27/12/2026; **ainda não foi feito**.
 
 ## Endereços
 | O quê | Endereço | Situação |
 |---|---|---|
 | Jogo publicado | https://nagramos.github.io/lsj-lab/ | No ar (GitHub Pages, a partir da `main`) |
-| Página no Jigpedia | `jigpedia.com/jogos/lsj-lab/` | Proposta, segue o modelo de `/jogos/ajing-lab/` |
-| Jogo no domínio do Jigpedia | a definir | O dono ainda vai escolher entre subdomínio próprio (como `ajinglab.jigpedia.com`) e jogo embutido na página |
+| Página no Jigpedia | `jigpedia.com/jogos/lsj-lab/` | Decidida, ainda não criada |
+| Jogo no domínio do Jigpedia | `lsjlab.jigpedia.com` | Decidido, ainda não criado. Será um Worker próprio deste repositório, com Custom domain exato no `wrangler.jsonc` daqui |
 
 ## Onde mexer
 | Para mudar | Repositório |
@@ -41,4 +41,4 @@ Os caminhos dos arquivos são relativos (`./`). Mantenha assim, para o jogo func
 - As regras de domínio estão em `docs/ECOSSISTEMA.md` do `nagramos/projeto-jig`. Leia antes de criar endereço.
 - Nunca crie rota `jigpedia.com/*` ou `*.jigpedia.com/*` para outro Worker, nem Custom domain em `jigpedia.com`: isso tira o Jigpedia do ar.
 - O progresso do jogador fica salvo no navegador, por endereço. Quem jogou no endereço antigo começa do zero no novo, a menos que se faça uma migração.
-- Quando o endereço final estiver no ar, atualize este arquivo e o `docs/ECOSSISTEMA.md` do Jigpedia.
+- Quando a página e o subdomínio estiverem no ar, atualize este arquivo e o `docs/ECOSSISTEMA.md` do Jigpedia.
