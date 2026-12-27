@@ -338,3 +338,15 @@ Mudança em `src/fish-ai.js`: tempo de virada por espécie/peso e posição da b
 | olho_de_boi | 814 | 808 | −0,7% |
 
 Sem o ajuste de alcance e gatilhos, o olho-de-boi subia 12% e o robalo caía 7%.
+
+## Comportamento por espécie, parte 1 (27/12)
+Mesmo método (200 arremessos por isca, 9 seeds), comparado com a `main` anterior (dfd2106).
+
+| Espécie | ataques antes | depois | diferença | capturas |
+|---|---|---|---|---|
+| xareu | 1183 | 1199 | +1,4% | +0,5% |
+| robalo_flecha | 2269 | 2298 | +1,3% | +1,0% |
+| sororoca | 1508 | 1423 | −5,6% | −10,9% |
+| olho_de_boi | 808 | 833 | +3,1% | −0,5% |
+
+Sem `STYLE.notice` e o alcance maior do robalo (312), a sororoca subia 31% e o robalo caía 26%.

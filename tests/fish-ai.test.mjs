@@ -215,8 +215,8 @@ test('A4: há hesitação antes do bote, maior na emboscada, e o bote acelera', 
     return t;
   };
   const amb = timeToStrike('robalo_flecha');
-  assert.ok(amb >= APPROACH.ambush.hesitate[0] * 0.9, `emboscada hesita (${amb.toFixed(2)} s)`);
-  assert.ok(timeToStrike('xareu') >= APPROACH.chase.hesitate[0] * 0.9);
+  assert.ok(amb >= APPROACH.robalo_flecha.hesitate[0] * 0.9, `emboscada hesita (${amb.toFixed(2)} s)`);
+  assert.ok(timeToStrike('xareu') >= APPROACH.xareu.hesitate[0] * 0.9);
 
   const { fm, f, jig } = approach('xareu');
   f.interest = 1.5;
@@ -384,4 +384,65 @@ test('no bote, com a isca na boca, o peixe não fica invertendo de lado', () => 
     }
     assert.equal(flips, 0, species);
   }
+});
+
+// ---------- Comportamento por espécie ----------
+import { STYLE } from '../src/fish-ai.js';
+
+/** Patrulha sem isca: fração do tempo parado, velocidade de pico e fração em profundidade rasa para a espécie. */
+function patrolStats(species) {
+  let n = 0; let still = 0; let high = 0; const v = [];
+  for (const seed of [3, 8]) {
+    const fm = world(seed);
+    for (let i = 0; i < 60 * 120; i++) {
+      fm.update(dt, IDLE, bounds);
+      if (i % 6) continue;
+      for (const f of predators(fm)) {
+        if (f.species !== species || f.state !== FishState.PATROL || f.raid) continue;
+        const k = Math.hypot(f.vx, f.vy) / (SPECIES[species].speed * fm.u);
+        n++; v.push(k);
+        if (k < 0.25) still++;
+        if ((f.y - bounds.top) / (bounds.bottom - bounds.top) < SPECIES[species].home[0] - 0.05) high++;
+      }
+    }
+  }
+  v.sort((a, b) => a - b);
+  return { still: still / n, peak: v[Math.floor(v.length * 0.97)], high: high / n };
+}
+
+test('cada espécie patrulha do seu jeito', () => {
+  const s = Object.fromEntries(Object.keys(STYLE).map((k) => [k, patrolStats(k)]));
+  assert.ok(s.robalo_flecha.still > 0.2, `robalo fica no posto: ${s.robalo_flecha.still}`);
+  for (const k of ['xareu', 'sororoca', 'olho_de_boi']) assert.ok(s[k].still < 0.1, `${k} parado ${s[k].still}`);
+  assert.ok(s.sororoca.peak > 1.8 && s.xareu.peak < 1.6, `disparada só da sororoca: ${s.sororoca.peak} ${s.xareu.peak}`);
+  assert.ok(s.olho_de_boi.high > 0.05, `olho-de-boi sobe às vezes: ${s.olho_de_boi.high}`);
+});
+
+test('cada espécie chega na isca do seu jeito', () => {
+  // robalo freia ao encostar; sororoca não
+  const arrival = (sp) => {
+    const { fm, f, jig } = approach(sp);
+    Object.assign(f, { x: jig.x - 260, interest: 0 });
+    let far = 0; let near = Infinity;
+    for (let i = 0; i < 60 * 5 && f.state === FishState.INVESTIGATE && !f.hover; i++) {
+      fm.update(dt, jig, bounds);
+      near = Math.hypot(f.vx, f.vy);
+      far = Math.max(far, near);
+    }
+    return near / far;
+  };
+  assert.ok(arrival('robalo_flecha') < 0.7, 'robalo encosta devagar');
+  assert.ok(arrival('sororoca') > 0.8, 'sororoca chega sem frear');
+
+  // xaréu passa para o outro lado da isca antes de se decidir
+  const { fm, f, jig } = approach('xareu');
+  const side = Math.sign(f.x - jig.x);
+  let crossed = false;
+  f.interest = 0.55;
+  for (let i = 0; i < 60 * 4 && f.state === FishState.INVESTIGATE; i++) {
+    f.interest = Math.min(f.interest, 0.9);
+    fm.update(dt, jig, bounds);
+    if (Math.sign(f.x - jig.x) === -side) crossed = true;
+  }
+  assert.ok(crossed, 'xaréu rodeia a isca');
 });
