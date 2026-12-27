@@ -135,11 +135,11 @@ export class FishAnim {
    * @param {string} pose  swim | shake | jump | tired
    * @param {{hooked?:boolean, speed?:number, state?:string, raiding?:boolean, vy?:number}} [opts]
    */
-  update(dt, pose, { hooked = false, speed = 0, state = '', raiding = false, vy = 0, running = false } = {}) {
+  update(dt, pose, { hooked = false, speed = 0, state = '', raiding = false, vy = 0, running = false, dashing = false } = {}) {
     dt = clamp(dt || 0, 0, 0.05);
     this.pose = pose;
-    // arrancada: entrou em fuga, começou um rasante ou uma corrida na briga
-    const burst = state === 'FLEE' || raiding || (hooked && running);
+    // arrancada: entrou em fuga, começou um rasante, uma disparada ou uma corrida na briga
+    const burst = state === 'FLEE' || raiding || dashing || (hooked && running);
     if (burst && !this.prevBurst) this.startKick(Math.sin(2 * Math.PI * (this.t + this.phase)) >= 0 ? -1 : 1);
     this.prevBurst = burst;
     this.kick = Math.max(0, this.kick - dt / KICK.time);

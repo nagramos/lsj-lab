@@ -92,7 +92,14 @@ Anotado a partir do teste do usuário no preview. Divisão: AG = Antigravity (in
 - [x] `tools/sim-motion.mjs`: mede nado de ré, paradas na virada e inversões por minuto. CL
 - [x] Equilíbrio refeito: alcance do robalo 276 e do olho-de-boi 312, gatilhos do olho-de-boi 5% menores (ver `docs/EQUILIBRIO.md`). CL
 - [ ] Celular: validar o nado e o bote.
-- [ ] Depois: comportamento por espécie em 2 PRs. A briga ainda usa o movimento antigo (curva em U própria).
+- [ ] A briga ainda usa o movimento antigo (curva em U própria).
+
+## Comportamento por espécie, parte 1 (27/12): nadar e chegar na isca
+- [x] Patrulha própria (`STYLE` em `src/fish-ai.js`): xaréu cruza a água em grupo; robalo fica parado num posto; sororoca dá disparadas; olho-de-boi às vezes sobe do fundo. CL
+- [x] Chegada própria (`APPROACH`): xaréu rodeia a isca; robalo freia por baixo e hesita; sororoca chega em ziguezague; olho-de-boi sobe quase na vertical. CL
+- [x] `STYLE.notice` acerta a frequência de ataques sem mexer no jeito de nadar. CL
+- [ ] Celular: dá para reconhecer cada espécie só pelo movimento?
+- [ ] Parte 2: briga própria de cada espécie, com o mesmo nado em curva.
 
 ## Próximo pacote — 3C: Shaders e Efeitos (em aberto)
 - [ ] **Shaders WebGL/PixiJS e Efeitos:** refinar ondas, refração subaquática, *god rays* (raios de luz), partículas e feedback visual de fisgada/salto sem pesar no FPS mobile. CL + AG

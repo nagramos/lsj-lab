@@ -101,7 +101,7 @@ export function animateFishView(view, f, dt) {
   }
   const pose = poseFor(f);
   const art = bodyArt(pose, fa.poses);
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, state: f.state, raiding: f.raiding, vy: f.vy, running: f.running, dashing: f.dashing });
 
   const tex = art || fa.swim;
   if (fa.shown !== tex) { // a boca abre ou fecha: o antigo fica por baixo até o novo cobrir
