@@ -1,8 +1,8 @@
 // Peixe na tela (PixiJS): malha deformável com a virada contínua de fish-turn.js e a vida de fish-anim.js.
 // Usado pelo jogo (main.js) e pelo modo de teste (fish-lab.js).
 
-import { SPECIES } from './fish-ai.js';
-import { FishAnim, SPECIES_WAVE, FISH_DEFORM, fitPose, poseFor, poseFade, turnView } from './fish-anim.js';
+import { SPECIES, HOOK_TYPES } from './fish-ai.js';
+import { FishAnim, SPECIES_WAVE, FISH_DEFORM, bendSpine, bodyArt, fitPose, poseFor, poseFade, spinePoint, turnView } from './fish-anim.js';
 import { bodyRound, turnProfile } from './fish-turn.js';
 
 const { Container, MeshPlane, Sprite } = globalThis.PIXI;
@@ -12,7 +12,7 @@ const MESH_ROWS = 7; // altura: o volume do corpo arredonda a dobra da virada
 const DEFORM = FISH_DEFORM && !new URLSearchParams(location.search).has('flat');
 
 /**
- * Camadas do peixe, de trás para a frente: desenho anterior (só durante a troca de pose), desenho atual e
+ * Camadas do peixe, de trás para a frente: desenho anterior (só enquanto a boca abre ou fecha), desenho atual e
  * vista front/back (só no meio da virada). Se o MeshPlane falhar, cai para Sprite (só imagem).
  */
 export function createFishView(species, fishTextures, poseTextures = {}) {
@@ -41,7 +41,7 @@ export function createFishView(species, fishTextures, poseTextures = {}) {
       container.fishAnim = {
         anim: new FishAnim(Math.random() * 6, SPECIES_WAVE[species] ?? 1),
         mesh, old, cover, cols, baseScale, swim: tex, poses: poseTextures[species] || {},
-        shown: tex, pose: 'swim', fadeT: Infinity, profile: { x: [], k: [], bulge: [] }, headLast: true, dy: [],
+        shown: tex, pose: 'swim', fadeT: Infinity, profile: { x: [], k: [], bulge: [] }, headLast: true, dy: [], spine: { x: [], y: [], nx: [], ny: [] },
       };
       return container;
     } catch (err) {
@@ -73,18 +73,18 @@ function orderColumns(mesh, cols, headLast) {
 
 function shapeMesh(fa, mesh, tex) {
   const { w, h } = fitPose(tex.width, tex.height, fa.swim.width);
-  const { cols, profile: p } = fa;
+  const { cols, profile: p, spine: s } = fa;
   const { sx, sy } = fa.anim.stretch(); // A7: estiramento no bote (em volta do centro)
   const buf = mesh.geometry.getBuffer('aPosition');
   const data = buf.data;
-  for (let i = 0; i < cols; i++) fa.dy[i] = fa.anim.offset(i / (cols - 1) - 0.5) * w; // uma vez por coluna
   let n = 0;
   for (let j = 0; j < MESH_ROWS; j++) {
     const v = j / (MESH_ROWS - 1) - 0.5;
     const round = bodyRound(v);
     for (let i = 0; i < cols; i++) {
-      data[n++] = (p.x[i] + p.bulge[i] * round) * sx * w;
-      data[n++] = v * sy * h * p.k[i] + fa.dy[i];
+      const down = v * sy * h * p.k[i];
+      data[n++] = (s.x[i] + p.bulge[i] * round) * sx * w + down * s.nx[i];
+      data[n++] = s.y[i] * w + down * s.ny[i];
     }
   }
   buf.update();
@@ -100,11 +100,11 @@ export function animateFishView(view, f, dt) {
     return 'swim';
   }
   const pose = poseFor(f);
-  const art = fa.poses[pose];
-  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, hasArt: Boolean(art), state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
+  const art = bodyArt(pose, fa.poses);
+  fa.anim.update(dt, pose, { hooked: f.hooked, speed: f.speed, state: f.state, raiding: f.raiding, vy: f.vy, running: f.running });
 
   const tex = art || fa.swim;
-  if (fa.shown !== tex) { // troca de desenho: o antigo fica por baixo até o novo cobrir
+  if (fa.shown !== tex) { // a boca abre ou fecha: o antigo fica por baixo até o novo cobrir
     fa.old.texture = fa.shown;
     fa.mesh.texture = tex;
     fa.shown = tex;
@@ -114,6 +114,8 @@ export function animateFishView(view, f, dt) {
   const [aNew, aOld] = poseFade(fa.fadePose ?? pose, fa.fadeT);
 
   const p = turnProfile(face, fa.cols, f.turnBack, fa.profile);
+  for (let i = 0; i < fa.cols; i++) fa.dy[i] = fa.anim.offset(i / (fa.cols - 1) - 0.5);
+  bendSpine(fa.dy, p.x, fa.cols, fa.spine);
   const headLast = !f.turnBack;
   if (fa.headLast !== headLast) {
     orderColumns(fa.mesh, fa.cols, headLast);
@@ -140,4 +142,18 @@ export function animateFishView(view, f, dt) {
     fa.cover.alpha = Math.min(1, p.front * 2.5);
   }
   return pose;
+}
+
+/** Onde o anzol está preso no corpo como ele foi desenhado (dobra, estiramento e virada), no mundo; null sem malha. */
+export function drawnHook(view, f, type = 'mouth') {
+  const fa = view?.fishAnim;
+  if (!fa || fa.spine.x.length === 0) return null;
+  const h = HOOK_TYPES[type] || HOOK_TYPES.mouth;
+  const p = spinePoint(fa.spine, fa.cols, h.x, h.y);
+  const L = fa.swim.width * fa.baseScale * view.scale.x;
+  const x = p.x * fa.anim.stretch().sx * L;
+  const y = p.y * L;
+  const c = Math.cos(view.rotation);
+  const s = Math.sin(view.rotation);
+  return { x: f.x + x * c - y * s, y: f.y + x * s + y * c };
 }

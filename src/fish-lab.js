@@ -1,7 +1,7 @@
 // Modo de teste dos peixes: um peixe grande na tela e um botão para cada ação, com câmera lenta.
-// Abre com #peixes (ou ?peixes). Usa a mesma malha, as mesmas poses e a mesma virada do jogo.
+// Abre com #peixes (ou ?peixes). Usa a mesma malha, os mesmos movimentos e a mesma virada do jogo.
 
-import { SPECIES } from './fish-ai.js';
+import { SPECIES, SHAKE_ROLL } from './fish-ai.js';
 import { createFishView, animateFishView } from './fish-view.js';
 import { turnRate } from './fish-turn.js';
 
@@ -45,7 +45,7 @@ export class LabFish {
     if (this.left > 0 && (this.left -= dt) <= 0) Object.assign(this, SWIM);
     const step = turnRate(this.species, 0.3, this.state === 'FLEE') * dt;
     this.face += Math.max(-step, Math.min(step, this.want - this.face));
-    this.angle = this.shaking ? Math.sin(this.t * 38) * 0.35 : 0; // igual a getRenderables()
+    this.angle = this.shaking ? Math.sin(this.t * SHAKE_ROLL.rate) * SHAKE_ROLL.angle : 0; // igual a getRenderables()
   }
 }
 

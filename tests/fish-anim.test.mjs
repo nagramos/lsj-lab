@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FishAnim, poseFor, POSES } from '../src/fish-anim.js';
+import { FishAnim, bendSpine, bodyArt, poseFor, POSES, spinePoint } from '../src/fish-anim.js';
 
 test('poseFor: salto > cabeçada > cansado > nado', () => {
   assert.equal(poseFor({ jumping: true, shaking: true }), 'jump');
@@ -38,14 +38,81 @@ test('deslocamentos são finitos e limitados em todas as poses', () => {
   }
 });
 
-test('com pose desenhada a deformação diminui', () => {
-  const amp = (hasArt) => {
-    const a = settle('shake', { hasArt });
-    let m = 0;
-    for (let i = 0; i < 120; i++) { a.update(1 / 60, 'shake', { hasArt }); m = Math.max(m, Math.abs(a.offset(0.5))); }
-    return m;
-  };
-  assert.ok(amp(true) < amp(false) * 0.6);
+test('sacudida e salto dobram o corpo para os dois lados, sem pular entre quadros', () => {
+  for (const pose of ['shake', 'jump']) {
+    const a = settle(pose);
+    let lo = 0; let hi = 0; let jump = 0; let prev = a.offset(0.5);
+    for (let i = 0; i < 120; i++) {
+      a.update(1 / 60, pose);
+      const o = a.offset(0.5);
+      jump = Math.max(jump, Math.abs(o - prev));
+      lo = Math.min(lo, o); hi = Math.max(hi, o); prev = o;
+    }
+    assert.ok(lo < -0.02 && hi > 0.05, `${pose} ${lo} ${hi}`);
+    assert.ok(jump < 0.06, `${pose} salto por quadro ${jump}`);
+  }
+});
+
+test('nenhuma troca de ação faz o corpo pular: a forma muda aos poucos', () => {
+  const a = settle('swim', { hooked: true });
+  for (const pose of ['shake', 'swim', 'jump', 'tired', 'strike', 'swim']) {
+    for (let i = 0; i < 20; i++) {
+      const before = [-0.5, 0, 0.5].map((u) => a.offset(u));
+      a.update(1 / 60, pose, { hooked: true });
+      [-0.5, 0, 0.5].forEach((u, j) => assert.ok(Math.abs(a.offset(u) - before[j]) < 0.07, `${pose} quadro ${i} u=${u}`));
+    }
+  }
+});
+
+test('a boca abre no bote, na sacudida e no salto; sem a arte, usa o desenho de nado', () => {
+  const art = { mouth: 'boca', front: 'frente' };
+  for (const pose of ['strike', 'shake', 'jump']) assert.equal(bodyArt(pose, art), 'boca');
+  for (const pose of ['swim', 'fight', 'tired']) assert.equal(bodyArt(pose, art), null);
+  assert.equal(bodyArt('strike', {}), null);
+});
+
+const COLS = 24;
+const spineOf = (off, face = 1) => {
+  const us = Array.from({ length: COLS }, (_, i) => i / (COLS - 1) - 0.5);
+  return bendSpine(us.map(off), us.map((u) => u * face), COLS, { x: [], y: [], nx: [], ny: [] });
+};
+
+test('bendSpine: reto não muda nada; dobrado conserva o comprimento e gira as colunas', () => {
+  const flat = spineOf(() => 0);
+  flat.x.forEach((x, i) => assert.ok(Math.abs(x - (i / (COLS - 1) - 0.5)) < 1e-9 && flat.y[i] === 0 && flat.ny[i] === 1));
+  for (const face of [1, -1]) {
+    const s = spineOf((u) => 0.12 * 4 * u * u, face);
+    let len = 0;
+    for (let i = 1; i < COLS; i++) len += Math.hypot(s.x[i] - s.x[i - 1], s.y[i] - s.y[i - 1]);
+    assert.ok(Math.abs(len - 1) < 1e-6, `comprimento ${len}`);
+    assert.ok(s.y[0] > 0.05 && s.y[COLS - 1] > 0.05, 'cabeça e cauda para baixo');
+    // a direção da barriga é perpendicular à espinha
+    const tx = s.x[COLS - 1] - s.x[COLS - 3]; const ty = s.y[COLS - 1] - s.y[COLS - 3];
+    assert.ok(Math.abs(tx * s.nx[COLS - 2] + ty * s.ny[COLS - 2]) < 0.01);
+  }
+});
+
+test('as dobras mais fortes não cruzam o corpo (xaréu, o mais alto)', () => {
+  const half = 0.17; // meia altura do corpo sem as nadadeiras, em comprimentos
+  for (const pose of ['shake', 'jump', 'strike', 'swim']) {
+    const a = settle(pose, { hooked: pose === 'swim' });
+    a.startKick(1);
+    for (let f = 0; f < 60; f++) {
+      a.update(1 / 60, pose, { hooked: true });
+      const s = spineOf((u) => a.offset(u));
+      for (let i = 1; i < COLS; i++) {
+        for (const v of [-half, half]) {
+          assert.ok(s.x[i] + s.nx[i] * v > s.x[i - 1] + s.nx[i - 1] * v, `${pose} quadro ${f} coluna ${i}`);
+        }
+      }
+    }
+  }
+});
+
+test('spinePoint: o anzol acompanha a boca desenhada', () => {
+  const flat = spinePoint(spineOf(() => 0), COLS, 0.47, 0.03);
+  assert.ok(Math.abs(flat.x - 0.47) < 1e-9 && Math.abs(flat.y - 0.03) < 1e-9);
+  assert.ok(spinePoint(spineOf((u) => 0.1 * 4 * u * u), COLS, 0.47, 0.03).y > 0.08, 'cabeça baixa leva o anzol junto');
 });
 
 test('cabeça fica parada no nado; cauda se mexe mais', () => {
